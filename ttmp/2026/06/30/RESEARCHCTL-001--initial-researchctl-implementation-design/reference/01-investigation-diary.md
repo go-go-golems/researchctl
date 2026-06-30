@@ -12,6 +12,12 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: cmd/researchctl/cmds/validate.go
+      Note: Phase 3 validate command
+    - Path: examples/projects/simulation_sprint.js
+      Note: Phase 4 JavaScript project fixture
+    - Path: pkg/gojamodules/researchctl/module.go
+      Note: Phase 4 native module
     - Path: pkg/research/graph/graph.go
       Note: Phase 2 graph index implementation
     - Path: pkg/research/spec/types.go
@@ -38,6 +44,7 @@ LastUpdated: 2026-06-30T11:45:00-07:00
 WhatFor: Record what was imported, inspected, and decided while preparing the initial implementation guide.
 WhenToUse: Read when resuming the ticket or reviewing why the implementation plan is shaped around go-go-goja, Glazed, and jsverbs.
 ---
+
 
 
 
@@ -453,6 +460,162 @@ The fix was to sort work-package IDs before traversing dependency cycles.
 - Read `design-doc/02-deferred-project-local-plugin-runtime-design.md` first.
 - Review the new compatibility section in `design-doc/01-initial-implementation-design-and-intern-guide.md`.
 - Review `pkg/research/validate/structural.go` for the warning behavior and deterministic cycle traversal.
+- Validate with `GOWORK=off go test ./...`.
+
+### Technical details
+
+Validation command:
+
+```bash
+GOWORK=off go test ./...
+```
+
+## Step 6: Implement Phase 3 CLI Skeleton
+
+Phase 3 introduced the first executable `researchctl` command surface. The root command now executes through Cobra, initializes Glazed logging flags, and provides `validate`, `export`, `status`, and a Phase 5 placeholder for `apply --dry-run`.
+
+The implementation is intentionally thin. It delegates project loading to a reusable loader package, validation to `pkg/research/validate`, and serialization to `pkg/research/spec`. The CLI does not own graph semantics. That keeps the command layer replaceable and makes the same core usable from the future JavaScript grammar layer.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 3 and 4 do it"
+
+**Assistant interpretation:** Implement all Phase 3 and Phase 4 checklist items, commit at appropriate intervals, and keep the diary and task tracking updated.
+
+**Inferred user intent:** The user wants the CLI and go-go-goja grammar surface implemented now, building on the completed IR and validation layers.
+
+**Commit (code):** pending at time of diary entry — "Implement researchctl CLI and JS grammar"
+
+### What I did
+
+- Replaced the empty `cmd/researchctl/main.go` with root command execution.
+- Added `cmd/researchctl/cmds` with root, validate, export, status, apply placeholder, and output helpers.
+- Added Glazed logging flag initialization on the root command.
+- Added `pkg/research/projectio` to load YAML, JSON, and trusted JavaScript project files.
+- Added command tests for valid validation, invalid validation, export, and status.
+- Ran smoke commands for `validate`, `export`, and `status`.
+
+### Why
+
+- Phase 3 needs a usable command surface before filesystem writing and review gates are added.
+- Keeping project loading separate prepares Phase 4 JavaScript loading and Phase 5 apply behavior.
+
+### What worked
+
+- The CLI can validate YAML fixtures and return non-zero on validation errors.
+- The CLI can export a JavaScript-created project as JSON.
+- The status command reports entity counts and status counts from the simulation sprint fixture.
+
+### What didn't work
+
+- Initial test runs failed because new imports were not represented in `go.mod`/`go.sum` after adding CLI and go-go-goja packages. Running `GOWORK=off go get ...` and `GOWORK=off go mod tidy` resolved the dependency set.
+
+### What I learned
+
+- The project now requires Go 1.26.1 because `go-go-goja v0.10.1` requires it.
+- The CLI is currently Cobra-based with Glazed logging and structured JSON/YAML output helpers. Later Glazed row integration can replace or wrap these commands if needed.
+
+### What was tricky to build
+
+- Loading JavaScript project files required wrapping scripts in a CommonJS-like `module.exports` shim because `vm.RunScript` does not provide Node's module variables automatically.
+- The loader must run inside the go-go-goja runtime so `require("researchctl")` is available.
+
+### What warrants a second pair of eyes
+
+- Review whether Phase 3 should use full Glazed command interfaces now or whether Cobra plus Glazed logging and structured output is acceptable until command behavior stabilizes.
+- Review whether `apply --dry-run` should remain a placeholder or be removed until Phase 5.
+
+### What should be done in the future
+
+- Phase 5 should replace the apply placeholder with real filesystem planning.
+- Phase 3 command output should be harmonized with Glazed output modes if richer table/CSV behavior is required.
+
+### Code review instructions
+
+- Start with `cmd/researchctl/cmds/root.go` and `cmd/researchctl/main.go`.
+- Review `cmd/researchctl/cmds/validate.go`, `export.go`, and `status.go`.
+- Review `pkg/research/projectio/load.go` for project file loading.
+- Validate with `GOWORK=off go test ./...` and smoke commands.
+
+### Technical details
+
+Smoke commands:
+
+```bash
+GOWORK=off go run ./cmd/researchctl validate testdata/fixtures/valid_minimal_project/project.yaml --output json
+GOWORK=off go run ./cmd/researchctl export examples/projects/minimal.js --format json
+GOWORK=off go run ./cmd/researchctl status --project testdata/fixtures/valid_simulation_sprint/project.yaml --output json
+```
+
+## Step 7: Implement Phase 4 go-go-goja Grammar Module
+
+Phase 4 added the JavaScript-facing authoring layer. Scripts can now call `require("researchctl")`, create a project with a fluent builder, add graph entities, call `toSpec()`, and validate the result through the same Go validation package used by the CLI.
+
+The grammar module follows the existing go-go-goja native module pattern: it implements `modules.NativeModule`, registers itself in `init()`, exposes exports through a loader, and implements `modules.TypeScriptDeclarer` for declaration generation. The builder API is backed by Go structs rather than a parallel JavaScript data model.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Complete the go-go-goja native module and JavaScript builder API phase.
+
+**Inferred user intent:** The user wants `researchctl` project definitions to be scriptable and compatible with the go-go-goja/jsverbs ecosystem.
+
+**Commit (code):** pending at time of diary entry — "Implement researchctl CLI and JS grammar"
+
+### What I did
+
+- Created `pkg/gojamodules/researchctl`.
+- Implemented `modules.NativeModule` with module name `researchctl`.
+- Implemented `project(name)`, `fromSpec(spec)`, and `validate(spec)` exports.
+- Implemented `ProjectBuilder` with fluent methods for all first-version entities.
+- Implemented entity builder methods for goals, questions, hypotheses, work packages, experiments, sources, evidence, decisions, reports, review rules, and views.
+- Implemented `toSpec()` and builder-local `validate()`.
+- Implemented initial TypeScript declaration support and a golden declaration test.
+- Added JavaScript project fixtures under `examples/projects`.
+- Added go-go-goja runtime tests and project-loader tests.
+
+### Why
+
+- The imported spec is grammar-oriented. A Go-only CLI would not satisfy the intended authoring experience.
+- JavaScript project files allow reusable project templates and later jsverbs examples without adding Node.js as a runtime dependency.
+
+### What worked
+
+- Direct `require("researchctl")` tests pass through `engine.NewRuntimeFactoryBuilder().UseModuleMiddleware(engine.MiddlewareOnly("researchctl"))`.
+- JavaScript fixtures load through the CLI/project loader and validate with the Go validator.
+- TypeScript declaration text is covered by a golden file.
+
+### What didn't work
+
+- The first JavaScript project loader implementation returned an empty spec because it exported a Go-backed object through generic JSON encoding outside the VM. The fix was to call `toSpec()` inside the VM and use `vm.ExportTo` into `spec.ResearchProjectSpec` before leaving the owner callback.
+
+### What I learned
+
+- Go-backed builder objects are convenient for fluent APIs, but exporting them must happen inside the VM where goja understands the object wrappers.
+- The native module should keep JavaScript ergonomics thin and immediately map back to the Go IR.
+
+### What was tricky to build
+
+- Variadic builder methods such as `.asks("Q-001")`, `.testedBy("EXP-001")`, and `.block("summary", "GOAL-001")` required explicit Go function signatures that goja can call naturally.
+- JavaScript option objects for artifact/source-claim methods are currently accepted as `map[string]any`; this is sufficient for fixtures but should get stronger codecs later.
+
+### What warrants a second pair of eyes
+
+- Review whether builder defaults such as `StatusDraft`, `PriorityP2`, and `ConfidenceUnknown` are the right defaults.
+- Review whether `module.exports` shim loading should move into a reusable go-go-goja helper later.
+- Review TypeScript declarations; they are intentionally broad for this phase and should become stricter as the API stabilizes.
+
+### What should be done in the future
+
+- Phase 8 should add jsverbs examples that use this module directly.
+- Later phases should add stronger option-object decoding and richer TypeScript declarations.
+
+### Code review instructions
+
+- Start with `pkg/gojamodules/researchctl/module.go`.
+- Then review `pkg/gojamodules/researchctl/builders.go`.
+- Review `examples/projects/minimal.js` and `examples/projects/simulation_sprint.js`.
 - Validate with `GOWORK=off go test ./...`.
 
 ### Technical details

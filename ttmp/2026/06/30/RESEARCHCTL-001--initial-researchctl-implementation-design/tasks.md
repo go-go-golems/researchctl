@@ -131,106 +131,106 @@
 
 ### 3.1 Root command
 
-- [ ] Create `cmd/researchctl/cmds/root.go` or equivalent package.
-- [ ] Replace empty `cmd/researchctl/main.go` with root command execution.
-- [ ] Add Glazed logging initialization.
-- [ ] Add stable command help text.
-- [ ] Add global `--project` flag where appropriate.
-- [ ] Add global output integration through Glazed defaults.
+- [x] Create `cmd/researchctl/cmds/root.go` or equivalent package.
+- [x] Replace empty `cmd/researchctl/main.go` with root command execution.
+- [x] Add Glazed logging initialization.
+- [x] Add stable command help text.
+- [x] Add global `--project` flag where appropriate.
+- [x] Add global output integration through Glazed defaults.
 
 ### 3.2 `validate` command
 
-- [ ] Implement `researchctl validate <project.yaml|project.json>`.
-- [ ] Load project through `pkg/research/spec`.
-- [ ] Run structural validation.
-- [ ] Emit validation issues as Glazed rows.
-- [ ] Return non-zero exit status on validation errors.
-- [ ] Add command tests for valid and invalid fixtures.
+- [x] Implement `researchctl validate <project.yaml|project.json>`.
+- [x] Load project through `pkg/research/spec`.
+- [x] Run structural validation.
+- [x] Emit validation issues as Glazed rows.
+- [x] Return non-zero exit status on validation errors.
+- [x] Add command tests for valid and invalid fixtures.
 
 ### 3.3 `export` command
 
-- [ ] Implement `researchctl export <project.yaml|project.json> --format yaml|json`.
-- [ ] Confirm YAML → JSON conversion.
-- [ ] Confirm JSON → YAML conversion.
-- [ ] Add pretty JSON option if not already covered by output mode.
-- [ ] Add tests for deterministic output.
+- [x] Implement `researchctl export <project.yaml|project.json> --format yaml|json`.
+- [x] Confirm YAML → JSON conversion.
+- [x] Confirm JSON → YAML conversion.
+- [x] Add pretty JSON option if not already covered by output mode.
+- [x] Add tests for deterministic output.
 
 ### 3.4 `status` placeholder
 
-- [ ] Implement minimal `researchctl status --project <path>`.
-- [ ] Emit counts by entity type.
-- [ ] Emit counts by status where useful.
-- [ ] Add tests for the simulation sprint fixture.
+- [x] Implement minimal `researchctl status --project <path>`.
+- [x] Emit counts by entity type.
+- [x] Emit counts by status where useful.
+- [x] Add tests for the simulation sprint fixture.
 
 ### 3.5 Phase validation
 
-- [ ] Run `gofmt ./cmd/researchctl ./pkg/research/...`.
+- [x] Run `gofmt ./cmd/researchctl ./pkg/research/...`.
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Run smoke commands against fixtures.
-- [ ] Commit Phase 3 with a focused commit message.
-- [ ] Update diary with Phase 3 implementation notes, failures, and validation output.
+- [x] Run smoke commands against fixtures.
+- [x] Commit Phase 3 with a focused commit message.
+- [x] Update diary with Phase 3 implementation notes, failures, and validation output.
 
 ## Phase 4 — go-go-goja Grammar Module
 
 ### 4.1 Native module skeleton
 
-- [ ] Create `pkg/gojamodules/researchctl` package.
-- [ ] Implement `modules.NativeModule` with name `researchctl`.
-- [ ] Add compile-time interface assertion.
-- [ ] Implement module `Doc()`.
-- [ ] Implement `Loader(*goja.Runtime, *goja.Object)`.
-- [ ] Register the module in `init()`.
-- [ ] Add direct require test through go-go-goja runtime factory.
+- [x] Create `pkg/gojamodules/researchctl` package.
+- [x] Implement `modules.NativeModule` with name `researchctl`.
+- [x] Add compile-time interface assertion.
+- [x] Implement module `Doc()`.
+- [x] Implement `Loader(*goja.Runtime, *goja.Object)`.
+- [x] Register the module in `init()`.
+- [x] Add direct require test through go-go-goja runtime factory.
 
 ### 4.2 Builder API
 
-- [ ] Implement `project(name)` export.
-- [ ] Implement `fromSpec(spec)` export.
-- [ ] Implement `validate(spec)` export.
-- [ ] Implement `ProjectBuilder.describe()`.
-- [ ] Implement `ProjectBuilder.goal()`.
-- [ ] Implement `ProjectBuilder.question()`.
-- [ ] Implement `ProjectBuilder.hypothesis()`.
-- [ ] Implement `ProjectBuilder.workPackage()`.
-- [ ] Implement `ProjectBuilder.experiment()`.
-- [ ] Implement `ProjectBuilder.source()`.
-- [ ] Implement `ProjectBuilder.evidence()`.
-- [ ] Implement `ProjectBuilder.decision()`.
-- [ ] Implement `ProjectBuilder.report()`.
-- [ ] Implement `ProjectBuilder.reviewRule()`.
-- [ ] Implement `ProjectBuilder.view()`.
-- [ ] Implement `ProjectBuilder.toSpec()`.
+- [x] Implement `project(name)` export.
+- [x] Implement `fromSpec(spec)` export.
+- [x] Implement `validate(spec)` export.
+- [x] Implement `ProjectBuilder.describe()`.
+- [x] Implement `ProjectBuilder.goal()`.
+- [x] Implement `ProjectBuilder.question()`.
+- [x] Implement `ProjectBuilder.hypothesis()`.
+- [x] Implement `ProjectBuilder.workPackage()`.
+- [x] Implement `ProjectBuilder.experiment()`.
+- [x] Implement `ProjectBuilder.source()`.
+- [x] Implement `ProjectBuilder.evidence()`.
+- [x] Implement `ProjectBuilder.decision()`.
+- [x] Implement `ProjectBuilder.report()`.
+- [x] Implement `ProjectBuilder.reviewRule()`.
+- [x] Implement `ProjectBuilder.view()`.
+- [x] Implement `ProjectBuilder.toSpec()`.
 
 ### 4.3 Entity builder methods
 
-- [ ] Implement `GoalBuilder` methods.
-- [ ] Implement `QuestionBuilder` methods.
-- [ ] Implement `HypothesisBuilder` methods.
-- [ ] Implement `WorkPackageBuilder` methods.
-- [ ] Implement `ExperimentBuilder` methods.
-- [ ] Implement `SourceBuilder` methods.
-- [ ] Implement `EvidenceBuilder` methods.
-- [ ] Implement `DecisionBuilder` methods.
-- [ ] Implement `ReportBuilder` methods.
-- [ ] Implement `ReviewRuleBuilder` methods.
-- [ ] Implement `ViewBuilder` methods.
+- [x] Implement `GoalBuilder` methods.
+- [x] Implement `QuestionBuilder` methods.
+- [x] Implement `HypothesisBuilder` methods.
+- [x] Implement `WorkPackageBuilder` methods.
+- [x] Implement `ExperimentBuilder` methods.
+- [x] Implement `SourceBuilder` methods.
+- [x] Implement `EvidenceBuilder` methods.
+- [x] Implement `DecisionBuilder` methods.
+- [x] Implement `ReportBuilder` methods.
+- [x] Implement `ReviewRuleBuilder` methods.
+- [x] Implement `ViewBuilder` methods.
 
 ### 4.4 TypeScript declaration surface
 
-- [ ] Implement `modules.TypeScriptDeclarer`.
-- [ ] Add initial declaration for `ResearchProjectSpec`.
-- [ ] Add declaration for `project()`, `fromSpec()`, and `validate()`.
-- [ ] Add declaration for all builder interfaces used by fixtures.
-- [ ] Add golden `.d.ts` test.
+- [x] Implement `modules.TypeScriptDeclarer`.
+- [x] Add initial declaration for `ResearchProjectSpec`.
+- [x] Add declaration for `project()`, `fromSpec()`, and `validate()`.
+- [x] Add declaration for all builder interfaces used by fixtures.
+- [x] Add golden `.d.ts` test.
 
 ### 4.5 Phase validation
 
-- [ ] Add JavaScript fixture that creates a minimal project.
-- [ ] Add JavaScript fixture that creates the simulation sprint project.
-- [ ] Test JS fixture → Go `ResearchProjectSpec` equality with YAML fixture.
+- [x] Add JavaScript fixture that creates a minimal project.
+- [x] Add JavaScript fixture that creates the simulation sprint project.
+- [x] Test JS fixture → Go `ResearchProjectSpec` equality with YAML fixture.
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Commit Phase 4 with a focused commit message.
-- [ ] Update diary with Phase 4 implementation notes, failures, and validation output.
+- [x] Commit Phase 4 with a focused commit message.
+- [x] Update diary with Phase 4 implementation notes, failures, and validation output.
 
 ## Phase 5 — Project Loader and `apply --dry-run`
 

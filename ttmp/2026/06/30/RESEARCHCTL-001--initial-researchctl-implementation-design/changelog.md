@@ -58,3 +58,16 @@ Added deferred project-local plugin runtime design and made review rule validati
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/valid_plugin_defined_rule/project.yaml — Fixture for plugin-defined review rule compatibility
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/design-doc/02-deferred-project-local-plugin-runtime-design.md — Deferred plugin runtime design
 
+
+## 2026-06-30
+
+Phase 3 and 4: implemented Cobra/Glazed-logging CLI skeleton, project loading, and go-go-goja researchctl grammar module.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/root.go — Root command and logging setup
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/main.go — CLI entry point
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/builders.go — JavaScript fluent builder implementation
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/module.go — go-go-goja native module exports
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/projectio/load.go — Project loader for YAML/JSON/JavaScript
+

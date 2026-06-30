@@ -1,0 +1,59 @@
+package cmds_test
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"github.com/go-go-golems/researchctl/cmd/researchctl/cmds"
+)
+
+func execute(args ...string) (string, error) {
+	root := cmds.NewRootCommand()
+	buf := &bytes.Buffer{}
+	root.SetOut(buf)
+	root.SetErr(buf)
+	root.SetArgs(args)
+	err := root.Execute()
+	return buf.String(), err
+}
+
+func TestValidateCommandValidFixture(t *testing.T) {
+	out, err := execute("validate", "../../../testdata/fixtures/valid_minimal_project/project.yaml", "--output", "json")
+	if err != nil {
+		t.Fatalf("validate failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"issues": []`) && !strings.Contains(out, `"issues": null`) {
+		t.Fatalf("expected issues output, got %s", out)
+	}
+}
+
+func TestValidateCommandInvalidFixture(t *testing.T) {
+	out, err := execute("validate", "../../../testdata/fixtures/invalid_missing_reference/project.yaml", "--output", "json")
+	if err == nil {
+		t.Fatalf("expected validation failure")
+	}
+	if !strings.Contains(out, "missing_reference") {
+		t.Fatalf("expected missing_reference, got %s", out)
+	}
+}
+
+func TestExportCommand(t *testing.T) {
+	out, err := execute("export", "../../../testdata/fixtures/valid_minimal_project/project.yaml", "--format", "json")
+	if err != nil {
+		t.Fatalf("export failed: %v", err)
+	}
+	if !strings.Contains(out, `"kind": "ResearchProject"`) {
+		t.Fatalf("bad export: %s", out)
+	}
+}
+
+func TestStatusCommand(t *testing.T) {
+	out, err := execute("status", "--project", "../../../testdata/fixtures/valid_simulation_sprint/project.yaml", "--output", "json")
+	if err != nil {
+		t.Fatalf("status failed: %v", err)
+	}
+	if !strings.Contains(out, `"experiments": 1`) {
+		t.Fatalf("bad status: %s", out)
+	}
+}
