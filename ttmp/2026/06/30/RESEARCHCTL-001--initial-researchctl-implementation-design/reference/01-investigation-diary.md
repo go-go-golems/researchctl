@@ -12,10 +12,16 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: pkg/research/graph/graph.go
+      Note: Phase 2 graph index implementation
     - Path: pkg/research/spec/types.go
       Note: Phase 1 IR implementation
     - Path: pkg/research/spec/types_test.go
       Note: Phase 1 round-trip tests
+    - Path: pkg/research/validate/result.go
+      Note: Structured validation result model
+    - Path: pkg/research/validate/structural.go
+      Note: Phase 2 structural validator implementation
     - Path: ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/design-doc/01-initial-implementation-design-and-intern-guide.md
       Note: |-
         Main design deliverable produced from this investigation.
@@ -32,6 +38,7 @@ LastUpdated: 2026-06-30T11:45:00-07:00
 WhatFor: Record what was imported, inspected, and decided while preparing the initial implementation guide.
 WhenToUse: Read when resuming the ticket or reviewing why the implementation plan is shaped around go-go-goja, Glazed, and jsverbs.
 ---
+
 
 
 
@@ -280,6 +287,86 @@ The fix was to rerun dependency commands with `GOWORK=off`.
 
 - Start with `pkg/research/spec/types.go`.
 - Then read `testdata/fixtures/valid_minimal_project/project.yaml` and `testdata/fixtures/valid_simulation_sprint/project.yaml`.
+- Validate with `GOWORK=off go test ./...`.
+
+### Technical details
+
+Validation command:
+
+```bash
+GOWORK=off go test ./...
+```
+
+## Step 4: Implement Phase 2 Graph Index and Structural Validation
+
+Phase 2 turned the IR into a checkable graph. The new graph package indexes every entity by ID and records all first-version references, while the validation package converts graph problems into stable, structured issues that later Glazed commands can emit as rows.
+
+This phase also added invalid fixtures and golden validation output. The important behavior is now testable: duplicate IDs fail, missing references fail, invalid enum values fail, and work-package dependency cycles fail. Valid fixtures continue to pass.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue through Phase 2 completely, checking off all graph and validation tasks.
+
+**Inferred user intent:** The user wants the project foundation to include not only data types but also correctness checks before CLI and scripting work begins.
+
+**Commit (code):** pending at time of diary entry — "Implement research project validation"
+
+### What I did
+
+- Created `pkg/research/graph`.
+- Added `NodeKind`, `Node`, `Reference`, duplicate ID tracking, and `Index`.
+- Implemented `NewIndex`, `Find`, `NodesByKind`, and stable ID listing.
+- Avoided a panic-based `MustFind`; callers get `(Node, bool)` from `Find` instead.
+- Extracted references for goals, questions, hypotheses, work packages, experiments, sources, evidence, decisions, reports, and views.
+- Created `pkg/research/validate`.
+- Added structured validation `Issue` and `Result` types with stable sorting.
+- Implemented structural validation for root fields, IDs, duplicate IDs, references, required fields, enum values, review rule types, report refs, and work-package dependency cycles.
+- Added invalid fixtures for duplicate IDs, missing references, invalid status, and dependency cycles.
+- Added golden validation JSON files and tests.
+- Ran `GOWORK=off go test ./...` successfully.
+
+### Why
+
+- The CLI should not own validation logic. Validation must be a reusable package used by Go commands, JavaScript APIs, filesystem writers, and future sync/report tooling.
+- Golden validation outputs make command behavior less ambiguous before Glazed rows are added.
+
+### What worked
+
+- Indexing references separately from validation keeps graph construction simple and makes missing-reference validation generic.
+- Stable sorting of validation issues makes golden files deterministic.
+- The full simulation-sprint fixture still passes after adding strict structural validation.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Global ID uniqueness is easy to enforce once every entity type is indexed into one namespace.
+- Dependency cycle validation should only traverse known work-package IDs; missing dependency references are already reported by the generic reference validator.
+
+### What was tricky to build
+
+- The dependency-cycle error path is tied to the node where the cycle is detected, not necessarily the edge that introduced it. That is acceptable for Phase 2 because the message includes the cycle path, but the error path may be refined later.
+- Review rule type validation is necessarily provisional. The package includes known built-in rule types and plugin-placeholder types, but Phase 8 should replace or extend this with the real plugin registry.
+
+### What warrants a second pair of eyes
+
+- Review the list of known review rule types in `pkg/research/validate/structural.go`. It may be too permissive or too provisional.
+- Review whether `DecisionSpec.FollowUps` should be allowed to point to any entity type or only work packages/questions.
+
+### What should be done in the future
+
+- Add path-aware expected-kind checks for references if the product wants stronger constraints than “ID exists”.
+- Add schema version migration before accepting schema versions beyond 1.
+
+### Code review instructions
+
+- Start with `pkg/research/graph/graph.go` to understand how IDs and references are extracted.
+- Then review `pkg/research/validate/structural.go` for validation semantics.
+- Inspect invalid fixtures under `testdata/fixtures/invalid_*` and their `validation.golden.json` files.
 - Validate with `GOWORK=off go test ./...`.
 
 ### Technical details

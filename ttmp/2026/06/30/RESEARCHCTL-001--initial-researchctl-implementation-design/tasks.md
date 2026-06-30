@@ -62,70 +62,70 @@
 
 - [x] Run `gofmt ./pkg/research/spec`.
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Commit Phase 1 with a focused commit message.
-- [ ] Update diary with Phase 1 implementation notes, failures, and validation output.
+- [x] Commit Phase 1 with a focused commit message.
+- [x] Update diary with Phase 1 implementation notes, failures, and validation output.
 
 ## Phase 2 — Graph Index and Structural Validation
 
 ### 2.1 Graph index package
 
-- [ ] Create `pkg/research/graph` package.
-- [ ] Define `NodeKind` constants for every entity type.
-- [ ] Define `Node` wrapper with ID, kind, title/path, and source pointer.
-- [ ] Define `Reference` with `From`, `To`, `Kind`, and `Path`.
-- [ ] Implement `NewIndex(project *spec.ResearchProjectSpec)`.
-- [ ] Implement `Find(id spec.ID)`.
-- [ ] Implement `MustFind(id spec.ID)` or avoid panics and document the choice.
-- [ ] Implement reference extraction for goals → questions.
-- [ ] Implement reference extraction for questions → hypotheses and sources.
-- [ ] Implement reference extraction for hypotheses → experiments, evidence, decisions.
-- [ ] Implement reference extraction for work packages → dependencies, blockers, inputs, outputs.
-- [ ] Implement reference extraction for experiments → hypotheses and work packages.
-- [ ] Implement reference extraction for sources → hypotheses and experiments.
-- [ ] Implement reference extraction for evidence → supports/rejects/inconclusive IDs.
-- [ ] Implement reference extraction for decisions → evidence, supersedes, follow-ups.
-- [ ] Implement reference extraction for reports/views/review rules as needed.
+- [x] Create `pkg/research/graph` package.
+- [x] Define `NodeKind` constants for every entity type.
+- [x] Define `Node` wrapper with ID, kind, title/path, and source pointer.
+- [x] Define `Reference` with `From`, `To`, `Kind`, and `Path`.
+- [x] Implement `NewIndex(project *spec.ResearchProjectSpec)`.
+- [x] Implement `Find(id spec.ID)`.
+- [x] Implement `MustFind(id spec.ID)` or avoid panics and document the choice.
+- [x] Implement reference extraction for goals → questions.
+- [x] Implement reference extraction for questions → hypotheses and sources.
+- [x] Implement reference extraction for hypotheses → experiments, evidence, decisions.
+- [x] Implement reference extraction for work packages → dependencies, blockers, inputs, outputs.
+- [x] Implement reference extraction for experiments → hypotheses and work packages.
+- [x] Implement reference extraction for sources → hypotheses and experiments.
+- [x] Implement reference extraction for evidence → supports/rejects/inconclusive IDs.
+- [x] Implement reference extraction for decisions → evidence, supersedes, follow-ups.
+- [x] Implement reference extraction for reports/views/review rules as needed.
 
 ### 2.2 Validation result model
 
-- [ ] Create `pkg/research/validate` package.
-- [ ] Define `Severity` constants: error, warning, info.
-- [ ] Define `Issue` with severity, code, path, entity ID, and message.
-- [ ] Define `Result` with issue list and `OK()` helper.
-- [ ] Add helpers for adding errors and warnings.
-- [ ] Add stable sorting for validation issues.
-- [ ] Add JSON/YAML tags to validation output for Glazed command use.
+- [x] Create `pkg/research/validate` package.
+- [x] Define `Severity` constants: error, warning, info.
+- [x] Define `Issue` with severity, code, path, entity ID, and message.
+- [x] Define `Result` with issue list and `OK()` helper.
+- [x] Add helpers for adding errors and warnings.
+- [x] Add stable sorting for validation issues.
+- [x] Add JSON/YAML tags to validation output for Glazed command use.
 
 ### 2.3 Structural validators
 
-- [ ] Validate supported schema version.
-- [ ] Validate `kind == ResearchProject`.
-- [ ] Validate non-empty project name.
-- [ ] Validate non-empty entity IDs.
-- [ ] Validate global ID uniqueness across entity types.
-- [ ] Validate references point to existing IDs.
-- [ ] Validate status enum values.
-- [ ] Validate priority enum values.
-- [ ] Validate confidence enum values.
-- [ ] Validate required fields per entity type.
-- [ ] Validate report blocks reference known entities.
-- [ ] Validate review rules reference known rule types or defer plugin-backed checks cleanly.
-- [ ] Validate work-package dependency cycles.
+- [x] Validate supported schema version.
+- [x] Validate `kind == ResearchProject`.
+- [x] Validate non-empty project name.
+- [x] Validate non-empty entity IDs.
+- [x] Validate global ID uniqueness across entity types.
+- [x] Validate references point to existing IDs.
+- [x] Validate status enum values.
+- [x] Validate priority enum values.
+- [x] Validate confidence enum values.
+- [x] Validate required fields per entity type.
+- [x] Validate report blocks reference known entities.
+- [x] Validate review rules reference known rule types or defer plugin-backed checks cleanly.
+- [x] Validate work-package dependency cycles.
 
 ### 2.4 Invalid fixtures
 
-- [ ] Create `testdata/fixtures/invalid_duplicate_ids/project.yaml`.
-- [ ] Create `testdata/fixtures/invalid_missing_reference/project.yaml`.
-- [ ] Create `testdata/fixtures/invalid_status/project.yaml`.
-- [ ] Create `testdata/fixtures/invalid_cycle/project.yaml`.
-- [ ] Add golden validation output for each invalid fixture.
+- [x] Create `testdata/fixtures/invalid_duplicate_ids/project.yaml`.
+- [x] Create `testdata/fixtures/invalid_missing_reference/project.yaml`.
+- [x] Create `testdata/fixtures/invalid_status/project.yaml`.
+- [x] Create `testdata/fixtures/invalid_cycle/project.yaml`.
+- [x] Add golden validation output for each invalid fixture.
 
 ### 2.5 Phase validation
 
-- [ ] Run `gofmt ./pkg/research/graph ./pkg/research/validate`.
+- [x] Run `gofmt ./pkg/research/graph ./pkg/research/validate`.
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Commit Phase 2 with a focused commit message.
-- [ ] Update diary with Phase 2 implementation notes, failures, and validation output.
+- [x] Commit Phase 2 with a focused commit message.
+- [x] Update diary with Phase 2 implementation notes, failures, and validation output.
 
 ## Phase 3 — Glazed CLI Skeleton
 

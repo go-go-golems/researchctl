@@ -1,0 +1,8 @@
+schemaVersion: 1
+kind: ResearchProject
+name: Invalid status
+goals:
+  - id: GOAL-001
+    title: Goal with invalid status
+    status: sideways
+    priority: P0

@@ -1,0 +1,94 @@
+package validate_test
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/go-go-golems/researchctl/pkg/research/spec"
+	"github.com/go-go-golems/researchctl/pkg/research/validate"
+)
+
+func TestValidFixturesPass(t *testing.T) {
+	for _, name := range []string{"valid_minimal_project", "valid_simulation_sprint"} {
+		t.Run(name, func(t *testing.T) {
+			project := mustRead(t, name)
+			result := validate.ValidateProject(project)
+			if !result.OK() {
+				t.Fatalf("expected valid fixture, got %#v", result.Issues)
+			}
+		})
+	}
+}
+
+func TestInvalidFixturesFailWithExpectedCodes(t *testing.T) {
+	tests := []struct {
+		fixture string
+		code    string
+	}{
+		{fixture: "invalid_duplicate_ids", code: "duplicate_id"},
+		{fixture: "invalid_missing_reference", code: "missing_reference"},
+		{fixture: "invalid_status", code: "invalid_status"},
+		{fixture: "invalid_cycle", code: "dependency_cycle"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.fixture, func(t *testing.T) {
+			project := mustRead(t, tt.fixture)
+			result := validate.ValidateProject(project)
+			if result.OK() {
+				t.Fatalf("expected invalid fixture")
+			}
+			if !hasCode(result, tt.code) {
+				t.Fatalf("expected code %q in %#v", tt.code, result.Issues)
+			}
+		})
+	}
+}
+
+func TestInvalidFixtureGoldenOutputs(t *testing.T) {
+	for _, fixture := range []string{"invalid_duplicate_ids", "invalid_missing_reference", "invalid_status", "invalid_cycle"} {
+		t.Run(fixture, func(t *testing.T) {
+			project := mustRead(t, fixture)
+			result := validate.ValidateProject(project)
+			got, err := json.MarshalIndent(result, "", "  ")
+			if err != nil {
+				t.Fatalf("marshal result: %v", err)
+			}
+			got = append(got, '\n')
+			goldenPath := filepath.Join("..", "..", "..", "testdata", "fixtures", fixture, "validation.golden.json")
+			want, err := os.ReadFile(goldenPath)
+			if err != nil {
+				t.Fatalf("read golden: %v", err)
+			}
+			if string(got) != string(want) {
+				t.Fatalf("validation output mismatch\nwant:\n%s\ngot:\n%s", want, got)
+			}
+		})
+	}
+}
+
+func TestNilProjectFails(t *testing.T) {
+	result := validate.ValidateProject(nil)
+	if result.OK() || !hasCode(result, "nil_project") {
+		t.Fatalf("expected nil_project error, got %#v", result.Issues)
+	}
+}
+
+func mustRead(t *testing.T, fixture string) *spec.ResearchProjectSpec {
+	t.Helper()
+	project, err := spec.ReadProject(filepath.Join("..", "..", "..", "testdata", "fixtures", fixture, "project.yaml"))
+	if err != nil {
+		t.Fatalf("read fixture %s: %v", fixture, err)
+	}
+	return project
+}
+
+func hasCode(result validate.Result, code string) bool {
+	for _, issue := range result.Issues {
+		if issue.Code == code {
+			return true
+		}
+	}
+	return false
+}

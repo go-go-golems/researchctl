@@ -1,0 +1,11 @@
+{
+  "issues": [
+    {
+      "severity": "error",
+      "code": "missing_reference",
+      "path": "goals[0].asks[0]",
+      "entityId": "GOAL-001",
+      "message": "asks references missing id \"Q-404\""
+    }
+  ]
+}

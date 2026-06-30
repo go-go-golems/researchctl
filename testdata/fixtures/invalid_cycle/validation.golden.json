@@ -1,0 +1,11 @@
+{
+  "issues": [
+    {
+      "severity": "error",
+      "code": "dependency_cycle",
+      "path": "workPackages[0].dependsOn",
+      "entityId": "WP-001",
+      "message": "work package dependency cycle: WP-001 -\u003e WP-002 -\u003e WP-001"
+    }
+  ]
+}

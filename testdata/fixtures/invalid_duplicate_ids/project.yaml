@@ -1,0 +1,13 @@
+schemaVersion: 1
+kind: ResearchProject
+name: Invalid duplicate ids
+goals:
+  - id: DUP-001
+    title: First
+    status: active
+    priority: P0
+questions:
+  - id: DUP-001
+    text: Duplicate question
+    status: active
+    priority: P0

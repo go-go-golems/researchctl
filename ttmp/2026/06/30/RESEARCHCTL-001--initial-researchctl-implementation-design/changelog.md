@@ -36,3 +36,14 @@ Phase 1: implemented the core ResearchProjectSpec IR, serialization helpers, and
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/valid_minimal_project/project.yaml — Minimal valid fixture
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/valid_simulation_sprint/project.yaml — Full valid fixture
 
+
+## 2026-06-30
+
+Phase 2: implemented graph indexing, structural validation, invalid fixtures, and golden validation outputs.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/graph/graph.go — Project graph index and reference extraction
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/validate/structural.go — Structural validation implementation
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/invalid_missing_reference/project.yaml — Invalid reference fixture
+

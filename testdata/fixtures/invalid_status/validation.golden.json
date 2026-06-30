@@ -1,0 +1,11 @@
+{
+  "issues": [
+    {
+      "severity": "error",
+      "code": "invalid_status",
+      "path": "goals[0].status",
+      "entityId": "GOAL-001",
+      "message": "invalid status \"sideways\""
+    }
+  ]
+}
