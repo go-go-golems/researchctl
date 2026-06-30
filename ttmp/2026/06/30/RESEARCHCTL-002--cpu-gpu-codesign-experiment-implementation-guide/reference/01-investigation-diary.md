@@ -1,0 +1,203 @@
+---
+Title: Investigation diary
+Ticket: RESEARCHCTL-002
+Status: active
+Topics:
+    - researchctl
+    - cpu-gpu-codesign
+    - experiments
+    - architecture
+    - implementation-guide
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - Path: ../../../../../../../../../../Downloads/ChatGPT-CPU-GPU_Codesign_Architectures(1).md
+      Note: Original CPU/GPU codesign architecture context
+    - Path: ../../../../../../../../../../Downloads/codesign-researchctl-bundle.zip
+      Note: Original zipped JavaScript/reference implementation bundle
+    - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/00-manifest.md
+      Note: Curated source manifest for useful JavaScript reference files
+    - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/combined/bridge.js
+      Note: Reference bridge between codesign runs and researchctl graph outputs
+    - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/combined/codesign-kernel.js
+      Note: Primary CPU/GPU scheduling simulation reference
+    - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/combined/researchctl-engine.js
+      Note: Reference graph validation/apply/render/check-done engine
+ExternalSources: []
+Summary: Chronological diary for the CPU/GPU codesign experiment implementation guide.
+LastUpdated: 2026-06-30T14:28:43.745213414-07:00
+WhatFor: Read when resuming RESEARCHCTL-002 or reviewing why the guide focuses on the JavaScript reference implementation and researchctl integration.
+WhenToUse: Use before editing the implementation guide, source manifest, or reMarkable bundle.
+---
+
+
+# Diary
+
+## Goal
+
+Capture the investigation and documentation work for turning the CPU/GPU codesign architecture context and JavaScript reference implementation bundle into a clear intern-facing implementation guide for the actual experiment implementation.
+
+## Step 1: Create Ticket and Import Source Bundle
+
+I created a new docmgr ticket for the experiment implementation guide and imported the two user-provided source artifacts: the CPU/GPU codesign architecture Markdown file and the zipped `codesign-researchctl` bundle. This gives the guide a stable ticket workspace and keeps the original sources next to the analysis document.
+
+The zip was extracted under the ticket's `sources/` directory so future readers can inspect the complete original bundle. I also began curating the most relevant JavaScript reference files into a smaller `sources/02-reference-js-implementation/` tree so the final guide can point interns to concrete files without forcing them to scan the whole archive.
+
+### Prompt Context
+
+**User prompt (verbatim):** "So create a new ticket now to focus on the actual experiment implementation part. See ~/Downloads/codesign-researchctl-bundle.zip where we have zipped it all, and use that to complete ~/Downloads/ChatGPT-CPU-GPU_Codesign_Architectures(1).md .
+
+Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
+
+Kepe a diary as you work."
+
+**Assistant interpretation:** Create a new docmgr ticket, use the zip and CPU/GPU architecture document as source material, produce a detailed intern-facing analysis/design/implementation guide, keep a diary, and upload the result to reMarkable.
+
+**Inferred user intent:** The user wants to move from building researchctl infrastructure to designing the actual CPU/GPU codesign experiment implementation, grounded in the provided JavaScript reference prototype.
+
+**Commit (code):** N/A — documentation/source import only so far.
+
+### What I did
+
+- Created ticket `RESEARCHCTL-002` titled `CPU GPU codesign experiment implementation guide`.
+- Added a primary design doc: `design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md`.
+- Added this diary: `reference/01-investigation-diary.md`.
+- Copied `/home/manuel/Downloads/ChatGPT-CPU-GPU_Codesign_Architectures(1).md` to `sources/01-chatgpt-cpu-gpu-codesign-architectures.md`.
+- Extracted `/home/manuel/Downloads/codesign-researchctl-bundle.zip` under `sources/codesign-researchctl-bundle/`.
+- Curated useful reference files into `sources/02-reference-js-implementation/`.
+- Wrote `sources/02-reference-js-implementation/00-manifest.md` explaining why each copied file group matters.
+
+### Why
+
+- The source bundle contains multiple prototype layers. A curated source directory makes the final guide easier to navigate and lets it cite the files that matter most.
+- Keeping the full extracted bundle preserves provenance while the curated tree provides a practical review set.
+
+### What worked
+
+- The zip contained a complete layered prototype: low-level codesign bench IDE, researchctl bench IDE, and a combined codesign/researchctl implementation.
+- The combined layer has the most relevant files for the actual implementation: `codesign-kernel.js`, `researchctl-engine.js`, `researchctl-builders.js`, bridge files, project examples, and run scripts.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The reference implementation is not a single file. It is a ladder of prototypes: simulation core, researchctl graph engine, and combined experiment programs.
+- The final guide should teach the intern how to separate domain simulation logic from research graph bookkeeping, then show where the bridge translates simulation outputs into evidence and decisions.
+
+### What was tricky to build
+
+- The bundle already existed inside the ticket after extraction, but the user specifically asked to copy useful files out of the original into `sources/`. To avoid ambiguity, I created a curated `02-reference-js-implementation` tree rather than relying only on the raw extracted archive.
+- The useful files span three prototype directories. I preserved their grouping so file paths still communicate which layer each file belongs to.
+
+### What warrants a second pair of eyes
+
+- Review the curated source list before the final guide is written. If screenshots or HTML IDE files should also be treated as primary evidence, they can be added to the curated tree.
+- Review whether the final guide should target implementation inside the Go `researchctl` repo, a companion experiment package, or both.
+
+### What should be done in the future
+
+- Read and summarize the curated JavaScript files.
+- Write the intern-facing design/implementation guide with architecture diagrams, pseudocode, API/file references, and a phased implementation plan.
+- Relate the final guide and key source files with docmgr.
+- Upload the completed ticket bundle to reMarkable.
+
+### Code review instructions
+
+- Start with `sources/02-reference-js-implementation/00-manifest.md`.
+- Then inspect `sources/02-reference-js-implementation/combined/codesign-kernel.js` and `sources/02-reference-js-implementation/combined/researchctl-engine.js`.
+- Validate source import by listing `sources/02-reference-js-implementation/` and checking the manifest paths.
+
+### Technical details
+
+Curated copy root:
+
+```text
+ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/
+```
+
+## Step 2: Analyze Reference Implementation and Write Intern Guide
+
+I read the curated JavaScript reference implementation with special attention to the combined codesign/researchctl layer. The key design lesson is that the simulation domain and the research graph domain must remain separate: the simulator produces runs, events, metrics, and manifests; the research graph consumes those manifests as evidence for hypotheses and decisions.
+
+I then wrote the primary implementation guide for a new intern. The guide explains the two-domain architecture, maps the JavaScript reference files onto the current Go codebase, proposes new Go packages, sketches APIs and pseudocode, defines a filesystem/artifact layout, and breaks the work into small PR-sized phases.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue from source curation into the analysis/design guide and ticket delivery work.
+
+**Inferred user intent:** The user wants the actual guide completed, not only the source bundle imported.
+
+**Commit (code):** N/A — documentation-only analysis step.
+
+### What I did
+
+- Read key JavaScript reference files:
+  - `sources/02-reference-js-implementation/combined/codesign-kernel.js`
+  - `sources/02-reference-js-implementation/combined/researchctl-engine.js`
+  - `sources/02-reference-js-implementation/combined/lib/codesign-bridge.js`
+  - `sources/02-reference-js-implementation/combined/runs/exp-001-two-device.run.js`
+  - `sources/02-reference-js-implementation/combined/projects/offload-breakeven.project.js`
+  - `sources/02-reference-js-implementation/combined/tier2-program.js`
+  - `sources/02-reference-js-implementation/combined/tier3-ladder.js`
+- Cross-checked the current Go `researchctl` implementation:
+  - `pkg/research/spec/types.go`
+  - `pkg/research/filesystem/plan.go`
+  - `pkg/gojamodules/researchctl/builders.go`
+  - `pkg/research/rules/rules.go`
+  - `pkg/research/render/render.go`
+- Replaced the primary design doc with a full intern-facing implementation guide.
+- Updated `tasks.md` to reflect source curation, analysis, guide writing, and delivery tasks.
+
+### Why
+
+- The JavaScript reference implementation contains the actual experiment semantics that are not yet present in Go.
+- The final guide needed to explain both the reference prototype and the intended production Go structure so an intern can implement it without rediscovering the architecture.
+
+### What worked
+
+- `codesign-kernel.js` provides a clean minimal simulator to port: event stream, registry, interpreter, devices, policies, and metrics.
+- `lib/codesign-bridge.js` cleanly separates run execution from research graph evidence by writing a compact run manifest.
+- The current Go `researchctl` graph model already has the experiment, evidence, decision, report, and filesystem primitives needed to host the experiment artifacts.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The most important implementation boundary is the bridge: do not run experiments while loading project files, and do not stuff every simulator event into the research graph.
+- A CPU simulator backend is the right first milestone because it is deterministic, cheap, and CI-friendly.
+
+### What was tricky to build
+
+- The guide needed to be concrete enough for implementation without pretending the JavaScript prototype maps one-to-one to Go. I treated the JavaScript files as behavioral references and the Go files as authoritative integration points.
+- The source architecture document includes many hardware tiers and instrumentation ideas. I kept those as a backend ladder and explicitly scoped the first milestone to `cpu-sim`.
+
+### What warrants a second pair of eyes
+
+- Review the proposed package split (`pkg/codesign/*` plus `pkg/research/experimentrun`) before implementation begins.
+- Review whether manifest import should remain patch-plan-only for v1 or whether a safe project patch writer should be included in the same milestone.
+
+### What should be done in the future
+
+- Implement the proposed Phase A/B packages first: codesign spec, event stream, registry, devices, policies, and metrics.
+- Add CLI `researchctl experiment run` only after the simulator has stable package tests.
+
+### Code review instructions
+
+- Start with `design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md`.
+- Cross-check the guide's claims against `sources/02-reference-js-implementation/combined/codesign-kernel.js` and `sources/02-reference-js-implementation/combined/lib/codesign-bridge.js`.
+- Use the phased implementation plan as the future PR checklist.
+
+### Technical details
+
+The primary guide is:
+
+```text
+ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md
+```

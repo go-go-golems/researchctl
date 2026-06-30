@@ -15,6 +15,12 @@ topics:
       description: jsverbs topic
     - slug: researchctl
       description: researchctl topic
+    - slug: cpu-gpu-codesign
+      description: CPU/GPU co-design architecture and experiment topics
+    - slug: experiments
+      description: Experiment design, execution, and evidence capture
+    - slug: implementation-guide
+      description: Intern-facing implementation guides and plans
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

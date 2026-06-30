@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codesign Bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+:root{
+  --bg-base:#0B0E14;
+  --bg-panel:#11151D;
+  --bg-inset:#161B25;
+  --bg-well:#0E121A;
+  --border:#232B38;
+  --text:#E7EAF0;
+  --text-muted:#7C8696;
+  --text-dim:#4D5667;
+  --accent:#4FE3A1;
+  --warn:#E3A14F;
+  --error:#E36F6F;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:var(--bg-base);
+  color:var(--text);
+  font-family:var(--sans);
+  overflow:hidden;
+}
+:focus-visible{outline:2px solid var(--accent); outline-offset:1px;}
+
+.app{height:100vh; display:flex; flex-direction:column;}
+
+.topbar{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  height:50px; padding:0 16px; background:var(--bg-panel); border-bottom:1px solid var(--border);
+}
+.topbar .brand{display:flex; align-items:center; gap:10px; font-family:var(--mono);}
+.brand .dot{width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent);}
+.brand .name{font-size:13px; letter-spacing:0.1em; text-transform:uppercase; font-weight:600;}
+.brand .ver{font-size:11px; color:var(--text-dim);}
+.topbar-right{display:flex; align-items:center; gap:10px;}
+
+.status-pill{font-family:var(--mono); font-size:10px; letter-spacing:0.08em; padding:4px 9px; border-radius:3px; border:1px solid var(--border); color:var(--text-muted); text-transform:uppercase;}
+.status-pill.status-running{color:var(--warn); border-color:var(--warn);}
+.status-pill.status-ok{color:var(--accent); border-color:var(--accent);}
+.status-pill.status-error{color:var(--error); border-color:var(--error);}
+
+#run-btn{
+  font-family:var(--mono); font-size:12px; letter-spacing:0.04em; font-weight:600;
+  background:var(--accent); color:#06170F; border:none; padding:9px 16px; border-radius:4px;
+  cursor:pointer; transition:box-shadow .12s ease, transform .12s ease;
+}
+#run-btn:hover{box-shadow:0 0 0 3px rgba(79,227,161,0.18);}
+#run-btn:active{transform:translateY(1px);}
+
+.workspace{flex:1 1 auto; display:flex; min-height:0;}
+
+.editor-pane{flex:0 0 46%; display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--border); background:var(--bg-panel);}
+
+.tabs{flex:0 0 auto; display:flex; border-bottom:1px solid var(--border);}
+.tab-btn{
+  font-family:var(--mono); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;
+  color:var(--text-muted); background:transparent; border:none; padding:11px 14px; cursor:pointer;
+  border-bottom:2px solid transparent;
+}
+.tab-btn.active{color:var(--accent); border-bottom-color:var(--accent);}
+.tab-btn:hover:not(.active){color:var(--text);}
+
+#preset-row{flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; color:var(--text-muted);}
+#preset-row select{flex:1; background:var(--bg-inset); color:var(--text); border:1px solid var(--border); border-radius:4px; padding:6px 8px; font-family:var(--sans); font-size:12px;}
+.preset-tag{font-family:var(--mono); font-size:10px; letter-spacing:0.06em; color:var(--text-dim); text-transform:uppercase; flex:0 0 auto;}
+
+.editor-wells{flex:1 1 auto; min-height:0; position:relative; background:var(--bg-well);}
+.editor-well{position:absolute; inset:0; display:none; flex-direction:column;}
+.editor-well.active{display:flex;}
+.editor-well textarea{width:100%; height:100%; resize:none; background:var(--bg-well); color:var(--text); border:none; font-family:var(--mono); font-size:13px; padding:10px; line-height:1.5;}
+.editor-well .CodeMirror{flex:1 1 auto; height:100%;}
+.readonly-flag{position:absolute; top:8px; right:14px; font-family:var(--mono); font-size:10px; letter-spacing:0.08em; color:var(--text-dim); background:var(--bg-panel); border:1px solid var(--border); padding:2px 7px; border-radius:3px; z-index:5;}
+
+.console{flex:0 0 168px; display:flex; flex-direction:column; border-top:1px solid var(--border);}
+.console-head{flex:0 0 auto; font-family:var(--mono); font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); padding:6px 12px; border-bottom:1px solid var(--border);}
+.console-body{flex:1 1 auto; overflow:auto; padding:6px 12px; font-family:var(--mono); font-size:12px;}
+.log-line{padding:2px 0; white-space:pre-wrap; word-break:break-word;}
+.log-log{color:var(--text-muted);}
+.log-warn{color:var(--warn);}
+.log-error{color:var(--error);}
+
+.viz-pane{flex:1 1 54%; overflow:auto; padding:18px; background:var(--bg-base); display:flex; flex-direction:column; gap:16px;}
+
+.empty-state{margin:auto; color:var(--text-dim); font-family:var(--mono); font-size:12px; text-align:center; max-width:340px; line-height:1.7;}
+
+.card{background:var(--bg-panel); border:1px solid var(--border); border-radius:6px; padding:14px 16px; animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+@media (prefers-reduced-motion: reduce){.card{animation:none;}}
+.card-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; font-family:var(--mono); flex-wrap:wrap; gap:6px;}
+.card-title{font-size:11px; letter-spacing:0.1em; color:var(--accent);}
+.card-meta{font-size:11px; color:var(--text-dim);}
+
+.metric-row{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;}
+.metric-card{background:var(--bg-inset); border:1px solid var(--border); border-radius:5px; padding:10px 12px; min-width:130px; flex:1 1 130px;}
+.metric-label{font-family:var(--mono); font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:5px;}
+.metric-value{font-family:var(--mono); font-size:21px; color:var(--text);}
+.metric-mini-list{display:flex; flex-direction:column; gap:3px;}
+.metric-mini-row{display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:12px; color:var(--text);}
+.metric-mini-row span:first-child{color:var(--text-muted);}
+
+.timeline{margin-top:2px;}
+.timeline-head{font-family:var(--mono); font-size:10px; color:var(--text-dim); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:9px;}
+.timeline-row{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+.timeline-label{width:96px; flex:0 0 96px; font-family:var(--mono); font-size:11px; text-align:right; padding-right:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.timeline-track{position:relative; flex:1; height:18px; background-image:repeating-linear-gradient(90deg, var(--border) 0, var(--border) 1px, transparent 1px, transparent 10%); background-color:var(--bg-well); border-radius:3px; border:1px solid var(--border);}
+.timeline-bar{position:absolute; top:2px; bottom:2px; border-radius:2px; box-shadow:0 0 6px currentColor; opacity:0.92;}
+
+.chart-block{margin-top:14px;}
+.chart-head{font-family:var(--mono); font-size:10px; color:var(--text-dim); letter-spacing:0.06em; margin-bottom:6px; text-transform:uppercase;}
+.chart-canvas-wrap{height:180px;}
+
+.data-table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; margin-top:6px;}
+.data-table th,.data-table td{text-align:left; padding:5px 8px; border-bottom:1px solid var(--border); color:var(--text);}
+.data-table th{color:var(--text-dim); font-weight:500; text-transform:uppercase; font-size:10px; letter-spacing:0.05em;}
+
+.json-block{font-family:var(--mono); font-size:12px; color:var(--text-muted); white-space:pre-wrap; word-break:break-word; max-height:320px; overflow:auto; margin:0;}
+
+.primitive-value{font-family:var(--mono); font-size:30px; color:var(--accent);}
+.primitive-list .primitive-row{font-family:var(--mono); font-size:12px; padding:3px 0; border-bottom:1px solid var(--border);}
+.empty-note{font-family:var(--mono); font-size:12px; color:var(--text-dim);}
+
+.CodeMirror{background:var(--bg-well) !important; color:var(--text) !important; font-family:var(--mono) !important; font-size:13px;}
+.CodeMirror-gutters{background:var(--bg-well) !important; border-right:1px solid var(--border) !important;}
+.CodeMirror-linenumber{color:var(--text-dim) !important;}
+.CodeMirror-cursor{border-left:1px solid var(--accent) !important;}
+.CodeMirror-activeline-background{background:rgba(79,227,161,0.06) !important;}
+.cm-keyword{color:#C792E6 !important;}
+.cm-string{color:#E3D34F !important;}
+.cm-number{color:#4F9FE3 !important;}
+.cm-comment{color:var(--text-dim) !important; font-style:italic;}
+.cm-def{color:var(--accent) !important;}
+.cm-variable{color:var(--text) !important;}
+.cm-property{color:#4FD7E3 !important;}
+.cm-operator{color:var(--text-muted) !important;}
+
+@media (max-width:860px){
+  .workspace{flex-direction:column;}
+  .editor-pane{flex:1 1 50%; border-right:none; border-bottom:1px solid var(--border);}
+  .viz-pane{flex:1 1 50%;}
+  .timeline-label{width:64px; flex:0 0 64px; font-size:10px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span class="name">Codesign Bench</span>
+      <span class="ver">v0 · cpu-gpu scheduling sandbox</span>
+    </div>
+    <div class="topbar-right">
+      <span id="status-pill" class="status-pill status-idle">IDLE</span>
+      <button id="run-btn" type="button">▶ Run Script</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-pane">
+      <div class="tabs">
+        <button class="tab-btn" data-tab="core" id="tabbtn-core" type="button">Core</button>
+        <button class="tab-btn" data-tab="plugins" id="tabbtn-plugins" type="button">Plugins</button>
+        <button class="tab-btn" data-tab="script" id="tabbtn-script" type="button">Script</button>
+        <button class="tab-btn" data-tab="streams" id="tabbtn-streams" type="button">Streams</button>
+      </div>
+
+      <div id="preset-row">
+        <span class="preset-tag">Preset</span>
+        <select id="preset-select" aria-label="Preset"></select>
+      </div>
+
+      <div class="editor-wells">
+        <div class="editor-well" id="editorwell-core">
+          <span class="readonly-flag">READ-ONLY · KERNEL</span>
+          <textarea id="ta-core" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-well" id="editorwell-plugins">
+          <textarea id="ta-plugins" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-well" id="editorwell-script">
+          <textarea id="ta-script" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-well" id="editorwell-streams">
+          <textarea id="ta-streams" spellcheck="false"></textarea>
+        </div>
+      </div>
+
+      <div class="console">
+        <div class="console-head">Console</div>
+        <div class="console-body" id="console-body"></div>
+      </div>
+    </section>
+
+    <section class="viz-pane" id="viz-pane">
+      <div class="empty-state">Pick a script preset and hit Run. Output — metrics, the device timeline, and any charts — renders here.</div>
+    </section>
+  </main>
+</div>
+<script type="text/plain" id="src-core">
+// ---- Event stream ----
+class EventStream {
+  constructor(events) { this.events = events; }
+  ofType(type) { return new EventStream(this.events.filter(function (e) { return e.eventType === type; })); }
+  where(pred) { return new EventStream(this.events.filter(pred)); }
+  count() { return this.events.length; }
+  sum(sel) { return this.events.reduce(function (acc, e) { return acc + sel(e); }, 0); }
+  mean(sel) { if (this.events.length === 0) return 0; return this.sum(sel) / this.events.length; }
+  percentile(sel, p) {
+    if (this.events.length === 0) return 0;
+    var values = this.events.map(sel).slice().sort(function (a, b) { return a - b; });
+    var idx = Math.ceil((p / 100) * values.length) - 1;
+    return values[Math.max(0, Math.min(idx, values.length - 1))];
+  }
+  groupBy(key) {
+    var groups = {};
+    for (var i = 0; i < this.events.length; i++) {
+      var e = this.events[i];
+      var k = key(e);
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(e);
+    }
+    return new GroupedEventStream(groups);
+  }
+}
+
+class GroupedEventStream {
+  constructor(groups) { this.groups = groups; }
+  count() {
+    var out = {};
+    for (var k in this.groups) out[k] = this.groups[k].length;
+    return out;
+  }
+  mean(sel) {
+    var out = {};
+    for (var k in this.groups) {
+      var es = this.groups[k];
+      var total = es.reduce(function (a, e) { return a + sel(e); }, 0);
+      out[k] = es.length === 0 ? 0 : total / es.length;
+    }
+    return out;
+  }
+}
+
+// ---- Plugin registry ----
+class InMemoryRegistry {
+  constructor() {
+    this.deviceFactories = new Map();
+    this.policyFactories = new Map();
+    this.metricFactories = new Map();
+  }
+  device(type, factory) { this.deviceFactories.set(type, factory); }
+  policy(type, factory) { this.policyFactories.set(type, factory); }
+  metric(type, factory) { this.metricFactories.set(type, factory); }
+  createDevice(spec) {
+    var f = this.deviceFactories.get(spec.type);
+    if (!f) throw new Error('Unknown device type: ' + spec.type);
+    return f(spec);
+  }
+  createPolicy(spec) {
+    var f = this.policyFactories.get(spec.type);
+    if (!f) throw new Error('Unknown policy type: ' + spec.type);
+    return f(spec);
+  }
+  createMetric(spec) {
+    var f = this.metricFactories.get(spec.type);
+    if (!f) throw new Error('Unknown metric type: ' + spec.type);
+    return f(spec);
+  }
+}
+
+// ---- Simple in-memory simulator ----
+class SimpleSimulatorInterpreter {
+  constructor(registry) { this.registry = registry; }
+  run(spec) {
+    var runId = 'run-' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+    var events = [];
+    var eventSeq = 0;
+
+    function emit(event) {
+      var full = { runId: runId, eventId: 'evt-' + (eventSeq++) };
+      for (var k in event) full[k] = event[k];
+      events.push(full);
+    }
+
+    var devices = spec.topology.devices.map(function (deviceSpec) {
+      return this.registry.createDevice(deviceSpec);
+    }, this);
+
+    var deviceStates = {};
+    devices.forEach(function (d) {
+      deviceStates[d.id] = { queueDepth: 0, busyUntilNs: 0, tasksCompleted: 0 };
+    });
+    var state = { nowNs: 0, deviceStates: deviceStates };
+
+    var policy = this.registry.createPolicy(spec.policy);
+
+    emit({ eventType: 'run_started', tsNs: 0 });
+
+    for (var i = 0; i < spec.workload.count; i++) {
+      var requestId = 'req-' + i;
+      var requestStartNs = i * spec.workload.interarrivalNs;
+      var requestNowNs = requestStartNs;
+
+      emit({ eventType: 'request_submitted', tsNs: requestStartNs, requestId: requestId });
+
+      for (var s = 0; s < spec.workload.stages.length; s++) {
+        var stage = spec.workload.stages[s];
+        var task = {
+          id: requestId + '.' + stage.id,
+          requestId: requestId,
+          stageId: stage.id,
+          computeUnits: stage.computeUnits,
+          bytesIn: stage.bytesIn || 0,
+          bytesOut: stage.bytesOut || 0,
+          supportedDevices: stage.supportedDevices
+        };
+
+        state.nowNs = requestNowNs;
+
+        var candidates = devices.filter(function (d) { return d.canRun(task); });
+        if (candidates.length === 0) {
+          throw new Error('No device can run task ' + task.id + ' (stage ' + stage.id + ')');
+        }
+
+        var decision = policy.choose(task, candidates, state);
+        var device = devices.find(function (d) { return d.id === decision.chosenDeviceId; });
+        if (!device) {
+          throw new Error('Policy chose missing device: ' + decision.chosenDeviceId);
+        }
+
+        emit({
+          eventType: 'scheduler_decision',
+          tsNs: requestNowNs,
+          requestId: requestId,
+          taskId: task.id,
+          deviceId: device.id,
+          policyId: spec.policy.id,
+          metadata: {
+            chosenDevice: decision.chosenDeviceId,
+            candidateScores: decision.candidateScores,
+            reason: decision.reason
+          }
+        });
+
+        var result = device.run(task, state);
+
+        emit({ eventType: 'task_started', tsNs: result.startNs, requestId: requestId, taskId: task.id, deviceId: device.id });
+        emit({
+          eventType: 'task_completed',
+          tsNs: result.finishNs,
+          requestId: requestId,
+          taskId: task.id,
+          deviceId: device.id,
+          metadata: { durationNs: result.finishNs - result.startNs }
+        });
+
+        requestNowNs = result.finishNs;
+      }
+
+      emit({
+        eventType: 'request_completed',
+        tsNs: requestNowNs,
+        requestId: requestId,
+        metadata: { latencyNs: requestNowNs - requestStartNs }
+      });
+    }
+
+    var maxTs = 0;
+    for (var j = 0; j < events.length; j++) if (events[j].tsNs > maxTs) maxTs = events[j].tsNs;
+    emit({ eventType: 'run_finished', tsNs: maxTs });
+
+    var stream = new EventStream(events);
+    var metrics = spec.metrics.map(function (metricSpec) {
+      return this.registry.createMetric(metricSpec).compute(stream);
+    }, this);
+
+    return { runId: runId, events: events, metrics: metrics };
+  }
+}
+
+// ---- Builders ----
+class TopologyBuilder {
+  constructor() { this.devices = []; }
+  device(id, type, config) {
+    this.devices.push({ id: id, type: type, config: config || {} });
+    return this;
+  }
+  simpleCpu(id, config) {
+    return this.device(id, 'simple_device', { speed: config.speed, lanes: config.lanes == null ? 1 : config.lanes });
+  }
+  simpleAccelerator(id, config) {
+    return this.device(id, 'simple_device', { speed: config.speed, setupNs: config.setupNs || 0, lanes: 1 });
+  }
+  build() { return { devices: this.devices }; }
+}
+
+class WorkloadBuilder {
+  constructor() { this.spec = { type: 'fixed', count: 1, interarrivalNs: 0, stages: [] }; }
+  fixed(config) {
+    this.spec.count = config.count;
+    this.spec.interarrivalNs = config.interarrivalNs;
+    return this;
+  }
+  stage(id, config) {
+    this.spec.stages.push({
+      id: id,
+      computeUnits: config.computeUnits,
+      bytesIn: config.bytesIn || 0,
+      bytesOut: config.bytesOut || 0,
+      supportedDevices: config.supportedDevices
+    });
+    return this;
+  }
+  build() { return this.spec; }
+}
+
+class AppBuilder {
+  constructor(name, plugins) {
+    this.plugins = plugins;
+    this.spec = {
+      schemaVersion: 1,
+      name: name,
+      plugins: [],
+      topology: { devices: [] },
+      workload: { type: 'fixed', count: 1, interarrivalNs: 0, stages: [] },
+      policy: { id: 'default', type: 'first_available' },
+      metrics: []
+    };
+  }
+  use(plugin) {
+    this.plugins.push(plugin);
+    this.spec.plugins.push(plugin.name);
+    return this;
+  }
+  topology(fn) {
+    var t = new TopologyBuilder();
+    fn(t);
+    this.spec.topology = t.build();
+    return this;
+  }
+  workload(fn) {
+    var w = new WorkloadBuilder();
+    fn(w);
+    this.spec.workload = w.build();
+    return this;
+  }
+  policy(type, config) {
+    this.spec.policy = { id: type, type: type, config: config };
+    return this;
+  }
+  metric(id, type, config) {
+    this.spec.metrics.push({ id: id, type: type, config: config });
+    return this;
+  }
+  toSpec() { return this.spec; }
+  run() {
+    var registry = new InMemoryRegistry();
+    this.plugins.forEach(function (plugin) { plugin.register(registry); });
+    var interpreter = new SimpleSimulatorInterpreter(registry);
+    return interpreter.run(this.spec);
+  }
+}
+
+class Research {
+  constructor() { this.plugins = []; }
+  use(plugin) { this.plugins.push(plugin); return this; }
+  app(name) { return new AppBuilder(name, this.plugins); }
+}
+
+function createResearch() { return new Research(); }
+</script>
+<script type="text/plain" id="src-plugins-base">
+function simpleSimPlugin() {
+  return {
+    name: 'simple-sim',
+    register: function (registry) {
+      registry.device('simple_device', function (spec) {
+        var speed = Number(spec.config.speed == null ? 1 : spec.config.speed);
+        var setupNs = Number(spec.config.setupNs || 0);
+
+        var device = {
+          id: spec.id,
+          type: spec.type,
+          canRun: function (task) {
+            return !task.supportedDevices || task.supportedDevices.indexOf(spec.id) !== -1;
+          },
+          estimate: function (task, state) {
+            var ds = state.deviceStates[spec.id];
+            var startNs = Math.max(state.nowNs, ds.busyUntilNs);
+            var durationNs = setupNs + Math.ceil(task.computeUnits / speed);
+            var finishNs = startNs + durationNs;
+            return { startNs: startNs, durationNs: durationNs, finishNs: finishNs, score: finishNs };
+          },
+          run: function (task, state) {
+            // uses the closured `device` reference rather than `this` -- safe even if
+            // `run` is ever destructured off the object instead of called as device.run(...)
+            var estimate = device.estimate(task, state);
+            var ds = state.deviceStates[spec.id];
+            ds.busyUntilNs = estimate.finishNs;
+            ds.tasksCompleted += 1;
+            return { taskId: task.id, deviceId: spec.id, startNs: estimate.startNs, finishNs: estimate.finishNs };
+          }
+        };
+
+        return device;
+      });
+
+      registry.policy('first_available', function (spec) {
+        return {
+          id: spec.id,
+          choose: function (task, candidates) {
+            var chosen = candidates[0];
+            var scores = {};
+            candidates.forEach(function (d) { scores[d.id] = 0; });
+            return {
+              taskId: task.id,
+              chosenDeviceId: chosen.id,
+              candidateScores: scores,
+              reason: 'first available compatible device'
+            };
+          }
+        };
+      });
+
+      registry.policy('min_finish_time', function (spec) {
+        return {
+          id: spec.id,
+          choose: function (task, candidates, state) {
+            var scores = {};
+            candidates.forEach(function (d) {
+              scores[d.id] = d.estimate(task, state).finishNs;
+            });
+            var chosenDeviceId = Object.keys(scores).sort(function (a, b) { return scores[a] - scores[b]; })[0];
+            return {
+              taskId: task.id,
+              chosenDeviceId: chosenDeviceId,
+              candidateScores: scores,
+              reason: 'minimum estimated finish time'
+            };
+          }
+        };
+      });
+    }
+  };
+}
+
+function defaultMetricsPlugin() {
+  return {
+    name: 'default-metrics',
+    register: function (registry) {
+      registry.metric('request_count', function (spec) {
+        return {
+          id: spec.id,
+          compute: function (events) {
+            return { id: spec.id, value: events.ofType('request_completed').count(), unit: 'requests' };
+          }
+        };
+      });
+
+      registry.metric('latency_p95', function (spec) {
+        return {
+          id: spec.id,
+          compute: function (events) {
+            var p95 = events.ofType('request_completed').percentile(function (e) {
+              return Number(e.metadata && e.metadata.latencyNs || 0);
+            }, 95);
+            return { id: spec.id, value: p95, unit: 'ns' };
+          }
+        };
+      });
+
+      registry.metric('tasks_by_device', function (spec) {
+        return {
+          id: spec.id,
+          compute: function (events) {
+            var counts = events.ofType('task_completed').groupBy(function (e) { return e.deviceId || 'unknown'; }).count();
+            return { id: spec.id, value: counts, unit: 'tasks' };
+          }
+        };
+      });
+    }
+  };
+}
+</script>
+<script type="text/plain" id="src-plugins-bandwidth">
+function bandwidthAwareDevicePlugin() {
+  return {
+    name: 'bandwidth-aware-device',
+    register: function (registry) {
+      registry.device('bandwidth_device', function (spec) {
+        var computeUnitsPerNs = Number(spec.config.speed == null ? 1 : spec.config.speed);
+        var bandwidthBytesPerNs = Number(spec.config.bandwidthBytesPerNs == null ? 1 : spec.config.bandwidthBytesPerNs);
+        var setupNs = Number(spec.config.setupNs || 0);
+
+        var device = {
+          id: spec.id,
+          type: spec.type,
+          canRun: function (task) {
+            return !task.supportedDevices || task.supportedDevices.indexOf(spec.id) !== -1;
+          },
+          estimate: function (task, state) {
+            var ds = state.deviceStates[spec.id];
+            var startNs = Math.max(state.nowNs, ds.busyUntilNs);
+            var transferNs = Math.ceil((task.bytesIn + task.bytesOut) / bandwidthBytesPerNs);
+            var computeNs = Math.ceil(task.computeUnits / computeUnitsPerNs);
+            var finishNs = startNs + setupNs + transferNs + computeNs;
+            return { startNs: startNs, durationNs: finishNs - startNs, finishNs: finishNs, score: finishNs };
+          },
+          run: function (task, state) {
+            var estimate = device.estimate(task, state);
+            var ds = state.deviceStates[spec.id];
+            ds.busyUntilNs = estimate.finishNs;
+            ds.tasksCompleted += 1;
+            return { taskId: task.id, deviceId: spec.id, startNs: estimate.startNs, finishNs: estimate.finishNs };
+          }
+        };
+
+        return device;
+      });
+    }
+  };
+}
+</script>
+<script type="text/plain" id="src-plugins-roundrobin">
+function roundRobinPolicyPlugin() {
+  return {
+    name: 'round-robin-policy',
+    register: function (registry) {
+      registry.policy('round_robin', function (spec) {
+        var cursor = 0; // closure state, persists across choose() calls for this run
+
+        return {
+          id: spec.id,
+          choose: function (task, candidates) {
+            if (candidates.length === 0) throw new Error('round_robin: no candidates for ' + task.id);
+            var chosen = candidates[cursor % candidates.length];
+            cursor += 1;
+            var scores = {};
+            candidates.forEach(function (d) { scores[d.id] = d.id === chosen.id ? 0 : 1; });
+            return {
+              taskId: task.id,
+              chosenDeviceId: chosen.id,
+              candidateScores: scores,
+              reason: 'round robin, cursor=' + (cursor - 1)
+            };
+          }
+        };
+      });
+    }
+  };
+}
+</script>
+<script type="text/plain" id="src-plugins-queuepressure">
+function queuePressurePlugin() {
+  return {
+    name: 'queue-pressure',
+    register: function (registry) {
+      registry.metric('device_task_share', function (spec) {
+        return {
+          id: spec.id,
+          compute: function (events) {
+            var counts = events.ofType('task_completed').groupBy(function (e) { return e.deviceId || 'unknown'; }).count();
+            var total = 0;
+            for (var k in counts) total += counts[k];
+            var shares = {};
+            for (var k2 in counts) shares[k2] = total === 0 ? 0 : counts[k2] / total;
+            return { id: spec.id, value: shares, unit: 'ratio' };
+          }
+        };
+      });
+    }
+  };
+}
+</script>
+<script type="text/plain" id="src-plugins-preferaccel">
+function preferAcceleratorUnlessSmallPlugin() {
+  return {
+    name: 'prefer-accelerator-unless-small',
+    register: function (registry) {
+      registry.policy('prefer_accel_unless_small', function (spec) {
+        var threshold = Number((spec.config && spec.config.threshold) || 1000);
+
+        return {
+          id: spec.id,
+          choose: function (task, candidates, state) {
+            var cpu = candidates.find(function (d) { return d.id.indexOf('cpu') !== -1; });
+            var accel = candidates.find(function (d) { return d.id.indexOf('accel') !== -1; });
+
+            var chosen = (task.computeUnits < threshold && cpu) ? cpu : (accel || cpu || candidates[0]);
+
+            var scores = {};
+            candidates.forEach(function (device) {
+              var est = device.estimate(task, state);
+              var bonus = device.id === chosen.id ? -1000000 : 0;
+              scores[device.id] = est.finishNs + bonus;
+            });
+
+            return {
+              taskId: task.id,
+              chosenDeviceId: chosen.id,
+              candidateScores: scores,
+              reason: task.computeUnits < threshold ? 'small task routed to CPU' : 'large task routed to accelerator'
+            };
+          }
+        };
+      });
+    }
+  };
+}
+</script>
+<script type="text/plain" id="src-script-cpuvsaccel">
+// Two devices, one stage that can run on either.
+// min_finish_time has to weigh the accelerator's setup cost against its raw speed.
+
+var app = createResearch()
+  .app('cpu-vs-accelerator')
+  .use(simpleSimPlugin())
+  .use(defaultMetricsPlugin())
+
+  .topology(function (t) {
+    t.simpleCpu('cpu0', { speed: 1, lanes: 1 });
+    t.simpleAccelerator('accel0', { speed: 10, setupNs: 500 });
+  })
+
+  .workload(function (w) {
+    w.fixed({ count: 100, interarrivalNs: 100 });
+    w.stage('preprocess', { computeUnits: 100, supportedDevices: ['cpu0'] });
+    w.stage('infer', { computeUnits: 10000, supportedDevices: ['cpu0', 'accel0'] });
+    w.stage('postprocess', { computeUnits: 50, supportedDevices: ['cpu0'] });
+  })
+
+  .policy('min_finish_time')
+
+  .metric('completed_requests', 'request_count')
+  .metric('latency_p95', 'latency_p95')
+  .metric('tasks_by_device', 'tasks_by_device');
+
+var result = app.run();
+console.log('cpu-vs-accelerator: ' + result.events.length + ' events emitted');
+display(result);
+</script>
+<script type="text/plain" id="src-script-threedevice">
+// Fast-but-expensive-to-spin-up accelerator next to a cheap-to-spin-up one,
+// so min_finish_time has to actually trade off setup cost vs raw speed.
+
+var app = createResearch()
+  .app('three-device-balance')
+  .use(simpleSimPlugin())
+  .use(defaultMetricsPlugin())
+
+  .topology(function (t) {
+    t.simpleCpu('cpu0', { speed: 1 });
+    t.simpleAccelerator('accel-fast', { speed: 20, setupNs: 800 });
+    t.simpleAccelerator('accel-cheap', { speed: 6, setupNs: 50 });
+  })
+
+  .workload(function (w) {
+    w.fixed({ count: 200, interarrivalNs: 50 });
+    w.stage('infer', { computeUnits: 2000, supportedDevices: ['cpu0', 'accel-fast', 'accel-cheap'] });
+  })
+
+  .policy('min_finish_time')
+
+  .metric('latency_p95', 'latency_p95')
+  .metric('tasks_by_device', 'tasks_by_device');
+
+var result = app.run();
+display(result);
+</script>
+<script type="text/plain" id="src-script-transferbound">
+// Requires the "Bandwidth-aware device" plugin preset (Plugins tab).
+// simple_device ignores bytesIn/bytesOut entirely; bandwidth_device accounts for them,
+// so a fast-but-far accelerator can lose to the CPU on transfer-heavy stages.
+
+var app = createResearch()
+  .app('transfer-bound-pipeline')
+  .use(simpleSimPlugin())
+  .use(defaultMetricsPlugin())
+  .use(bandwidthAwareDevicePlugin())
+
+  .topology(function (t) {
+    t.simpleCpu('cpu0', { speed: 2 });
+    t.device('gpu0', 'bandwidth_device', { speed: 50, bandwidthBytesPerNs: 0.02, setupNs: 300 }); // ~20 GB/s
+  })
+
+  .workload(function (w) {
+    w.fixed({ count: 80, interarrivalNs: 200 });
+    w.stage('transfer_heavy_infer', {
+      computeUnits: 3000,
+      bytesIn: 250000,
+      bytesOut: 4096,
+      supportedDevices: ['cpu0', 'gpu0']
+    });
+  })
+
+  .policy('min_finish_time')
+
+  .metric('latency_p95', 'latency_p95')
+  .metric('tasks_by_device', 'tasks_by_device');
+
+var result = app.run();
+display(result);
+</script>
+<script type="text/plain" id="src-script-policycomparison">
+// Requires the "Round-robin policy" plugin preset (Plugins tab).
+// Same topology and workload, two different policies, run back to back.
+
+function buildApp(policyType) {
+  return createResearch()
+    .app('policy-comparison-' + policyType)
+    .use(simpleSimPlugin())
+    .use(defaultMetricsPlugin())
+    .use(roundRobinPolicyPlugin())
+    .topology(function (t) {
+      t.simpleCpu('cpu0', { speed: 1 });
+      t.simpleAccelerator('accel0', { speed: 10, setupNs: 500 });
+    })
+    .workload(function (w) {
+      w.fixed({ count: 100, interarrivalNs: 100 });
+      w.stage('infer', { computeUnits: 5000, supportedDevices: ['cpu0', 'accel0'] });
+    })
+    .policy(policyType)
+    .metric('latency_p95', 'latency_p95')
+    .metric('tasks_by_device', 'tasks_by_device');
+}
+
+var minFinish = buildApp('min_finish_time').run();
+var roundRobin = buildApp('round_robin').run();
+
+console.log('min_finish_time and round_robin both ran -- compare the two cards on the right');
+display(minFinish);
+display(roundRobin);
+</script>
+<script type="text/plain" id="src-script-sweep">
+// app.run() returns plain data, so a sweep is just a loop -- no sweep
+// infrastructure needed to get sweep-shaped answers.
+
+var rows = [];
+
+[2, 5, 10, 20, 40].forEach(function (speed) {
+  var app = createResearch()
+    .app('accel-speed-' + speed)
+    .use(simpleSimPlugin())
+    .use(defaultMetricsPlugin())
+    .topology(function (t) {
+      t.simpleCpu('cpu0', { speed: 1 });
+      t.simpleAccelerator('accel0', { speed: speed, setupNs: 500 });
+    })
+    .workload(function (w) {
+      w.fixed({ count: 150, interarrivalNs: 80 });
+      w.stage('infer', { computeUnits: 4000, supportedDevices: ['cpu0', 'accel0'] });
+    })
+    .policy('min_finish_time')
+    .metric('latency_p95', 'latency_p95')
+    .metric('tasks_by_device', 'tasks_by_device');
+
+  var result = app.run();
+  var latencyP95 = result.metrics.find(function (m) { return m.id === 'latency_p95'; }).value;
+  var byDevice = result.metrics.find(function (m) { return m.id === 'tasks_by_device'; }).value;
+  var total = Object.keys(byDevice).reduce(function (a, k) { return a + byDevice[k]; }, 0);
+
+  rows.push({
+    acceleratorSpeed: speed,
+    latencyP95: latencyP95,
+    accelShare: total === 0 ? 0 : (byDevice['accel0'] || 0) / total
+  });
+});
+
+console.log('swept ' + rows.length + ' accelerator speeds');
+display(rows);
+</script>
+<script type="text/plain" id="src-script-adhoc">
+// Proves metrics are optional sugar, not a requirement -- result.events is
+// always queryable directly via EventStream. No .metric(...) calls below.
+
+var app = createResearch()
+  .app('adhoc-analysis')
+  .use(simpleSimPlugin())
+  .use(defaultMetricsPlugin())
+  .topology(function (t) {
+    t.simpleCpu('cpu0', { speed: 1 });
+    t.simpleAccelerator('accel0', { speed: 8, setupNs: 400 });
+  })
+  .workload(function (w) {
+    w.fixed({ count: 60, interarrivalNs: 120 });
+    w.stage('infer', { computeUnits: 3000, supportedDevices: ['cpu0', 'accel0'] });
+  })
+  .policy('min_finish_time');
+  // no .metric(...) calls -- spec.metrics stays empty, nothing precomputed
+
+var result = app.run();
+
+var meanDurationByDevice = new EventStream(result.events)
+  .ofType('task_completed')
+  .groupBy(function (e) { return e.deviceId || 'unknown'; })
+  .mean(function (e) { return Number(e.metadata && e.metadata.durationNs || 0); });
+
+console.log('mean task duration by device, computed ad hoc:');
+display(meanDurationByDevice);
+
+// result is also stored for the Streams tab even though no metrics were declared
+display(result);
+</script>
+<script type="text/plain" id="src-streams-meanduration">
+// Runs against `lastResult` -- the most recent RunResult produced by the Script tab.
+display(
+  new EventStream(lastResult.events)
+    .ofType('task_completed')
+    .groupBy(function (e) { return e.deviceId || 'unknown'; })
+    .mean(function (e) { return Number(e.metadata && e.metadata.durationNs || 0); })
+);
+</script>
+<script type="text/plain" id="src-streams-taskcount">
+display(
+  new EventStream(lastResult.events)
+    .ofType('task_completed')
+    .groupBy(function (e) { return e.deviceId || 'unknown'; })
+    .count()
+);
+</script>
+<script type="text/plain" id="src-streams-p95">
+display(
+  new EventStream(lastResult.events)
+    .ofType('request_completed')
+    .percentile(function (e) { return Number(e.metadata && e.metadata.latencyNs || 0); }, 95)
+);
+</script>
+<script type="text/plain" id="src-streams-decisions">
+display(
+  lastResult.events
+    .filter(function (e) { return e.eventType === 'scheduler_decision'; })
+    .slice(0, 20)
+    .map(function (e) {
+      return {
+        taskId: e.taskId,
+        tsNs: e.tsNs,
+        chosenDevice: e.metadata.chosenDevice,
+        reason: e.metadata.reason
+      };
+    })
+);
+</script>
+<script type="text/plain" id="src-streams-blank">
+// lastResult.events (an array of canonical events) is in scope here, along with
+// EventStream / GroupedEventStream from the kernel and any plugins you've loaded.
+// Call display(...) with whatever you compute -- objects, arrays, or a single number.
+
+display(
+  new EventStream(lastResult.events)
+    .ofType('task_completed')
+    .count()
+);
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ---------- small DOM helpers ----------
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  function srcText(id) { var node = document.getElementById(id); return node ? node.textContent.trim() : ''; }
+
+  function formatNum(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return String(n);
+    if (Math.abs(n) >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+    return Number.isInteger(n) ? String(n) : n.toFixed(3);
+  }
+
+  var DEVICE_COLORS = ['#4FE3A1', '#4F9FE3', '#E3914F', '#C792E6', '#E3D34F', '#4FD7E3'];
+
+  function deviceColorMap(events) {
+    var order = [];
+    events.forEach(function (e) {
+      if (e.deviceId && order.indexOf(e.deviceId) === -1) order.push(e.deviceId);
+    });
+    var map = {};
+    order.forEach(function (id, i) { map[id] = DEVICE_COLORS[i % DEVICE_COLORS.length]; });
+    return map;
+  }
+
+  // ---------- source registry ----------
+  var CORE_SRC = srcText('src-core');
+
+  var PLUGIN_PRESETS = {
+    base: { label: 'Base plugins only', ids: ['src-plugins-base'] },
+    bandwidth: { label: 'Base + bandwidth-aware device', ids: ['src-plugins-base', 'src-plugins-bandwidth'] },
+    roundrobin: { label: 'Base + round-robin policy', ids: ['src-plugins-base', 'src-plugins-roundrobin'] },
+    queuepressure: { label: 'Base + queue-pressure metric', ids: ['src-plugins-base', 'src-plugins-queuepressure'] },
+    preferaccel: { label: 'Base + prefer-accelerator policy', ids: ['src-plugins-base', 'src-plugins-preferaccel'] },
+    all: { label: 'All plugins', ids: ['src-plugins-base', 'src-plugins-bandwidth', 'src-plugins-roundrobin', 'src-plugins-queuepressure', 'src-plugins-preferaccel'] }
+  };
+
+  var SCRIPT_PRESETS = {
+    cpuvsaccel: { label: 'CPU vs accelerator', id: 'src-script-cpuvsaccel', requiresPlugins: 'base' },
+    threedevice: { label: 'Three-device balance', id: 'src-script-threedevice', requiresPlugins: 'base' },
+    transferbound: { label: 'Transfer-bound pipeline', id: 'src-script-transferbound', requiresPlugins: 'bandwidth' },
+    policycomparison: { label: 'Policy comparison (min-finish vs round-robin)', id: 'src-script-policycomparison', requiresPlugins: 'roundrobin' },
+    sweep: { label: 'Manual sweep over accelerator speed', id: 'src-script-sweep', requiresPlugins: 'base' },
+    adhoc: { label: 'Ad-hoc analysis (no declared metrics)', id: 'src-script-adhoc', requiresPlugins: 'base' }
+  };
+
+  var STREAM_PRESETS = {
+    meanduration: { label: 'Mean task duration by device', id: 'src-streams-meanduration' },
+    taskcount: { label: 'Task count by device', id: 'src-streams-taskcount' },
+    p95: { label: 'p95 latency (recomputed from raw events)', id: 'src-streams-p95' },
+    decisions: { label: 'Raw scheduler decisions (first 20)', id: 'src-streams-decisions' },
+    blank: { label: 'Blank scratchpad', id: 'src-streams-blank' }
+  };
+
+  function pluginPresetSource(key) {
+    return PLUGIN_PRESETS[key].ids.map(srcText).join('\n\n');
+  }
+
+  // ---------- editor setup (CodeMirror with plain-textarea fallback) ----------
+  function makeFallbackEditor(textarea) {
+    textarea.style.display = 'block';
+    textarea.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        var s = textarea.selectionStart, en = textarea.selectionEnd;
+        textarea.value = textarea.value.slice(0, s) + '  ' + textarea.value.slice(en);
+        textarea.selectionStart = textarea.selectionEnd = s + 2;
+      }
+    });
+    return {
+      getValue: function () { return textarea.value; },
+      setValue: function (v) { textarea.value = v; },
+      refresh: function () {}
+    };
+  }
+
+  function makeEditor(textareaId, readOnly) {
+    var textarea = document.getElementById(textareaId);
+    if (!window.CodeMirror) return makeFallbackEditor(textarea);
+    try {
+      var cm = CodeMirror.fromTextArea(textarea, {
+        mode: 'javascript',
+        lineNumbers: true,
+        matchBrackets: true,
+        autoCloseBrackets: true,
+        styleActiveLine: true,
+        tabSize: 2,
+        indentUnit: 2,
+        readOnly: !!readOnly
+      });
+      return cm;
+    } catch (err) {
+      return makeFallbackEditor(textarea);
+    }
+  }
+
+  // ---------- state ----------
+  var TABS = ['core', 'plugins', 'script', 'streams'];
+  var activeTab = 'script';
+  var lastResult = null;
+  var chartCounter = 0;
+
+  var editors = {
+    core: null, plugins: null, script: null, streams: null
+  };
+  var selected = { plugins: 'base', script: 'cpuvsaccel', streams: 'meanduration' };
+
+  // ---------- console ----------
+  function appendLog(entry) {
+    var body = $('#console-body');
+    var line = el('div', 'log-line log-' + entry.level);
+    var prefix = entry.level === 'error' ? '✗ ' : entry.level === 'warn' ? '! ' : '› ';
+    line.textContent = prefix + entry.text;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+  function clearConsole() { $('#console-body').innerHTML = ''; }
+  function flushLogs(logs) { logs.forEach(appendLog); }
+
+  function fmtArgs(args) {
+    return args.map(function (a) {
+      if (typeof a === 'string') return a;
+      try { return JSON.stringify(a); } catch (e) { return String(a); }
+    }).join(' ');
+  }
+
+  function makeSandboxConsole(logs) {
+    return {
+      log: function () { logs.push({ level: 'log', text: fmtArgs(Array.prototype.slice.call(arguments)) }); },
+      warn: function () { logs.push({ level: 'warn', text: fmtArgs(Array.prototype.slice.call(arguments)) }); },
+      error: function () { logs.push({ level: 'error', text: fmtArgs(Array.prototype.slice.call(arguments)) }); },
+      table: function () { logs.push({ level: 'log', text: fmtArgs(Array.prototype.slice.call(arguments)) }); },
+      info: function () { logs.push({ level: 'log', text: fmtArgs(Array.prototype.slice.call(arguments)) }); }
+    };
+  }
+
+  function setStatus(s) {
+    var pill = $('#status-pill');
+    pill.className = 'status-pill status-' + s;
+    pill.textContent = s === 'running' ? 'RUNNING' : s === 'ok' ? 'OK' : s === 'error' ? 'ERROR' : 'IDLE';
+  }
+
+  // ---------- visualization rendering ----------
+  function clearViz() { $('#viz-pane').innerHTML = ''; }
+  function showVizEmpty(msg) {
+    var div = el('div', 'empty-state');
+    div.textContent = msg;
+    $('#viz-pane').appendChild(div);
+  }
+
+  function buildTable(rows, columns) {
+    var table = el('table', 'data-table');
+    var thead = el('thead'); var trh = el('tr');
+    columns.forEach(function (c) { var th = el('th'); th.textContent = c; trh.appendChild(th); });
+    thead.appendChild(trh); table.appendChild(thead);
+    var tbody = el('tbody');
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      columns.forEach(function (c) {
+        var td = el('td');
+        var v = r[c];
+        td.textContent = (typeof v === 'number') ? formatNum(v) : (v === undefined ? '' : String(v));
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    return table;
+  }
+
+  function renderMetricCard(m) {
+    var card = el('div', 'metric-card');
+    var label = el('div', 'metric-label');
+    label.textContent = m.id + (m.unit ? ' (' + m.unit + ')' : '');
+    card.appendChild(label);
+    if (m.value && typeof m.value === 'object') {
+      var list = el('div', 'metric-mini-list');
+      Object.keys(m.value).forEach(function (k) {
+        var row = el('div', 'metric-mini-row');
+        var a = el('span'); a.textContent = k;
+        var b = el('span'); b.textContent = formatNum(m.value[k]);
+        row.appendChild(a); row.appendChild(b);
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+    } else {
+      var val = el('div', 'metric-value');
+      val.textContent = formatNum(Number(m.value));
+      card.appendChild(val);
+    }
+    return card;
+  }
+
+  function renderBarChartBlock(title, valueObj, colorMap) {
+    var block = el('div', 'chart-block');
+    var head = el('div', 'chart-head');
+    head.textContent = title.replace(/_/g, ' ');
+    block.appendChild(head);
+    var keys = Object.keys(valueObj);
+    var values = keys.map(function (k) { return Number(valueObj[k]); });
+
+    if (window.Chart) {
+      var wrap = el('div', 'chart-canvas-wrap');
+      var canvas = document.createElement('canvas');
+      canvas.id = 'chart-' + (chartCounter++);
+      wrap.appendChild(canvas);
+      block.appendChild(wrap);
+      requestAnimationFrame(function () {
+        try {
+          new Chart(canvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: keys,
+              datasets: [{
+                data: values,
+                backgroundColor: keys.map(function (k, i) { return (colorMap && colorMap[k]) || DEVICE_COLORS[i % DEVICE_COLORS.length]; }),
+                borderRadius: 3,
+                borderSkipped: false
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: '#7C8696', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: '#1C232E' } },
+                y: { ticks: { color: '#7C8696', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: '#1C232E' }, beginAtZero: true }
+              }
+            }
+          });
+        } catch (err) { /* charting is best-effort */ }
+      });
+    } else {
+      block.appendChild(buildTable(keys.map(function (k) { return { key: k, value: valueObj[k] }; }), ['key', 'value']));
+    }
+    return block;
+  }
+
+  function renderTimeline(events) {
+    var starts = {};
+    var spans = [];
+    var maxTs = 0;
+    events.forEach(function (e) {
+      if (e.tsNs > maxTs) maxTs = e.tsNs;
+      if (e.eventType === 'task_started') starts[e.taskId] = e.tsNs;
+      if (e.eventType === 'task_completed') {
+        var s = starts[e.taskId];
+        if (s != null) spans.push({ deviceId: e.deviceId, taskId: e.taskId, startNs: s, finishNs: e.tsNs });
+      }
+    });
+    if (!spans.length || maxTs <= 0) return null;
+
+    var colors = deviceColorMap(events);
+    var deviceOrder = Object.keys(colors);
+
+    var wrap = el('div', 'timeline');
+    var head = el('div', 'timeline-head');
+    head.textContent = 'Device timeline — ' + spans.length + ' tasks over ' + formatNum(maxTs) + ' simulated ns';
+    wrap.appendChild(head);
+
+    deviceOrder.forEach(function (deviceId) {
+      var row = el('div', 'timeline-row');
+      var label = el('div', 'timeline-label');
+      label.textContent = deviceId;
+      label.style.color = colors[deviceId];
+      var track = el('div', 'timeline-track');
+      spans.filter(function (s) { return s.deviceId === deviceId; }).forEach(function (s) {
+        var bar = el('div', 'timeline-bar');
+        var leftPct = (s.startNs / maxTs) * 100;
+        var widthPct = Math.max(0.2, ((s.finishNs - s.startNs) / maxTs) * 100);
+        bar.style.left = leftPct + '%';
+        bar.style.width = widthPct + '%';
+        bar.style.background = colors[deviceId];
+        bar.style.color = colors[deviceId];
+        bar.title = s.taskId + ' · ' + formatNum(s.finishNs - s.startNs) + ' ns';
+        track.appendChild(bar);
+      });
+      row.appendChild(label);
+      row.appendChild(track);
+      wrap.appendChild(row);
+    });
+
+    return wrap;
+  }
+
+  function renderRunResult(result, container) {
+    var card = el('div', 'card');
+    var head = el('div', 'card-head');
+    var title = el('span', 'card-title'); title.textContent = 'RUN RESULT';
+    var meta = el('span', 'card-meta'); meta.textContent = result.runId + ' · ' + result.events.length + ' events';
+    head.appendChild(title); head.appendChild(meta);
+    card.appendChild(head);
+
+    if (result.metrics.length) {
+      var row = el('div', 'metric-row');
+      result.metrics.forEach(function (m) { row.appendChild(renderMetricCard(m)); });
+      card.appendChild(row);
+    }
+
+    var timeline = renderTimeline(result.events);
+    if (timeline) card.appendChild(timeline);
+
+    var colorMap = deviceColorMap(result.events);
+    result.metrics.forEach(function (m) {
+      if (m.value && typeof m.value === 'object' && !Array.isArray(m.value)) {
+        card.appendChild(renderBarChartBlock(m.id, m.value, colorMap));
+      }
+    });
+
+    container.appendChild(card);
+  }
+
+  function renderArrayResult(arr, container) {
+    var card = el('div', 'card');
+    var head = el('div', 'card-head');
+    var title = el('span', 'card-title'); title.textContent = 'TABLE';
+    var meta = el('span', 'card-meta'); meta.textContent = arr.length + ' row(s)';
+    head.appendChild(title); head.appendChild(meta);
+    card.appendChild(head);
+
+    if (!arr.length) {
+      var note = el('div', 'empty-note'); note.textContent = '(empty array)';
+      card.appendChild(note);
+      container.appendChild(card);
+      return;
+    }
+
+    if (typeof arr[0] !== 'object' || arr[0] === null) {
+      var list = el('div', 'primitive-list');
+      arr.forEach(function (v) { var r = el('div', 'primitive-row'); r.textContent = String(v); list.appendChild(r); });
+      card.appendChild(list);
+      container.appendChild(card);
+      return;
+    }
+
+    var columns = Object.keys(arr[0]);
+    card.appendChild(buildTable(arr, columns));
+
+    var numericCols = columns.filter(function (c) { return typeof arr[0][c] === 'number'; });
+    if (numericCols.length && window.Chart) {
+      var labelCol = columns.filter(function (c) { return numericCols.indexOf(c) === -1; })[0] || columns[0];
+      var block = el('div', 'chart-block');
+      var ch = el('div', 'chart-head'); ch.textContent = numericCols[0] + ' by ' + labelCol;
+      block.appendChild(ch);
+      var wrap = el('div', 'chart-canvas-wrap');
+      var canvas = document.createElement('canvas'); canvas.id = 'chart-' + (chartCounter++);
+      wrap.appendChild(canvas); block.appendChild(wrap);
+      card.appendChild(block);
+      requestAnimationFrame(function () {
+        try {
+          new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+              labels: arr.map(function (r) { return String(r[labelCol]); }),
+              datasets: [{
+                data: arr.map(function (r) { return r[numericCols[0]]; }),
+                borderColor: DEVICE_COLORS[0],
+                backgroundColor: 'transparent',
+                tension: 0.25,
+                pointBackgroundColor: DEVICE_COLORS[0]
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: '#7C8696', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: '#1C232E' } },
+                y: { ticks: { color: '#7C8696', font: { family: 'IBM Plex Mono', size: 10 } }, grid: { color: '#1C232E' } }
+              }
+            }
+          });
+        } catch (err) { /* charting is best-effort */ }
+      });
+    }
+
+    container.appendChild(card);
+  }
+
+  function renderPlainObjectResult(obj, container) {
+    var card = el('div', 'card');
+    var head = el('div', 'card-head');
+    var title = el('span', 'card-title'); title.textContent = 'RESULT';
+    head.appendChild(title);
+    card.appendChild(head);
+
+    var keys = Object.keys(obj);
+    var allNumeric = keys.length > 0 && keys.every(function (k) { return typeof obj[k] === 'number'; });
+
+    if (allNumeric) {
+      card.appendChild(renderBarChartBlock('value', obj, null));
+      card.appendChild(buildTable(keys.map(function (k) { return { key: k, value: obj[k] }; }), ['key', 'value']));
+    } else {
+      var pre = el('pre', 'json-block');
+      try { pre.textContent = JSON.stringify(obj, null, 2); } catch (e) { pre.textContent = String(obj); }
+      card.appendChild(pre);
+    }
+    container.appendChild(card);
+  }
+
+  function renderPrimitiveResult(value, container) {
+    var card = el('div', 'card');
+    var head = el('div', 'card-head');
+    var title = el('span', 'card-title'); title.textContent = 'VALUE';
+    head.appendChild(title);
+    card.appendChild(head);
+    var big = el('div', 'primitive-value');
+    big.textContent = value === undefined ? 'undefined' : (typeof value === 'number' ? formatNum(value) : String(value));
+    card.appendChild(big);
+    container.appendChild(card);
+  }
+
+  function renderDisplay(data, container) {
+    if (data && Array.isArray(data.events) && Array.isArray(data.metrics) && typeof data.runId === 'string') {
+      renderRunResult(data, container);
+    } else if (Array.isArray(data)) {
+      renderArrayResult(data, container);
+    } else if (data && typeof data === 'object') {
+      renderPlainObjectResult(data, container);
+    } else {
+      renderPrimitiveResult(data, container);
+    }
+  }
+
+  // ---------- execution ----------
+  function runScript() {
+    clearConsole();
+    clearViz();
+    setStatus('running');
+
+    var source = [CORE_SRC, editors.plugins.getValue(), editors.script.getValue()].join('\n\n');
+    var logs = [];
+    var displays = [];
+    var sandboxConsole = makeSandboxConsole(logs);
+
+    try {
+      var fn = new Function('display', 'console', source);
+      fn(function (d) { displays.push(d); }, sandboxConsole);
+      setStatus('ok');
+    } catch (err) {
+      logs.push({ level: 'error', text: (err && err.stack) || String(err) });
+      setStatus('error');
+    }
+
+    flushLogs(logs);
+
+    if (!displays.length) {
+      showVizEmpty('Script ran but never called display(...). Call display(result) with whatever you want to see.');
+    } else {
+      var vizPane = $('#viz-pane');
+      displays.forEach(function (d) { renderDisplay(d, vizPane); });
+    }
+
+    var rr = displays.filter(function (d) { return d && Array.isArray(d.events) && Array.isArray(d.metrics) && typeof d.runId === 'string'; }).pop();
+    if (rr) {
+      lastResult = rr;
+      appendLog({ level: 'log', text: 'Stored run result for the Streams tab (' + rr.events.length + ' events).' });
+    }
+  }
+
+  function runQuery() {
+    clearConsole();
+    clearViz();
+
+    if (!lastResult) {
+      showVizEmpty('No run result yet. Switch to the Script tab and run a script first.');
+      appendLog({ level: 'warn', text: 'No lastResult available -- run a script before querying.' });
+      return;
+    }
+
+    setStatus('running');
+    var source = [CORE_SRC, editors.plugins.getValue(), editors.streams.getValue()].join('\n\n');
+    var logs = [];
+    var displays = [];
+    var sandboxConsole = makeSandboxConsole(logs);
+
+    try {
+      var fn = new Function('display', 'console', 'lastResult', source);
+      fn(function (d) { displays.push(d); }, sandboxConsole, lastResult);
+      setStatus('ok');
+    } catch (err) {
+      logs.push({ level: 'error', text: (err && err.stack) || String(err) });
+      setStatus('error');
+    }
+
+    flushLogs(logs);
+
+    if (!displays.length) {
+      showVizEmpty('Query ran but never called display(...).');
+    } else {
+      var vizPane = $('#viz-pane');
+      displays.forEach(function (d) { renderDisplay(d, vizPane); });
+    }
+  }
+
+  // ---------- tabs + presets ----------
+  function updateRunButtonLabel() {
+    $('#run-btn').textContent = activeTab === 'streams' ? '▶ Run Query' : '▶ Run Script';
+  }
+
+  function populatePresetSelect(tab) {
+    var registry = tab === 'plugins' ? PLUGIN_PRESETS : tab === 'script' ? SCRIPT_PRESETS : STREAM_PRESETS;
+    var select = $('#preset-select');
+    select.innerHTML = '';
+    Object.keys(registry).forEach(function (key) {
+      var opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = registry[key].label;
+      select.appendChild(opt);
+    });
+    select.value = selected[tab];
+  }
+
+  function loadPreset(tab, key, opts) {
+    opts = opts || {};
+    selected[tab] = key;
+
+    if (tab === 'plugins') {
+      editors.plugins.setValue(pluginPresetSource(key));
+    } else if (tab === 'script') {
+      editors.script.setValue(srcText(SCRIPT_PRESETS[key].id));
+      if (!opts.skipSync) {
+        var need = SCRIPT_PRESETS[key].requiresPlugins;
+        if (need && selected.plugins !== need) {
+          loadPreset('plugins', need, { skipSync: true });
+          appendLog({ level: 'log', text: 'Synced Plugins tab to "' + PLUGIN_PRESETS[need].label + '" to match this script.' });
+        }
+      }
+    } else if (tab === 'streams') {
+      editors.streams.setValue(srcText(STREAM_PRESETS[key].id));
+    }
+
+    if (activeTab === tab) $('#preset-select').value = key;
+  }
+
+  function selectTab(tab) {
+    activeTab = tab;
+    TABS.forEach(function (t) {
+      document.getElementById('tabbtn-' + t).classList.toggle('active', t === tab);
+      document.getElementById('editorwell-' + t).classList.toggle('active', t === tab);
+    });
+    $('#preset-row').style.display = tab === 'core' ? 'none' : 'flex';
+    if (tab !== 'core') populatePresetSelect(tab);
+    updateRunButtonLabel();
+    requestAnimationFrame(function () { if (editors[tab]) editors[tab].refresh(); });
+  }
+
+  // ---------- wiring ----------
+  function init() {
+    editors.core = makeEditor('ta-core', true);
+    editors.core.setValue(CORE_SRC);
+    editors.plugins = makeEditor('ta-plugins', false);
+    editors.script = makeEditor('ta-script', false);
+    editors.streams = makeEditor('ta-streams', false);
+
+    loadPreset('plugins', 'base');
+    loadPreset('script', 'cpuvsaccel');
+    loadPreset('streams', 'meanduration');
+
+    TABS.forEach(function (t) {
+      document.getElementById('tabbtn-' + t).addEventListener('click', function () { selectTab(t); });
+    });
+    selectTab('script');
+
+    $('#preset-select').addEventListener('change', function (e) {
+      loadPreset(activeTab, e.target.value);
+    });
+
+    $('#run-btn').addEventListener('click', function () {
+      if (activeTab === 'streams') runQuery(); else runScript();
+    });
+
+    // run the default script once on load so the right pane isn't empty
+    setTimeout(function () {
+      try { runScript(); } catch (err) { /* surfaced in console already */ }
+    }, 50);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
