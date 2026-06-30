@@ -34,7 +34,9 @@ func LoadProjectJS(ctx context.Context, path string) (*spec.ResearchProjectSpec,
 	}
 	factory, err := engine.NewRuntimeFactoryBuilder(
 		engine.WithRequireOptions(require.WithGlobalFolders(filepath.Dir(abs))),
-	).Build()
+	).
+		UseModuleMiddleware(engine.MiddlewareOnly("researchctl")).
+		Build()
 	if err != nil {
 		return nil, err
 	}

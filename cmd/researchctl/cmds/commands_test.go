@@ -2,6 +2,8 @@ package cmds_test
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -55,5 +57,26 @@ func TestStatusCommand(t *testing.T) {
 	}
 	if !strings.Contains(out, `"experiments": 1`) {
 		t.Fatalf("bad status: %s", out)
+	}
+}
+
+func TestApplyDryRunCommand(t *testing.T) {
+	out, err := execute("apply", "../../../testdata/fixtures/valid_simulation_sprint/project.yaml", "--dry-run", "--out", t.TempDir(), "--output", "json")
+	if err != nil {
+		t.Fatalf("apply dry-run failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"path": "research/project.yaml"`) || !strings.Contains(out, `"action": "create"`) {
+		t.Fatalf("bad dry-run: %s", out)
+	}
+}
+
+func TestApplyWritesFiles(t *testing.T) {
+	root := t.TempDir()
+	out, err := execute("apply", "../../../testdata/fixtures/valid_minimal_project/project.yaml", "--out", root, "--output", "json")
+	if err != nil {
+		t.Fatalf("apply failed: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "research", "project.yaml")); err != nil {
+		t.Fatalf("expected project.yaml: %v", err)
 	}
 }

@@ -3,18 +3,48 @@ package cmds
 import (
 	"fmt"
 
+	"github.com/go-go-golems/researchctl/pkg/research/filesystem"
+	"github.com/go-go-golems/researchctl/pkg/research/projectio"
+	"github.com/go-go-golems/researchctl/pkg/research/validate"
 	"github.com/spf13/cobra"
 )
 
 func NewApplyCommand() *cobra.Command {
 	var dryRun bool
-	cmd := &cobra.Command{Use: "apply <project>", Short: "Apply a research project graph (dry-run placeholder)", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
-		if !dryRun {
-			return fmt.Errorf("apply writes are not implemented yet; rerun with --dry-run in Phase 5")
-		}
-		_, err := fmt.Fprintf(cmd.OutOrStdout(), "apply dry-run placeholder for %s\n", args[0])
-		return err
-	}}
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview apply behavior without writing files")
+	var force bool
+	var outDir string
+	var output string
+	cmd := &cobra.Command{
+		Use:   "apply <project>",
+		Short: "Apply a research project graph to deterministic local files",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			project, err := projectio.LoadProject(cmd.Context(), args[0])
+			if err != nil {
+				return err
+			}
+			validation := validate.ValidateProject(project)
+			if !validation.OK() {
+				_ = writeOutput(cmd.OutOrStdout(), output, validation)
+				return fmt.Errorf("validation failed with %d issue(s)", len(validation.Issues))
+			}
+			plan, err := filesystem.BuildPlan(project, filesystem.Options{RootDir: outDir, Force: force})
+			if err != nil {
+				return err
+			}
+			if dryRun {
+				return writeOutput(cmd.OutOrStdout(), output, plan)
+			}
+			result, err := filesystem.Execute(cmd.Context(), plan)
+			if err != nil {
+				return err
+			}
+			return writeOutput(cmd.OutOrStdout(), output, result)
+		},
+	}
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview planned filesystem changes without writing files")
+	cmd.Flags().BoolVar(&force, "force", false, "Overwrite existing non-generated files")
+	cmd.Flags().StringVar(&outDir, "out", ".", "Output root directory")
+	cmd.Flags().StringVarP(&output, "output", "o", "json", "Output format: json or yaml")
 	return cmd
 }

@@ -2,6 +2,7 @@ package projectio_test
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -29,5 +30,26 @@ func TestLoadSimulationSprintJavaScriptProjectValidates(t *testing.T) {
 	}
 	if result := validate.ValidateProject(project); !result.OK() {
 		t.Fatalf("project should validate: %#v", result.Issues)
+	}
+}
+
+func TestLoadJSONProject(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "project.json")
+	if err := os.WriteFile(path, []byte(`{"schemaVersion":1,"kind":"ResearchProject","name":"json project"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	project, err := projectio.LoadProject(context.Background(), path)
+	if err != nil {
+		t.Fatalf("load json project: %v", err)
+	}
+	if project.Name != "json project" {
+		t.Fatalf("bad project: %#v", project)
+	}
+}
+
+func TestLoadTypeScriptProjectRejectedClearly(t *testing.T) {
+	_, err := projectio.LoadProject(context.Background(), "project.ts")
+	if err == nil {
+		t.Fatalf("expected TypeScript rejection")
 	}
 }
