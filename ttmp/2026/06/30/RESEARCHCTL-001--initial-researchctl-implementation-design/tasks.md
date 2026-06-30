@@ -236,76 +236,76 @@
 
 ### 5.1 Project loading
 
-- [ ] Create loader package or command helper for project inputs.
-- [ ] Load `.yaml` and `.yml` files.
-- [ ] Load `.json` files.
-- [ ] Load trusted `.js` project files through go-go-goja.
-- [ ] Decide whether `.ts` is rejected with a clear message or transpiled in this phase.
-- [ ] Add tests for every supported extension.
+- [x] Create loader package or command helper for project inputs.
+- [x] Load `.yaml` and `.yml` files.
+- [x] Load `.json` files.
+- [x] Load trusted `.js` project files through go-go-goja.
+- [x] Decide whether `.ts` is rejected with a clear message or transpiled in this phase.
+- [x] Add tests for every supported extension.
 
 ### 5.2 Filesystem planning
 
-- [ ] Create `pkg/research/filesystem` package.
-- [ ] Define `Plan` and `FilePlan` types.
-- [ ] Implement deterministic slugging.
-- [ ] Implement path generation for `research/project.yaml`.
-- [ ] Implement path generation for `research/hypotheses.yaml`.
-- [ ] Implement path generation for decisions.
-- [ ] Implement path generation for sources.
-- [ ] Implement path generation for reports.
-- [ ] Implement path generation for views.
-- [ ] Implement path generation for experiments.
-- [ ] Include generated-file markers in generated Markdown.
+- [x] Create `pkg/research/filesystem` package.
+- [x] Define `Plan` and `FilePlan` types.
+- [x] Implement deterministic slugging.
+- [x] Implement path generation for `research/project.yaml`.
+- [x] Implement path generation for `research/hypotheses.yaml`.
+- [x] Implement path generation for decisions.
+- [x] Implement path generation for sources.
+- [x] Implement path generation for reports.
+- [x] Implement path generation for views.
+- [x] Implement path generation for experiments.
+- [x] Include generated-file markers in generated Markdown.
 
 ### 5.3 `apply --dry-run`
 
-- [ ] Implement `researchctl apply <project> --dry-run`.
-- [ ] Emit planned files as Glazed rows.
-- [ ] Include action field: create, update-generated, skip-existing, conflict.
-- [ ] Add tests for deterministic dry-run output.
+- [x] Implement `researchctl apply <project> --dry-run`.
+- [x] Emit planned files as Glazed rows.
+- [x] Include action field: create, update-generated, skip-existing, conflict.
+- [x] Add tests for deterministic dry-run output.
 
 ### 5.4 Phase validation
 
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Run `researchctl apply` dry-run smoke command against JS and YAML fixtures.
-- [ ] Commit Phase 5 with a focused commit message.
-- [ ] Update diary with Phase 5 implementation notes, failures, and validation output.
+- [x] Run `researchctl apply` dry-run smoke command against JS and YAML fixtures.
+- [x] Commit Phase 5 with a focused commit message.
+- [x] Update diary with Phase 5 implementation notes, failures, and validation output.
 
 ## Phase 6 — Safe Filesystem Writer
 
 ### 6.1 Write behavior
 
-- [ ] Implement write execution from a `filesystem.Plan`.
-- [ ] Create parent directories as needed.
-- [ ] Write new files.
-- [ ] Update generated files.
-- [ ] Skip existing hand-authored files by default.
-- [ ] Report conflicts without partially corrupting output.
-- [ ] Implement `--force` behavior.
-- [ ] Ensure write operation is idempotent.
+- [x] Implement write execution from a `filesystem.Plan`.
+- [x] Create parent directories as needed.
+- [x] Write new files.
+- [x] Update generated files.
+- [x] Skip existing hand-authored files by default.
+- [x] Report conflicts without partially corrupting output.
+- [x] Implement `--force` behavior.
+- [x] Ensure write operation is idempotent.
 
 ### 6.2 Templates
 
-- [ ] Add default experiment YAML template.
-- [ ] Add default experiment runbook Markdown template.
-- [ ] Add default decision Markdown template.
-- [ ] Add default source-card template.
-- [ ] Add default report Markdown template.
-- [ ] Add default status/view Markdown template.
+- [x] Add default experiment YAML template.
+- [x] Add default experiment runbook Markdown template.
+- [x] Add default decision Markdown template.
+- [x] Add default source-card template.
+- [x] Add default report Markdown template.
+- [x] Add default status/view Markdown template.
 
 ### 6.3 Integration tests
 
-- [ ] Test first apply creates expected tree.
-- [ ] Test second apply is idempotent.
-- [ ] Test hand-authored file is not overwritten.
-- [ ] Test generated file is updated safely.
-- [ ] Test `--force` overwrites where documented.
+- [x] Test first apply creates expected tree.
+- [x] Test second apply is idempotent.
+- [x] Test hand-authored file is not overwritten.
+- [x] Test generated file is updated safely.
+- [x] Test `--force` overwrites where documented.
 
 ### 6.4 Phase validation
 
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Commit Phase 6 with a focused commit message.
-- [ ] Update diary with Phase 6 implementation notes, failures, and validation output.
+- [x] Commit Phase 6 with a focused commit message.
+- [x] Update diary with Phase 6 implementation notes, failures, and validation output.
 
 ## Phase 7 — Review Rules, `check-done`, and Reports
 

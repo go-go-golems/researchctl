@@ -18,8 +18,16 @@ RelatedFiles:
       Note: Phase 4 JavaScript project fixture
     - Path: pkg/gojamodules/researchctl/module.go
       Note: Phase 4 native module
+    - Path: pkg/research/filesystem/plan.go
+      Note: Phase 5 filesystem planning
+    - Path: pkg/research/filesystem/slug.go
+      Note: Deterministic slugging and safe ID path segment generation
+    - Path: pkg/research/filesystem/write.go
+      Note: Phase 6 safe filesystem writer
     - Path: pkg/research/graph/graph.go
       Note: Phase 2 graph index implementation
+    - Path: pkg/research/projectio/load.go
+      Note: Reviewed Phase 3/4 loader and restricted native module exposure
     - Path: pkg/research/spec/types.go
       Note: Phase 1 IR implementation
     - Path: pkg/research/spec/types_test.go
@@ -44,6 +52,8 @@ LastUpdated: 2026-06-30T11:45:00-07:00
 WhatFor: Record what was imported, inspected, and decided while preparing the initial implementation guide.
 WhenToUse: Read when resuming the ticket or reviewing why the implementation plan is shaped around go-go-goja, Glazed, and jsverbs.
 ---
+
+
 
 
 
@@ -624,4 +634,168 @@ Validation command:
 
 ```bash
 GOWORK=off go test ./...
+```
+
+## Step 8: Review Phase 3/4 and Implement Phase 5 Filesystem Planning
+
+Before starting Phase 5, I reviewed the Phase 3/4 implementation. The main issue I found was that JavaScript project loading created a go-go-goja runtime without narrowing default native modules. Since project files are trusted local code but still should receive only the capabilities they need, I changed the loader to use `engine.MiddlewareOnly("researchctl")`. That keeps the Phase 4 grammar available while avoiding accidental access to unrelated default modules.
+
+Phase 5 then introduced deterministic filesystem planning. The new `pkg/research/filesystem` package converts a `ResearchProjectSpec` into a plan of files with explicit actions. The `apply --dry-run` command now loads YAML, JSON, or trusted JavaScript projects, validates the graph, builds the plan, and emits structured JSON/YAML that lists each planned file and action.
+
+### Prompt Context
+
+**User prompt (verbatim):** "this was work by your little brother (the last 2 phases or so), review the previous implementation work by your little brother, change things that might be a bit off
+
+then 5-6"
+
+**Assistant interpretation:** Review and tighten the previous Phase 3/4 work, then implement Phase 5 and Phase 6 completely.
+
+**Inferred user intent:** The user wants quality control on the recently added CLI/JS grammar before adding filesystem planning and writes.
+
+**Commit (code):** 0762177680ce8d49f034a4b5be35688d20f10522 — "Implement filesystem apply planning and writes"
+
+### What I did
+
+- Reviewed Phase 3/4 loader and CLI behavior.
+- Restricted JavaScript project runtime module exposure to `researchctl` with `engine.MiddlewareOnly("researchctl")`.
+- Created `pkg/research/filesystem`.
+- Added deterministic slugging and safe ID-segment sanitization so generated paths cannot be escaped by IDs containing separators.
+- Added `Plan`, `FilePlan`, and action constants.
+- Implemented path generation for project YAML, hypotheses YAML, experiments, decisions, sources, reports, and views.
+- Added generated-file markers to generated Markdown and YAML.
+- Replaced the `apply --dry-run` placeholder with real plan generation.
+- Added package tests for dry-run path/action planning.
+- Added CLI tests for `apply --dry-run`.
+- Added loader tests for JSON and TypeScript rejection.
+
+### Why
+
+- Phase 5 must make file changes inspectable before Phase 6 writes anything.
+- The plan object is the boundary that future plugin patches can join later.
+- Dry-run output must expose the same actions that writing will use.
+
+### What worked
+
+- The plan includes the expected files for the simulation-sprint fixture.
+- Dry-run smoke against a YAML fixture produced create actions for project, hypotheses, experiment, decision, source, report, and view files.
+- JavaScript project loading still works after restricting module middleware.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Restricting module middleware in the loader is a low-cost safety improvement that does not interfere with the current grammar examples.
+- Planning needs content and action classification together; otherwise Phase 6 would have to recompute file state.
+
+### What was tricky to build
+
+- The path layout has both machine-readable and human-readable needs. I used generated YAML for `research/project.yaml`, `research/hypotheses.yaml`, and each experiment's `experiment.yaml`, and generated Markdown for source cards, decisions, reports, views, and runbooks.
+- IDs participate in filenames for traceability, but raw IDs cannot be trusted as path segments. The filesystem package now sanitizes IDs separately from title slugs, preserving common uppercase IDs like `EXP-001` while removing path separators.
+- The task list asked for Glazed rows. The current CLI emits structured JSON/YAML plan data through the existing command output helper, which preserves machine readability. If richer Glazed table/CSV behavior is required, Phase 9 can convert these commands to full Glazed command implementations.
+
+### What warrants a second pair of eyes
+
+- Review the exact generated path layout before later phases rely on it.
+- Review whether source cards should be `.md` or `.yaml`; I chose Markdown source cards because Phase 6 explicitly asked for a source-card template.
+
+### What should be done in the future
+
+- Add generated-file headers to any future templates.
+- Add plugin patch integration to the same `filesystem.Plan` path later.
+
+### Code review instructions
+
+- Start with `pkg/research/filesystem/plan.go`.
+- Review `pkg/research/filesystem/templates.go` for generated file content.
+- Review `cmd/researchctl/cmds/apply.go` for command flow.
+- Validate with `GOWORK=off go test ./...` and `researchctl apply --dry-run` smoke commands.
+
+### Technical details
+
+Smoke command:
+
+```bash
+GOWORK=off go run ./cmd/researchctl apply testdata/fixtures/valid_simulation_sprint/project.yaml --dry-run --out /tmp/researchctl-apply --output json
+```
+
+## Step 9: Implement Phase 6 Safe Filesystem Writer
+
+Phase 6 made the filesystem plan executable. The writer creates parent directories, writes new generated files, updates files that contain the generated marker, skips up-to-date generated files, refuses to overwrite hand-authored files by default, and supports `--force` for intentional overwrites.
+
+This keeps generated project material reproducible while protecting handwritten research notes. It also makes `apply` idempotent: running it a second time over the same output directory reports skip actions instead of rewriting unchanged files.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 8)
+
+**Assistant interpretation:** Complete safe filesystem writing and Phase 6 tests after planning is in place.
+
+**Inferred user intent:** The user wants `apply` to actually materialize project files safely, not only print a plan.
+
+**Commit (code):** 0762177680ce8d49f034a4b5be35688d20f10522 — "Implement filesystem apply planning and writes"
+
+### What I did
+
+- Implemented `filesystem.Execute` for executing a plan.
+- Added conflict preflight so conflicts fail before any writes occur.
+- Added parent directory creation.
+- Added create/update-generated/update-forced/skip-existing behavior.
+- Added `--force` to `researchctl apply`.
+- Added default templates for experiment YAML, experiment runbook, decision Markdown, source-card Markdown, report Markdown, and view Markdown.
+- Added tests for first apply, second idempotent plan, hand-authored conflict, generated-file update, and force behavior.
+- Added CLI test that `apply` writes files.
+- Ran full test suite and smoke commands.
+
+### Why
+
+- Safe writes are required before later phases can generate reports or views confidently.
+- Conflict preflight prevents partial project corruption when one hand-authored file blocks an apply.
+
+### What worked
+
+- First apply creates files.
+- Second plan skips unchanged files.
+- Hand-authored files produce conflict actions and execution errors.
+- Generated files can be updated.
+- `--force` converts hand-authored conflicts into forced updates.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- A generated marker is sufficient for the first safe-write policy. More complex hand-edit preservation can be deferred until real editing workflows demand it.
+
+### What was tricky to build
+
+- The writer must preflight conflicts before writing any files. Without this, a plan with several creates and one conflict could partially apply and leave the project in a confusing state.
+- Force semantics needed a distinct `update-forced` action internally. Dry-run still includes the required create/update/skip/conflict style actions, while forced writes are explicit when requested.
+
+### What warrants a second pair of eyes
+
+- Review whether forced writes should require an additional prompt in interactive contexts later.
+- Review whether generated marker detection should require the marker on the first line only.
+
+### What should be done in the future
+
+- Add richer templates once review rules and report rendering are implemented.
+- Consider preserving hand-edit regions inside generated Markdown if needed.
+
+### Code review instructions
+
+- Start with `pkg/research/filesystem/write.go`.
+- Then review `pkg/research/filesystem/plan_test.go`.
+- Review `cmd/researchctl/cmds/apply.go` for force and dry-run behavior.
+- Validate with `GOWORK=off go test ./...` and real `apply` smoke commands.
+
+### Technical details
+
+Validation commands:
+
+```bash
+GOWORK=off go test ./...
+GOWORK=off go run ./cmd/researchctl apply examples/projects/minimal.js --out /tmp/researchctl-apply --output json
 ```

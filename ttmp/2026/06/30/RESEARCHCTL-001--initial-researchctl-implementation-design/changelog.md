@@ -71,3 +71,15 @@ Phase 3 and 4: implemented Cobra/Glazed-logging CLI skeleton, project loading, a
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/module.go — go-go-goja native module exports
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/projectio/load.go — Project loader for YAML/JSON/JavaScript
 
+
+## 2026-06-30
+
+Phase 5 and 6: added filesystem planning, apply dry-run, safe writer, templates, force handling, and idempotence/conflict tests.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/apply.go — Apply command with dry-run/write/force behavior
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/filesystem/plan.go — Filesystem planning and action classification
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/filesystem/templates.go — Generated file templates
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/filesystem/write.go — Safe plan execution
+
