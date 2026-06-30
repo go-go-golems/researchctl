@@ -119,3 +119,79 @@ docmgr doc add --ticket RESEARCHCTL-001 --doc-type reference --title "Imported S
 cp /home/manuel/Downloads/researchctl_grammar_api_core_spec.md ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/sources/
 cp '/home/manuel/Downloads/ChatGPT-CPU-GPU_Codesign_Architectures(1).md' ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/sources/02-cpu-gpu-codesign-architectures-context.md
 ```
+
+## Step 2: Expand Implementation Tracking into Phase-Level Tasks
+
+The original task list was too coarse for implementation work. It described the right major outcomes, but it did not make progress measurable at the level needed for task-by-task commits, diary updates, and review. I expanded it into a phase plan that separates the IR, fixtures, graph indexing, validation, CLI, go-go-goja module, filesystem writer, review rules, jsverbs examples, documentation, and final validation.
+
+The resulting `tasks.md` is now suitable as the ticket's implementation control surface. Each phase has concrete checkboxes, phase validation commands, commit checkpoints, and diary-update reminders, so future work can mark progress precisely and avoid losing track of partially completed subsystems.
+
+### Prompt Context
+
+**User prompt (verbatim):** "signficantly expand the tasks list so we can more precisely track how far we are and what is left to do."
+
+**Assistant interpretation:** Replace the coarse seven-item task list with a detailed phase-by-phase implementation checklist.
+
+**Inferred user intent:** The user wants implementation progress to be trackable at fine granularity before coding starts, so each phase can be committed and documented independently.
+
+### What I did
+
+- Rewrote `tasks.md` with phases 0 through 9.
+- Broke the implementation into package-level, command-level, fixture-level, test-level, and documentation-level tasks.
+- Added explicit phase validation steps for `GOWORK=off go test ./...`, smoke commands, commits, and diary updates.
+- Preserved already completed planning/import/upload work as checked items in Phase 0.
+
+### Why
+
+- The previous list was useful as an overview but too broad for precise tracking.
+- The implementation will touch several subsystems, and each subsystem needs its own completion criteria.
+- Detailed tasks reduce the risk of implementing CLI behavior before the IR and validation semantics are stable.
+
+### What worked
+
+- The design document already had enough implementation structure to convert into a detailed task list.
+- The expanded checklist now mirrors the recommended implementation order from the design guide.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The task list should be treated as the project control plane, not a summary. It needs to be detailed enough that a reviewer can tell exactly which package or behavior is incomplete.
+
+### What was tricky to build
+
+- The main tricky part was choosing task granularity. Too much detail would make the checklist noisy, while too little would not improve tracking. I used package boundaries, command boundaries, and validation checkpoints as the organizing units.
+
+### What warrants a second pair of eyes
+
+- Review whether Phase 4's JavaScript builder scope is too broad for one phase. If implementation feels large, split Phase 4 into minimal `project()/toSpec()` support first and full entity builders second.
+
+### What should be done in the future
+
+- Start Phase 1 and check tasks as they are completed.
+- Keep each implementation commit tied to one phase or a clear subset of a phase.
+
+### Code review instructions
+
+- Start with `ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/tasks.md`.
+- Confirm that the phases align with `design-doc/01-initial-implementation-design-and-intern-guide.md`.
+- Validate ticket hygiene with `docmgr doctor --ticket RESEARCHCTL-001 --stale-after 30`.
+
+### Technical details
+
+The expanded task list now contains these top-level phases:
+
+```text
+Phase 0 — Project Planning and Tracking
+Phase 1 — Core IR Package
+Phase 2 — Graph Index and Structural Validation
+Phase 3 — Glazed CLI Skeleton
+Phase 4 — go-go-goja Grammar Module
+Phase 5 — Project Loader and apply --dry-run
+Phase 6 — Safe Filesystem Writer
+Phase 7 — Review Rules, check-done, and Reports
+Phase 8 — jsverbs Examples and Plugin Scaffolding
+Phase 9 — Documentation, Help, and Release Readiness
+```

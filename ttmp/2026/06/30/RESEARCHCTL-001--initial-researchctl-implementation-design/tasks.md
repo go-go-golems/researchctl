@@ -1,11 +1,417 @@
 # Tasks
 
-## TODO
+## Phase 0 — Project Planning and Tracking
 
-- [ ] Implement pkg/research/spec with ResearchProjectSpec and entity structs
-- [ ] Add YAML and JSON round-trip fixtures for valid and invalid projects
-- [ ] Implement graph indexing, reference extraction, and structural validation
-- [ ] Build Glazed root command plus validate/export/apply skeleton
-- [ ] Implement go-go-goja researchctl native module and JavaScript builder API
-- [ ] Implement filesystem plan writer with dry-run, safe writes, and idempotence tests
-- [ ] Implement review rules, check-done, Markdown report rendering, and jsverbs smoke examples
+- [x] Create docmgr ticket `RESEARCHCTL-001`.
+- [x] Import `researchctl_grammar_api_core_spec.md` into ticket sources.
+- [x] Import `ChatGPT-CPU-GPU_Codesign_Architectures(1).md` into ticket sources as context.
+- [x] Write intern-facing design and implementation guide.
+- [x] Write imported source context summary.
+- [x] Start chronological investigation diary.
+- [x] Upload authored design bundle to reMarkable.
+- [x] Expand this task list into detailed phases and implementation checkpoints.
+
+## Phase 1 — Core IR Package (`pkg/research/spec`)
+
+### 1.1 Package skeleton
+
+- [ ] Create `pkg/research/spec` package.
+- [ ] Add package documentation explaining that the IR is the canonical project graph representation.
+- [ ] Define `ResearchProjectSpec` root type.
+- [ ] Define shared scalar aliases: `ID`, `Status`, `Priority`, `Confidence`, and JSON metadata types.
+- [ ] Define constants for supported schema version and `kind: ResearchProject`.
+
+### 1.2 Entity types
+
+- [ ] Define `GoalSpec`.
+- [ ] Define `QuestionSpec`.
+- [ ] Define `HypothesisSpec`.
+- [ ] Define `WorkPackageSpec`.
+- [ ] Define `ExperimentSpec`.
+- [ ] Define `ArtifactExpectationSpec`.
+- [ ] Define `MetricExpectationSpec`.
+- [ ] Define `SourceSpec`.
+- [ ] Define `SourceClaimSpec`.
+- [ ] Define `EvidenceSpec`.
+- [ ] Define `DecisionSpec`.
+- [ ] Define `ReportSpec` and report block specs.
+- [ ] Define `ReviewRuleSpec`.
+- [ ] Define `ViewSpec`.
+- [ ] Define `PluginUseSpec`.
+
+### 1.3 Serialization helpers
+
+- [ ] Add JSON/YAML struct tags to all public IR types.
+- [ ] Add `ReadProject(path string)` helper.
+- [ ] Add `DecodeProjectYAML(io.Reader)` helper.
+- [ ] Add `DecodeProjectJSON(io.Reader)` helper.
+- [ ] Add `WriteProjectYAML(io.Writer, *ResearchProjectSpec)` helper.
+- [ ] Add `WriteProjectJSON(io.Writer, *ResearchProjectSpec, pretty bool)` helper.
+- [ ] Ensure empty slices serialize consistently where golden tests require stable output.
+
+### 1.4 Initial tests and fixtures
+
+- [ ] Create `testdata/fixtures/valid_minimal_project/project.yaml`.
+- [ ] Create `testdata/fixtures/valid_simulation_sprint/project.yaml`.
+- [ ] Add YAML round-trip test for the minimal fixture.
+- [ ] Add JSON round-trip test for the minimal fixture.
+- [ ] Add test that `schemaVersion` and `kind` survive round-trip.
+- [ ] Add test that all entity arrays survive round-trip.
+
+### 1.5 Phase validation
+
+- [ ] Run `gofmt ./pkg/research/spec`.
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Commit Phase 1 with a focused commit message.
+- [ ] Update diary with Phase 1 implementation notes, failures, and validation output.
+
+## Phase 2 — Graph Index and Structural Validation
+
+### 2.1 Graph index package
+
+- [ ] Create `pkg/research/graph` package.
+- [ ] Define `NodeKind` constants for every entity type.
+- [ ] Define `Node` wrapper with ID, kind, title/path, and source pointer.
+- [ ] Define `Reference` with `From`, `To`, `Kind`, and `Path`.
+- [ ] Implement `NewIndex(project *spec.ResearchProjectSpec)`.
+- [ ] Implement `Find(id spec.ID)`.
+- [ ] Implement `MustFind(id spec.ID)` or avoid panics and document the choice.
+- [ ] Implement reference extraction for goals → questions.
+- [ ] Implement reference extraction for questions → hypotheses and sources.
+- [ ] Implement reference extraction for hypotheses → experiments, evidence, decisions.
+- [ ] Implement reference extraction for work packages → dependencies, blockers, inputs, outputs.
+- [ ] Implement reference extraction for experiments → hypotheses and work packages.
+- [ ] Implement reference extraction for sources → hypotheses and experiments.
+- [ ] Implement reference extraction for evidence → supports/rejects/inconclusive IDs.
+- [ ] Implement reference extraction for decisions → evidence, supersedes, follow-ups.
+- [ ] Implement reference extraction for reports/views/review rules as needed.
+
+### 2.2 Validation result model
+
+- [ ] Create `pkg/research/validate` package.
+- [ ] Define `Severity` constants: error, warning, info.
+- [ ] Define `Issue` with severity, code, path, entity ID, and message.
+- [ ] Define `Result` with issue list and `OK()` helper.
+- [ ] Add helpers for adding errors and warnings.
+- [ ] Add stable sorting for validation issues.
+- [ ] Add JSON/YAML tags to validation output for Glazed command use.
+
+### 2.3 Structural validators
+
+- [ ] Validate supported schema version.
+- [ ] Validate `kind == ResearchProject`.
+- [ ] Validate non-empty project name.
+- [ ] Validate non-empty entity IDs.
+- [ ] Validate global ID uniqueness across entity types.
+- [ ] Validate references point to existing IDs.
+- [ ] Validate status enum values.
+- [ ] Validate priority enum values.
+- [ ] Validate confidence enum values.
+- [ ] Validate required fields per entity type.
+- [ ] Validate report blocks reference known entities.
+- [ ] Validate review rules reference known rule types or defer plugin-backed checks cleanly.
+- [ ] Validate work-package dependency cycles.
+
+### 2.4 Invalid fixtures
+
+- [ ] Create `testdata/fixtures/invalid_duplicate_ids/project.yaml`.
+- [ ] Create `testdata/fixtures/invalid_missing_reference/project.yaml`.
+- [ ] Create `testdata/fixtures/invalid_status/project.yaml`.
+- [ ] Create `testdata/fixtures/invalid_cycle/project.yaml`.
+- [ ] Add golden validation output for each invalid fixture.
+
+### 2.5 Phase validation
+
+- [ ] Run `gofmt ./pkg/research/graph ./pkg/research/validate`.
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Commit Phase 2 with a focused commit message.
+- [ ] Update diary with Phase 2 implementation notes, failures, and validation output.
+
+## Phase 3 — Glazed CLI Skeleton
+
+### 3.1 Root command
+
+- [ ] Create `cmd/researchctl/cmds/root.go` or equivalent package.
+- [ ] Replace empty `cmd/researchctl/main.go` with root command execution.
+- [ ] Add Glazed logging initialization.
+- [ ] Add stable command help text.
+- [ ] Add global `--project` flag where appropriate.
+- [ ] Add global output integration through Glazed defaults.
+
+### 3.2 `validate` command
+
+- [ ] Implement `researchctl validate <project.yaml|project.json>`.
+- [ ] Load project through `pkg/research/spec`.
+- [ ] Run structural validation.
+- [ ] Emit validation issues as Glazed rows.
+- [ ] Return non-zero exit status on validation errors.
+- [ ] Add command tests for valid and invalid fixtures.
+
+### 3.3 `export` command
+
+- [ ] Implement `researchctl export <project.yaml|project.json> --format yaml|json`.
+- [ ] Confirm YAML → JSON conversion.
+- [ ] Confirm JSON → YAML conversion.
+- [ ] Add pretty JSON option if not already covered by output mode.
+- [ ] Add tests for deterministic output.
+
+### 3.4 `status` placeholder
+
+- [ ] Implement minimal `researchctl status --project <path>`.
+- [ ] Emit counts by entity type.
+- [ ] Emit counts by status where useful.
+- [ ] Add tests for the simulation sprint fixture.
+
+### 3.5 Phase validation
+
+- [ ] Run `gofmt ./cmd/researchctl ./pkg/research/...`.
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Run smoke commands against fixtures.
+- [ ] Commit Phase 3 with a focused commit message.
+- [ ] Update diary with Phase 3 implementation notes, failures, and validation output.
+
+## Phase 4 — go-go-goja Grammar Module
+
+### 4.1 Native module skeleton
+
+- [ ] Create `pkg/gojamodules/researchctl` package.
+- [ ] Implement `modules.NativeModule` with name `researchctl`.
+- [ ] Add compile-time interface assertion.
+- [ ] Implement module `Doc()`.
+- [ ] Implement `Loader(*goja.Runtime, *goja.Object)`.
+- [ ] Register the module in `init()`.
+- [ ] Add direct require test through go-go-goja runtime factory.
+
+### 4.2 Builder API
+
+- [ ] Implement `project(name)` export.
+- [ ] Implement `fromSpec(spec)` export.
+- [ ] Implement `validate(spec)` export.
+- [ ] Implement `ProjectBuilder.describe()`.
+- [ ] Implement `ProjectBuilder.goal()`.
+- [ ] Implement `ProjectBuilder.question()`.
+- [ ] Implement `ProjectBuilder.hypothesis()`.
+- [ ] Implement `ProjectBuilder.workPackage()`.
+- [ ] Implement `ProjectBuilder.experiment()`.
+- [ ] Implement `ProjectBuilder.source()`.
+- [ ] Implement `ProjectBuilder.evidence()`.
+- [ ] Implement `ProjectBuilder.decision()`.
+- [ ] Implement `ProjectBuilder.report()`.
+- [ ] Implement `ProjectBuilder.reviewRule()`.
+- [ ] Implement `ProjectBuilder.view()`.
+- [ ] Implement `ProjectBuilder.toSpec()`.
+
+### 4.3 Entity builder methods
+
+- [ ] Implement `GoalBuilder` methods.
+- [ ] Implement `QuestionBuilder` methods.
+- [ ] Implement `HypothesisBuilder` methods.
+- [ ] Implement `WorkPackageBuilder` methods.
+- [ ] Implement `ExperimentBuilder` methods.
+- [ ] Implement `SourceBuilder` methods.
+- [ ] Implement `EvidenceBuilder` methods.
+- [ ] Implement `DecisionBuilder` methods.
+- [ ] Implement `ReportBuilder` methods.
+- [ ] Implement `ReviewRuleBuilder` methods.
+- [ ] Implement `ViewBuilder` methods.
+
+### 4.4 TypeScript declaration surface
+
+- [ ] Implement `modules.TypeScriptDeclarer`.
+- [ ] Add initial declaration for `ResearchProjectSpec`.
+- [ ] Add declaration for `project()`, `fromSpec()`, and `validate()`.
+- [ ] Add declaration for all builder interfaces used by fixtures.
+- [ ] Add golden `.d.ts` test.
+
+### 4.5 Phase validation
+
+- [ ] Add JavaScript fixture that creates a minimal project.
+- [ ] Add JavaScript fixture that creates the simulation sprint project.
+- [ ] Test JS fixture → Go `ResearchProjectSpec` equality with YAML fixture.
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Commit Phase 4 with a focused commit message.
+- [ ] Update diary with Phase 4 implementation notes, failures, and validation output.
+
+## Phase 5 — Project Loader and `apply --dry-run`
+
+### 5.1 Project loading
+
+- [ ] Create loader package or command helper for project inputs.
+- [ ] Load `.yaml` and `.yml` files.
+- [ ] Load `.json` files.
+- [ ] Load trusted `.js` project files through go-go-goja.
+- [ ] Decide whether `.ts` is rejected with a clear message or transpiled in this phase.
+- [ ] Add tests for every supported extension.
+
+### 5.2 Filesystem planning
+
+- [ ] Create `pkg/research/filesystem` package.
+- [ ] Define `Plan` and `FilePlan` types.
+- [ ] Implement deterministic slugging.
+- [ ] Implement path generation for `research/project.yaml`.
+- [ ] Implement path generation for `research/hypotheses.yaml`.
+- [ ] Implement path generation for decisions.
+- [ ] Implement path generation for sources.
+- [ ] Implement path generation for reports.
+- [ ] Implement path generation for views.
+- [ ] Implement path generation for experiments.
+- [ ] Include generated-file markers in generated Markdown.
+
+### 5.3 `apply --dry-run`
+
+- [ ] Implement `researchctl apply <project> --dry-run`.
+- [ ] Emit planned files as Glazed rows.
+- [ ] Include action field: create, update-generated, skip-existing, conflict.
+- [ ] Add tests for deterministic dry-run output.
+
+### 5.4 Phase validation
+
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Run `researchctl apply` dry-run smoke command against JS and YAML fixtures.
+- [ ] Commit Phase 5 with a focused commit message.
+- [ ] Update diary with Phase 5 implementation notes, failures, and validation output.
+
+## Phase 6 — Safe Filesystem Writer
+
+### 6.1 Write behavior
+
+- [ ] Implement write execution from a `filesystem.Plan`.
+- [ ] Create parent directories as needed.
+- [ ] Write new files.
+- [ ] Update generated files.
+- [ ] Skip existing hand-authored files by default.
+- [ ] Report conflicts without partially corrupting output.
+- [ ] Implement `--force` behavior.
+- [ ] Ensure write operation is idempotent.
+
+### 6.2 Templates
+
+- [ ] Add default experiment YAML template.
+- [ ] Add default experiment runbook Markdown template.
+- [ ] Add default decision Markdown template.
+- [ ] Add default source-card template.
+- [ ] Add default report Markdown template.
+- [ ] Add default status/view Markdown template.
+
+### 6.3 Integration tests
+
+- [ ] Test first apply creates expected tree.
+- [ ] Test second apply is idempotent.
+- [ ] Test hand-authored file is not overwritten.
+- [ ] Test generated file is updated safely.
+- [ ] Test `--force` overwrites where documented.
+
+### 6.4 Phase validation
+
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Commit Phase 6 with a focused commit message.
+- [ ] Update diary with Phase 6 implementation notes, failures, and validation output.
+
+## Phase 7 — Review Rules, `check-done`, and Reports
+
+### 7.1 Review rules
+
+- [ ] Create `pkg/research/rules` package.
+- [ ] Implement done-experiment rule.
+- [ ] Implement accepted-decision rule.
+- [ ] Implement supported/rejected-hypothesis rule.
+- [ ] Add rule registry in `pkg/research/plugin` or equivalent.
+- [ ] Add tests for each rule.
+
+### 7.2 `check-done` command
+
+- [ ] Implement `researchctl check-done <entity-id>`.
+- [ ] Run structural validation before review validation.
+- [ ] Emit actionable rule failures as rows.
+- [ ] Return non-zero on failed gates.
+- [ ] Add incomplete and complete fixture tests.
+
+### 7.3 Report rendering
+
+- [ ] Create `pkg/research/render` package.
+- [ ] Implement report block renderer interface.
+- [ ] Implement summary block.
+- [ ] Implement hypotheses block.
+- [ ] Implement experiments block.
+- [ ] Implement evidence block.
+- [ ] Implement decisions block.
+- [ ] Implement source cards block.
+- [ ] Implement risks block.
+- [ ] Implement `researchctl render <report-id>`.
+- [ ] Add golden Markdown tests.
+
+### 7.4 Phase validation
+
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Run `check-done` smoke commands against fixtures.
+- [ ] Run `render` smoke command against fixture report.
+- [ ] Commit Phase 7 with a focused commit message.
+- [ ] Update diary with Phase 7 implementation notes, failures, and validation output.
+
+## Phase 8 — jsverbs Examples and Plugin Scaffolding
+
+### 8.1 jsverbs examples
+
+- [ ] Add `examples/jsverbs` directory.
+- [ ] Add jsverb that builds a minimal project.
+- [ ] Add jsverb that validates a fixture project.
+- [ ] Add jsverb that renders a status summary.
+- [ ] Add tests that scan the jsverbs directory.
+- [ ] Add tests that invoke at least one jsverb through go-go-goja.
+
+### 8.2 Plugin scaffolding
+
+- [ ] Define plugin registry contracts for templates.
+- [ ] Define plugin registry contracts for review rules.
+- [ ] Define plugin registry contracts for report blocks.
+- [ ] Define plugin registry contracts for source importers.
+- [ ] Define plugin registry contracts for evidence validators.
+- [ ] Define plugin registry contracts for view renderers.
+- [ ] Add custom review rule example.
+- [ ] Add custom report block example.
+- [ ] Add tests for plugin registration and duplicate plugin errors.
+
+### 8.3 Phase validation
+
+- [ ] Run `GOWORK=off go test ./...`.
+- [ ] Run jsverbs smoke commands.
+- [ ] Commit Phase 8 with a focused commit message.
+- [ ] Update diary with Phase 8 implementation notes, failures, and validation output.
+
+## Phase 9 — Documentation, Help, and Release Readiness
+
+### 9.1 User documentation
+
+- [ ] Replace placeholder README content with current `researchctl` overview.
+- [ ] Document the project graph model.
+- [ ] Document YAML project format.
+- [ ] Document JavaScript grammar format.
+- [ ] Document CLI commands.
+- [ ] Document safe filesystem writer behavior.
+- [ ] Document trusted-input boundary for JavaScript project files.
+
+### 9.2 Embedded help
+
+- [ ] Add Glazed help pages for getting started.
+- [ ] Add Glazed help page for project YAML reference.
+- [ ] Add Glazed help page for JavaScript grammar API.
+- [ ] Add Glazed help page for validation and completion rules.
+- [ ] Wire help pages into `cmd/researchctl`.
+
+### 9.3 CI and release checks
+
+- [ ] Ensure `make test` passes.
+- [ ] Ensure `make lint` passes or document current blockers.
+- [ ] Ensure `make logcopter-check` passes.
+- [ ] Update GitHub workflow smoke commands to exercise real CLI behavior.
+- [ ] Confirm GoReleaser binary path points at `cmd/researchctl`.
+
+### 9.4 Final validation and handoff
+
+- [ ] Run `GOWORK=off go test ./... -count=1`.
+- [ ] Run CLI smoke test suite.
+- [ ] Run `docmgr doctor --ticket RESEARCHCTL-001 --stale-after 30`.
+- [ ] Upload updated final ticket bundle to reMarkable.
+- [ ] Commit final docs and code.
+- [ ] Push branch to `wesen/task/benchmark-cpu-inference`.
+- [ ] Prepare PR summary and review instructions.
