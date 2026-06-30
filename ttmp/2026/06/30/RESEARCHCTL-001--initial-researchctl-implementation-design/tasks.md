@@ -15,53 +15,53 @@
 
 ### 1.1 Package skeleton
 
-- [ ] Create `pkg/research/spec` package.
-- [ ] Add package documentation explaining that the IR is the canonical project graph representation.
-- [ ] Define `ResearchProjectSpec` root type.
-- [ ] Define shared scalar aliases: `ID`, `Status`, `Priority`, `Confidence`, and JSON metadata types.
-- [ ] Define constants for supported schema version and `kind: ResearchProject`.
+- [x] Create `pkg/research/spec` package.
+- [x] Add package documentation explaining that the IR is the canonical project graph representation.
+- [x] Define `ResearchProjectSpec` root type.
+- [x] Define shared scalar aliases: `ID`, `Status`, `Priority`, `Confidence`, and JSON metadata types.
+- [x] Define constants for supported schema version and `kind: ResearchProject`.
 
 ### 1.2 Entity types
 
-- [ ] Define `GoalSpec`.
-- [ ] Define `QuestionSpec`.
-- [ ] Define `HypothesisSpec`.
-- [ ] Define `WorkPackageSpec`.
-- [ ] Define `ExperimentSpec`.
-- [ ] Define `ArtifactExpectationSpec`.
-- [ ] Define `MetricExpectationSpec`.
-- [ ] Define `SourceSpec`.
-- [ ] Define `SourceClaimSpec`.
-- [ ] Define `EvidenceSpec`.
-- [ ] Define `DecisionSpec`.
-- [ ] Define `ReportSpec` and report block specs.
-- [ ] Define `ReviewRuleSpec`.
-- [ ] Define `ViewSpec`.
-- [ ] Define `PluginUseSpec`.
+- [x] Define `GoalSpec`.
+- [x] Define `QuestionSpec`.
+- [x] Define `HypothesisSpec`.
+- [x] Define `WorkPackageSpec`.
+- [x] Define `ExperimentSpec`.
+- [x] Define `ArtifactExpectationSpec`.
+- [x] Define `MetricExpectationSpec`.
+- [x] Define `SourceSpec`.
+- [x] Define `SourceClaimSpec`.
+- [x] Define `EvidenceSpec`.
+- [x] Define `DecisionSpec`.
+- [x] Define `ReportSpec` and report block specs.
+- [x] Define `ReviewRuleSpec`.
+- [x] Define `ViewSpec`.
+- [x] Define `PluginUseSpec`.
 
 ### 1.3 Serialization helpers
 
-- [ ] Add JSON/YAML struct tags to all public IR types.
-- [ ] Add `ReadProject(path string)` helper.
-- [ ] Add `DecodeProjectYAML(io.Reader)` helper.
-- [ ] Add `DecodeProjectJSON(io.Reader)` helper.
-- [ ] Add `WriteProjectYAML(io.Writer, *ResearchProjectSpec)` helper.
-- [ ] Add `WriteProjectJSON(io.Writer, *ResearchProjectSpec, pretty bool)` helper.
-- [ ] Ensure empty slices serialize consistently where golden tests require stable output.
+- [x] Add JSON/YAML struct tags to all public IR types.
+- [x] Add `ReadProject(path string)` helper.
+- [x] Add `DecodeProjectYAML(io.Reader)` helper.
+- [x] Add `DecodeProjectJSON(io.Reader)` helper.
+- [x] Add `WriteProjectYAML(io.Writer, *ResearchProjectSpec)` helper.
+- [x] Add `WriteProjectJSON(io.Writer, *ResearchProjectSpec, pretty bool)` helper.
+- [x] Ensure empty slices serialize consistently where golden tests require stable output.
 
 ### 1.4 Initial tests and fixtures
 
-- [ ] Create `testdata/fixtures/valid_minimal_project/project.yaml`.
-- [ ] Create `testdata/fixtures/valid_simulation_sprint/project.yaml`.
-- [ ] Add YAML round-trip test for the minimal fixture.
-- [ ] Add JSON round-trip test for the minimal fixture.
-- [ ] Add test that `schemaVersion` and `kind` survive round-trip.
-- [ ] Add test that all entity arrays survive round-trip.
+- [x] Create `testdata/fixtures/valid_minimal_project/project.yaml`.
+- [x] Create `testdata/fixtures/valid_simulation_sprint/project.yaml`.
+- [x] Add YAML round-trip test for the minimal fixture.
+- [x] Add JSON round-trip test for the minimal fixture.
+- [x] Add test that `schemaVersion` and `kind` survive round-trip.
+- [x] Add test that all entity arrays survive round-trip.
 
 ### 1.5 Phase validation
 
-- [ ] Run `gofmt ./pkg/research/spec`.
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `gofmt ./pkg/research/spec`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Commit Phase 1 with a focused commit message.
 - [ ] Update diary with Phase 1 implementation notes, failures, and validation output.
 
@@ -123,7 +123,7 @@
 ### 2.5 Phase validation
 
 - [ ] Run `gofmt ./pkg/research/graph ./pkg/research/validate`.
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Commit Phase 2 with a focused commit message.
 - [ ] Update diary with Phase 2 implementation notes, failures, and validation output.
 
@@ -165,7 +165,7 @@
 ### 3.5 Phase validation
 
 - [ ] Run `gofmt ./cmd/researchctl ./pkg/research/...`.
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Run smoke commands against fixtures.
 - [ ] Commit Phase 3 with a focused commit message.
 - [ ] Update diary with Phase 3 implementation notes, failures, and validation output.
@@ -228,7 +228,7 @@
 - [ ] Add JavaScript fixture that creates a minimal project.
 - [ ] Add JavaScript fixture that creates the simulation sprint project.
 - [ ] Test JS fixture → Go `ResearchProjectSpec` equality with YAML fixture.
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Commit Phase 4 with a focused commit message.
 - [ ] Update diary with Phase 4 implementation notes, failures, and validation output.
 
@@ -266,7 +266,7 @@
 
 ### 5.4 Phase validation
 
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Run `researchctl apply` dry-run smoke command against JS and YAML fixtures.
 - [ ] Commit Phase 5 with a focused commit message.
 - [ ] Update diary with Phase 5 implementation notes, failures, and validation output.
@@ -303,7 +303,7 @@
 
 ### 6.4 Phase validation
 
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Commit Phase 6 with a focused commit message.
 - [ ] Update diary with Phase 6 implementation notes, failures, and validation output.
 
@@ -342,7 +342,7 @@
 
 ### 7.4 Phase validation
 
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Run `check-done` smoke commands against fixtures.
 - [ ] Run `render` smoke command against fixture report.
 - [ ] Commit Phase 7 with a focused commit message.
@@ -373,7 +373,7 @@
 
 ### 8.3 Phase validation
 
-- [ ] Run `GOWORK=off go test ./...`.
+- [x] Run `GOWORK=off go test ./...`.
 - [ ] Run jsverbs smoke commands.
 - [ ] Commit Phase 8 with a focused commit message.
 - [ ] Update diary with Phase 8 implementation notes, failures, and validation output.

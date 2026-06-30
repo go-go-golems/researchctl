@@ -12,22 +12,27 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: pkg/research/spec/types.go
+      Note: Phase 1 IR implementation
+    - Path: pkg/research/spec/types_test.go
+      Note: Phase 1 round-trip tests
     - Path: ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/design-doc/01-initial-implementation-design-and-intern-guide.md
       Note: |-
         Main design deliverable produced from this investigation.
         Main design deliverable produced from the investigation
     - Path: ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/reference/02-imported-source-context.md
       Note: Imported source summary produced during investigation
-    - Path: ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/sources/02-cpu-gpu-codesign-architectures-context.md
-      Note: Context imported source read for motivation and examples.
     - Path: ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/sources/01-researchctl-grammar-api-core-spec.md
       Note: Primary imported source read for the design.
+    - Path: ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/sources/02-cpu-gpu-codesign-architectures-context.md
+      Note: Context imported source read for motivation and examples.
 ExternalSources: []
 Summary: Chronological investigation diary for RESEARCHCTL-001.
 LastUpdated: 2026-06-30T11:45:00-07:00
 WhatFor: Record what was imported, inspected, and decided while preparing the initial implementation guide.
 WhenToUse: Read when resuming the ticket or reviewing why the implementation plan is shaped around go-go-goja, Glazed, and jsverbs.
 ---
+
 
 
 # Diary
@@ -194,4 +199,93 @@ Phase 6 — Safe Filesystem Writer
 Phase 7 — Review Rules, check-done, and Reports
 Phase 8 — jsverbs Examples and Plugin Scaffolding
 Phase 9 — Documentation, Help, and Release Readiness
+```
+
+## Step 3: Implement Phase 1 Core IR and Fixtures
+
+Phase 1 established the canonical Go representation of a research project. This is the base layer for every later command and JavaScript API: YAML, JSON, validation, filesystem writing, and rendering all depend on the same `ResearchProjectSpec` structure rather than parallel ad hoc maps.
+
+The implementation intentionally stayed data-focused. It added the root project type, every first-version entity type from the spec, serialization helpers, and two valid fixtures. The tests prove that the minimal fixture and the simulation-sprint fixture can be read and round-tripped through YAML and JSON.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Phase 1 and Phase 2 in their entirety. Don't stop until you have checked it all off."
+
+**Assistant interpretation:** Implement all Phase 1 and Phase 2 tasks, mark the checklist items complete, commit at appropriate intervals, and keep the diary updated.
+
+**Inferred user intent:** The user wants the foundation of `researchctl` completed rather than partially planned, with durable tracking and commits.
+
+**Commit (code):** pending at time of diary entry — "Implement research project IR"
+
+### What I did
+
+- Created `pkg/research/spec`.
+- Defined `ResearchProjectSpec` and all first-version entity specs.
+- Added scalar aliases and constants for IDs, statuses, priorities, confidence values, schema version, and project kind.
+- Added YAML and JSON serialization helpers.
+- Added valid minimal and simulation-sprint fixtures under `testdata/fixtures`.
+- Added round-trip tests for YAML and JSON.
+- Ran `gofmt -w pkg/research/spec`.
+- Ran `GOWORK=off go test ./...` successfully.
+
+### Why
+
+- Later validation and CLI code need a stable typed IR.
+- Fixtures are needed before validators so failures can be tested against known project shapes.
+
+### What worked
+
+- `gopkg.in/yaml.v3` with `KnownFields(true)` provides strict YAML decoding.
+- JSON decoding uses `DisallowUnknownFields()` for the same reason.
+- The simulation-sprint fixture exercises every major entity array.
+
+### What didn't work
+
+- Running `go get` without `GOWORK=off` failed because the outer WSM `go.work` file still has an older Go directive than some workspace modules require.
+
+Exact error:
+
+```text
+go: module ../go-go-goja listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../glazed listed in go.work file requires go >= 1.25.0, but go.work lists go 1.25; to update it:
+	go work use
+go: module . listed in go.work file requires go >= 1.25.0, but go.work lists go 1.25; to update it:
+	go work use
+```
+
+The fix was to rerun dependency commands with `GOWORK=off`.
+
+### What I learned
+
+- The repository should keep using `GOWORK=off` for per-module validation until the workspace `go.work` file is refreshed.
+- Strict decode behavior is useful this early because schema drift should fail loudly.
+
+### What was tricky to build
+
+- The imported spec is TypeScript-shaped, while the implementation is Go. The translation required choosing concrete Go names for fields such as `workPackages`, `sourceRefs`, and `reviewRules` while preserving JSON/YAML names exactly.
+- Some spec fields are intentionally extensible. I used `map[string]any` only for metadata/config/options, keeping core graph fields strongly typed.
+
+### What warrants a second pair of eyes
+
+- Review whether `EvidenceSpec.SourceRefs` should be part of the first IR. It is useful for source-claim evidence, but the imported spec excerpt emphasized `artifactRefs` more strongly.
+- Review whether strict unknown-field decoding is the desired default for all user-facing commands.
+
+### What should be done in the future
+
+- Add schema migration support before accepting schema versions beyond 1.
+- Decide whether generated empty slices should be emitted or omitted consistently for long-term golden output.
+
+### Code review instructions
+
+- Start with `pkg/research/spec/types.go`.
+- Then read `testdata/fixtures/valid_minimal_project/project.yaml` and `testdata/fixtures/valid_simulation_sprint/project.yaml`.
+- Validate with `GOWORK=off go test ./...`.
+
+### Technical details
+
+Validation command:
+
+```bash
+GOWORK=off go test ./...
 ```

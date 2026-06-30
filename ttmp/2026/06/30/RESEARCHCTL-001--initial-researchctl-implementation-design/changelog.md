@@ -25,3 +25,14 @@ Expanded tasks.md into phase-level implementation tracking with validation and c
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/reference/01-investigation-diary.md — Recorded task expansion rationale
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/tasks.md — Expanded implementation checklist
 
+
+## 2026-06-30
+
+Phase 1: implemented the core ResearchProjectSpec IR, serialization helpers, and valid fixtures.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/spec/types.go — Core IR and serialization helpers
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/valid_minimal_project/project.yaml — Minimal valid fixture
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/valid_simulation_sprint/project.yaml — Full valid fixture
+
