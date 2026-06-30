@@ -5,6 +5,16 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: architecture
+      description: architecture topic
+    - slug: glazed
+      description: glazed topic
+    - slug: go-go-goja
+      description: go-go-goja topic
+    - slug: jsverbs
+      description: jsverbs topic
+    - slug: researchctl
+      description: researchctl topic
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
