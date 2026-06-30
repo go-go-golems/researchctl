@@ -12,8 +12,14 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: README.md
+      Note: Phase 9 README
     - Path: cmd/researchctl/cmds/validate.go
       Note: Phase 3 validate command
+    - Path: cmd/researchctl/doc/getting-started.md
+      Note: Phase 9 embedded help
+    - Path: examples/jsverbs/research.js
+      Note: Phase 8 jsverbs examples
     - Path: examples/projects/simulation_sprint.js
       Note: Phase 4 JavaScript project fixture
     - Path: pkg/gojamodules/researchctl/module.go
@@ -26,8 +32,14 @@ RelatedFiles:
       Note: Phase 6 safe filesystem writer
     - Path: pkg/research/graph/graph.go
       Note: Phase 2 graph index implementation
+    - Path: pkg/research/plugin/registry.go
+      Note: Phase 8 plugin contracts
     - Path: pkg/research/projectio/load.go
       Note: Reviewed Phase 3/4 loader and restricted native module exposure
+    - Path: pkg/research/render/render.go
+      Note: Phase 7 report rendering
+    - Path: pkg/research/rules/rules.go
+      Note: Phase 7 completion rules
     - Path: pkg/research/spec/types.go
       Note: Phase 1 IR implementation
     - Path: pkg/research/spec/types_test.go
@@ -52,6 +64,7 @@ LastUpdated: 2026-06-30T11:45:00-07:00
 WhatFor: Record what was imported, inspected, and decided while preparing the initial implementation guide.
 WhenToUse: Read when resuming the ticket or reviewing why the implementation plan is shaped around go-go-goja, Glazed, and jsverbs.
 ---
+
 
 
 
@@ -798,4 +811,252 @@ Validation commands:
 ```bash
 GOWORK=off go test ./...
 GOWORK=off go run ./cmd/researchctl apply examples/projects/minimal.js --out /tmp/researchctl-apply --output json
+```
+
+## Step 10: Implement Phase 7 Review Rules and Report Rendering
+
+Phase 7 added the first completion semantics on top of the structural graph validator. `researchctl check-done` now validates the project first, finds one entity by ID, applies matching review rules, emits actionable findings, and returns non-zero when gates fail.
+
+The same phase added Markdown report rendering. Reports select graph entities and compose typed blocks such as summary, hypotheses, experiments, evidence, decisions, source cards, and risks. The renderer is intentionally registry-based so future plugin report blocks can join the same dispatch path.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 7 8 9"
+
+**Assistant interpretation:** Implement the next three ticket phases: review rules/reports, jsverbs/plugin scaffolding, and documentation/release readiness.
+
+**Inferred user intent:** The user wants the prototype brought to a complete first usable milestone rather than stopping at filesystem apply.
+
+**Commit (code):** aaa9b707c34559db9d4c70972c977c300cdc4728 — "Implement review rules reports jsverbs and docs"
+
+### What I did
+
+- Added `pkg/research/plugin` registry contracts used by review rules and report rendering.
+- Added `pkg/research/rules` with built-in `done-experiment`, `accepted-decision`, and `resolved-hypothesis` gates.
+- Added `researchctl check-done <entity-id> --project <file>`.
+- Added complete and incomplete fixture projects for completion-rule tests.
+- Added `pkg/research/render` with Markdown report block rendering.
+- Added `researchctl render <report-id> --project <file>`.
+- Added golden Markdown report tests.
+- Added CLI tests and smoke commands for `check-done` and `render`.
+
+### Why
+
+- Structural validation proves the graph is well-formed; completion rules prove a specific entity is ready for a workflow transition.
+- Reports make the graph useful to humans by turning selected nodes into reviewable Markdown.
+
+### What worked
+
+- `check-done` succeeds for the complete fixture and fails with actionable hints for the incomplete fixture.
+- `render` produces stable Markdown that matches the golden fixture.
+- The registry boundary worked for both built-in review rules and report blocks.
+
+### What didn't work
+
+- Initially, failing commands printed a full help suggestion in addition to the structured failure. I set `SilenceUsage: true` on the root command so validation-style failures do not dump usage text.
+
+### What I learned
+
+- The existing `graph.Index` stores source pointers, which made per-entity rule checks and renderer dispatch straightforward.
+- Review rules should run after structural validation; otherwise missing references can hide or distort completion failures.
+
+### What was tricky to build
+
+- The rule registry needed to be generic enough for Phase 8 plugin scaffolding but concrete enough to support Phase 7 immediately. I put the contracts in `pkg/research/plugin` and kept built-ins in `pkg/research/rules` and `pkg/research/render`.
+- Report blocks need sensible default selection. If a block has explicit refs it renders those; otherwise it falls back to report includes and then all graph nodes of the relevant kind.
+
+### What warrants a second pair of eyes
+
+- Review whether the built-in rule criteria are strict enough for real teams. They are intentionally simple v1 gates.
+- Review the report block output format before downstream docs or PDFs depend on it.
+
+### What should be done in the future
+
+- Add richer artifact/result checks once experiments can record produced artifacts.
+- Add custom report block rendering through the deferred executable plugin runtime.
+
+### Code review instructions
+
+- Start with `pkg/research/rules/rules.go` and `cmd/researchctl/cmds/check_done.go`.
+- Then review `pkg/research/render/render.go` and `cmd/researchctl/cmds/render.go`.
+- Validate with `GOWORK=off go test ./... -count=1`, `researchctl check-done`, and `researchctl render` smoke commands.
+
+### Technical details
+
+Smoke commands:
+
+```bash
+GOWORK=off go run ./cmd/researchctl check-done EXP-DONE --project testdata/fixtures/complete_done_project/project.yaml --output json
+GOWORK=off go run ./cmd/researchctl render RPT-DONE --project testdata/fixtures/complete_done_project/project.yaml
+```
+
+## Step 11: Implement Phase 8 jsverbs Examples and Plugin Scaffolding
+
+Phase 8 added examples for the go-go-goja/jsverbs layer without moving core command behavior into JavaScript. The examples exercise the same `require("researchctl")` module used by JavaScript project files and prove that scripts can build, validate, and summarize project graphs.
+
+The plugin scaffolding also became explicit. The registry now has contracts for templates, review rules, report blocks, source importers, evidence validators, and view renderers, plus examples for a custom review rule and report block.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 10)
+
+**Assistant interpretation:** Add JavaScript verb examples and in-process plugin scaffolding after Phase 7 core behavior is in place.
+
+**Inferred user intent:** The user wants researchctl to align with the surrounding go-go-goja/jsverbs ecosystem while keeping the executable plugin runtime deferred.
+
+**Commit (code):** aaa9b707c34559db9d4c70972c977c300cdc4728 — "Implement review rules reports jsverbs and docs"
+
+### What I did
+
+- Added `examples/jsverbs/research.js`.
+- Added jsverbs for building a minimal project, validating a fixture-style project, and rendering a status summary.
+- Added jsverbs scan tests.
+- Added a go-go-goja invocation test that runs a jsverb with only the `researchctl` module exposed.
+- Added `examples/plugins/researchctlplugins` with a custom tag review rule and one-line summary report block.
+- Added registry duplicate-registration tests.
+
+### Why
+
+- jsverbs should be an example and extension surface, not the core implementation mechanism.
+- In-process plugin contracts make future executable plugin adapters easier to write because they already have stable Go interfaces to target.
+
+### What worked
+
+- `jsverbs.ScanDir` discovers all three researchctl example verbs.
+- `registry.InvokeInRuntime` successfully invokes the validation jsverb inside a go-go-goja runtime.
+- Duplicate plugin registration tests catch accidental type/name collisions.
+
+### What didn't work
+
+- The first jsverbs attempt used kebab-case names in `__verb__`, but jsverbs expects the actual JavaScript function name there. The scan failed with `research.js references unknown function "build-minimal-project"`. I changed the metadata calls to `buildMinimalProject`, `validateFixtureProject`, and `renderStatusSummary`; jsverbs still exposes the expected kebab-case command names.
+- The validation jsverb initially read `result.issues.length`, but exported Go structs expose `Issues` in this runtime path. I made the example accept either `issues` or `Issues`.
+
+### What I learned
+
+- jsverbs discovery and invocation are sensitive to the difference between JavaScript function names and CLI verb names.
+- Reusing a caller-owned runtime is the right smoke-test shape for future host integration because it lets the host control module middleware.
+
+### What was tricky to build
+
+- The default jsverbs runtime would not know about the local `researchctl` module unless the test imports it and builds a runtime with `engine.MiddlewareOnly("researchctl")`. The test now mirrors the intended trusted module boundary.
+
+### What warrants a second pair of eyes
+
+- Review whether jsverbs examples should grow into a dedicated `researchctl verbs` command later or remain examples only.
+- Review the plugin contracts before the deferred process runtime uses them as stable adapter targets.
+
+### What should be done in the future
+
+- Add executable plugin adapters for the contracts in the deferred Phase 10.
+- Add source importer and view renderer examples once those workflows are implemented.
+
+### Code review instructions
+
+- Start with `examples/jsverbs/research.js` and `pkg/gojamodules/researchctl/jsverbs_test.go`.
+- Then review `pkg/research/plugin/registry.go` and `examples/plugins/researchctlplugins/examples.go`.
+- Validate with `GOWORK=off go test ./pkg/gojamodules/researchctl -run 'TestResearchctlJsverb' -count=1`.
+
+### Technical details
+
+Original failing scan:
+
+```text
+scan jsverbs: research.js references unknown function "build-minimal-project"
+```
+
+## Step 12: Implement Phase 9 Documentation, Help, and Release Readiness
+
+Phase 9 turned the prototype into a first usable milestone. I replaced the placeholder README, added embedded Glazed help pages, wired help into the Cobra root, updated CI smoke commands, corrected GoReleaser paths, and ran the release-readiness validation suite.
+
+This phase also exposed some cleanup work from earlier phases. `make lint` found a few issues in existing and new code, including an unchecked file close, exhaustive switch omissions, and one unused renderer helper. I fixed those before considering the milestone complete.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 10)
+
+**Assistant interpretation:** Finish documentation, help, CI/release readiness, validations, and final handoff tasks for the current milestone.
+
+**Inferred user intent:** The user wants the branch to be reviewable and close to PR-ready after phases 7 through 9.
+
+**Commit (code):** aaa9b707c34559db9d4c70972c977c300cdc4728 — "Implement review rules reports jsverbs and docs"
+
+### What I did
+
+- Rewrote `README.md` with overview, graph model, YAML format, JavaScript grammar, CLI commands, safe writer behavior, trusted-input boundary, rules, reports, jsverbs, and development commands.
+- Added embedded Glazed help pages for getting started, YAML reference, JavaScript grammar, and validation/completion rules.
+- Wired help pages into `cmd/researchctl` with `help.NewHelpSystem()` and `help_cmd.SetupCobraRootCommandE`.
+- Added required help-related `go.sum` entries via `go get`/`go mod tidy`.
+- Updated GitHub Actions smoke commands to exercise real `validate`, `apply --dry-run`, `check-done`, and `render` behavior.
+- Updated `.goreleaser.yaml` from template `XXX` values to `researchctl` and `./cmd/researchctl`.
+- Ran `make test`, `make logcopter-check`, `make lint`, `GOWORK=off go test ./... -count=1`, CLI smoke commands, jsverbs smoke tests, and `docmgr doctor`.
+
+### Why
+
+- A CLI milestone is not review-ready without user-facing documentation and validation commands that prove real behavior.
+- Glazed help pages make the CLI self-documenting and exportable later.
+- CI and GoReleaser still contained template placeholders and needed to match the actual binary path.
+
+### What worked
+
+- `make test` passes.
+- `make logcopter-check` passes after generating logcopter files.
+- `make lint` passes after cleanup.
+- `GOWORK=off go test ./... -count=1` passes.
+- Help topic lookup works with `researchctl help researchctl-getting-started`.
+- `docmgr doctor --ticket RESEARCHCTL-001 --stale-after 30` passes.
+
+### What didn't work
+
+- `make logcopter-check` initially failed with `logcopter-gen: generated file is not current: .../pkg/gojamodules/researchctl/logcopter.go`. I ran `make logcopter-generate` and reran the check successfully.
+- `make lint` initially failed with:
+  - `pkg/research/spec/types.go:290:15: Error return value of f.Close is not checked (errcheck)`
+  - `pkg/research/filesystem/write.go:29:3: missing cases in switch of type filesystem.Action: filesystem.ActionConflict (exhaustive)`
+  - `pkg/research/validate/result.go:77:2: missing cases in switch of type validate.Severity: validate.SeverityInfo (exhaustive)`
+  - `pkg/research/render/render.go:96:6: func titleOf is unused (unused)`
+- A smoke summary script attempted `len(validate.issues)` while validation emits `null` for no issues. The CLI itself succeeded; the summary script was corrected mentally to treat null as zero.
+
+### What I learned
+
+- Wiring Glazed help pulls in additional help/rendering dependency checks, so `go.sum` must be refreshed when the help system is imported.
+- The logcopter check is useful even for packages without explicit logging because generated coverage files must stay current.
+
+### What was tricky to build
+
+- Glazed help should be wired once on the root command after child commands and logging flags are configured. I added docs through a small embedded `cmd/researchctl/doc` package to keep the CLI wiring clean.
+- Release readiness touched generated files, dependencies, docs, workflows, and command behavior. Running validation in the right order made failures easier to isolate: generate first, then test, logcopter-check, lint, full count=1 tests, smoke commands, doctor.
+
+### What warrants a second pair of eyes
+
+- Review the added indirect dependencies from Glazed help wiring.
+- Review the GitHub Actions smoke commands for CI runtime assumptions.
+- Review whether `validate` should emit `[]` instead of `null` for empty issue lists in a future polish pass.
+
+### What should be done in the future
+
+- Add a first-class CLI smoke script if the project wants repeatable local smoke checks outside GitHub Actions.
+- Implement deferred executable plugin runtime from Phase 10 when the core contracts settle.
+
+### Code review instructions
+
+- Start with `README.md` and `cmd/researchctl/doc/*.md` for user-facing documentation.
+- Review `cmd/researchctl/cmds/root.go` for help wiring and command registration.
+- Review `.github/workflows/push.yml` and `.goreleaser.yaml` for release readiness.
+- Validate with `make test`, `make logcopter-check`, `make lint`, `GOWORK=off go test ./... -count=1`, and the CLI smoke commands below.
+
+### Technical details
+
+Validation commands run:
+
+```bash
+make test
+make logcopter-check
+make lint
+GOWORK=off go test ./... -count=1
+GOWORK=off go test ./pkg/gojamodules/researchctl -run 'TestResearchctlJsverb' -count=1
+GOWORK=off go run ./cmd/researchctl validate testdata/fixtures/valid_simulation_sprint/project.yaml --output json
+GOWORK=off go run ./cmd/researchctl apply testdata/fixtures/valid_simulation_sprint/project.yaml --dry-run --out "$TMP" --output json
+GOWORK=off go run ./cmd/researchctl check-done EXP-DONE --project testdata/fixtures/complete_done_project/project.yaml --output json
+GOWORK=off go run ./cmd/researchctl render RPT-DONE --project testdata/fixtures/complete_done_project/project.yaml
+GOWORK=off go run ./cmd/researchctl help researchctl-getting-started
+docmgr doctor --ticket RESEARCHCTL-001 --stale-after 30
 ```

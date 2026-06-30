@@ -1,58 +1,113 @@
 # researchctl
 
-```
- _______  _______    _______  _______ 
-|       ||       |  |       ||       |
-|    ___||   _   |  |    ___||   _   |
-|   | __ |  | |  |  |   | __ |  | |  |
-|   ||  ||  |_|  |  |   ||  ||  |_|  |
-|   |_| ||       |  |   |_| ||       |
-|_______||_______|  |_______||_______|
- _______  _______  __   __  _______  ___      _______  _______  _______ 
-|       ||       ||  |_|  ||       ||   |    |   _   ||       ||       |
-|_     _||    ___||       ||    _  ||   |    |  |_|  ||_     _||    ___|
-  |   |  |   |___ |       ||   |_| ||   |    |       |  |   |  |   |___ 
-  |   |  |    ___||       ||    ___||   |___ |       |  |   |  |    ___|
-  |   |  |   |___ | ||_|| ||   |    |       ||   _   |  |   |  |   |___ 
-  |___|  |_______||_|   |_||___|    |_______||__| |__|  |___|  |_______|
+`researchctl` manages research projects as typed claim/evidence/decision graphs. A project can be authored as YAML/JSON or as a trusted JavaScript grammar file, validated structurally, materialized into deterministic files, checked with completion gates, and rendered into Markdown reports.
+
+## What it models
+
+A research project is a graph of stable IDs:
+
+- `goals` describe outcomes.
+- `questions` connect goals to hypotheses and sources.
+- `hypotheses` capture claims that can be supported, rejected, or left open.
+- `workPackages` track implementation or analysis work.
+- `experiments` define runs, expected artifacts, metrics, and success criteria.
+- `sources` and `evidence` connect outside material and artifacts back to claims.
+- `decisions` record conclusions, evidence, confidence, and reversal conditions.
+- `reports` select graph entities and render them through report blocks.
+- `reviewRules` define completion gates for `check-done`.
+- `views` describe future board/status renderings.
+
+All IDs are globally unique and all references are validated.
+
+## Project YAML format
+
+Minimal YAML:
+
+```yaml
+schemaVersion: 1
+kind: ResearchProject
+name: Example research sprint
+hypotheses:
+  - id: H-001
+    claim: Simulation gives enough signal to choose the first backend.
+    status: open
+    priority: P1
+    confidence: unknown
+experiments:
+  - id: EXP-001
+    title: Run the first simulation
+    status: planned
+    priority: P1
+    hypotheses: [H-001]
+    successCriteria:
+      - The output identifies one next decision.
 ```
 
----
+Validate it with:
 
+```bash
+researchctl validate project.yaml --output json
 ```
- _______  _______    _______  _______ 
-|       ||       |  |       ||       |
-|    ___||   _   |  |    ___||   _   |
-|   | __ |  | |  |  |   | __ |  | |  |
-|   ||  ||  |_|  |  |   ||  ||  |_|  |
-|   |_| ||       |  |   |_| ||       |
-|_______||_______|  |_______||_______|
- _______  _______  ___      _______  __   __  _______ 
-|       ||       ||   |    |       ||  |_|  ||       |
-|    ___||   _   ||   |    |    ___||       ||  _____|
-|   | __ |  | |  ||   |    |   |___ |       || |_____ 
-|   ||  ||  |_|  ||   |___ |    ___||       ||_____  |
-|   |_| ||       ||       ||   |___ | ||_|| | _____| |
-|_______||_______||_______||_______||_|   |_||_______|
- __   __  _______  ___   _  _______    __   __  _______  ______   _______ 
-|  |_|  ||   _   ||   | | ||       |  |  |_|  ||       ||    _ | |       |
-|       ||  |_|  ||   |_| ||    ___|  |       ||   _   ||   | || |    ___|
-|       ||       ||      _||   |___   |       ||  | |  ||   |_|| |   |___ 
-|       ||       ||     |_ |    ___|  |       ||  |_|  ||    __ ||    ___|
-| ||_|| ||   _   ||    _  ||   |___   | ||_|| ||       ||   |  |||   |___ 
-|_|   |_||__| |__||___| |_||_______|  |_|   |_||_______||___|  |||_______|
- _______  _______    _______  _______ 
-|       ||       |  |       ||       |
-|    ___||   _   |  |    ___||   _   |
-|   | __ |  | |  |  |   | __ |  | |  |
-|   ||  ||  |_|  |  |   ||  ||  |_|  |
-|   |_| ||       |  |   |_| ||       |
-|_______||_______|  |_______||_______|
- _______  _______  ___      _______  __   __  _______ 
-|       ||       ||   |    |       ||  |_|  ||       |
-|    ___||   _   ||   |    |    ___||       ||  _____|
-|   | __ |  | |  ||   |    |   |___ |       || |_____ 
-|   ||  ||  |_|  ||   |___ |    ___||       ||_____  |
-|   |_| ||       ||       ||   |___ | ||_|| | _____| |
-|_______||_______||_______||_______||_|   |_||_______|
+
+## JavaScript grammar format
+
+JavaScript project files are trusted local programs executed by go-go-goja. They can build reusable project templates with `require("researchctl")`:
+
+```javascript
+const { project } = require("researchctl");
+
+module.exports = project("Example JS project")
+  .goal("Choose a backend", g => g.id("GOAL-001").status("active").priority("P1"))
+  .hypothesis("Simulation gives enough signal", h => h.id("H-001").status("open").priority("P1").confidence("unknown"))
+  .experiment("Run simulation", e => e.id("EXP-001").status("planned").priority("P1").tests("H-001"));
+```
+
+The loader exposes only the `researchctl` native module to project files. Treat `.js` and `.cjs` files as code: do not execute untrusted project files. TypeScript input is intentionally rejected in this phase; transpile it first if needed.
+
+## CLI commands
+
+```bash
+researchctl validate <project>              # structural validation
+researchctl export <project> --format yaml  # normalize YAML/JSON/JS to YAML or JSON
+researchctl status --project <project>      # count graph entities
+researchctl apply <project> --dry-run       # preview generated files
+researchctl apply <project> --out ./out     # write generated files safely
+researchctl check-done <id> --project <p>   # run completion rules for one entity
+researchctl render <report-id> --project <p> # render a Markdown report
+```
+
+## Safe filesystem writer
+
+`researchctl apply` builds a deterministic filesystem plan before writing. The plan classifies every file as:
+
+- `create` — the file does not exist.
+- `update-generated` — the existing file has the researchctl generated marker and can be replaced.
+- `skip-existing` — the existing content already matches.
+- `conflict` — the existing file is hand-authored and will not be overwritten.
+- `update-forced` — `--force` intentionally overwrites a non-generated file.
+
+Generated files include `Code generated by researchctl; DO NOT EDIT.`. By default, hand-authored files are protected and conflicts fail before partial writes occur.
+
+## Completion rules and reports
+
+Built-in review rules cover common “done” gates:
+
+- `done-experiment` requires a done experiment with linked hypotheses and success criteria.
+- `accepted-decision` requires an accepted decision with a conclusion and evidence.
+- `resolved-hypothesis` requires a supported or rejected hypothesis with evidence and non-unknown confidence.
+
+Reports render Markdown from report blocks such as `summary`, `hypotheses`, `experiments`, `evidence`, `decisions`, `source-cards`, and `risks`.
+
+## jsverbs and plugins
+
+`examples/jsverbs` contains go-go-goja/jsverbs examples that build, validate, and summarize project graphs using the same `researchctl` module. `examples/plugins` contains in-process plugin examples for custom review rules and report blocks. The executable project-local plugin runtime is intentionally deferred; the core registry contracts are present so later runtime adapters can register templates, review rules, report blocks, source importers, evidence validators, and view renderers.
+
+## Development
+
+Use `GOWORK=off` in this workspace because the parent `go.work` can lag the module Go version.
+
+```bash
+GOWORK=off go test ./...
+make test
+make logcopter-check
 ```

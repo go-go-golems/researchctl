@@ -80,3 +80,31 @@ func TestApplyWritesFiles(t *testing.T) {
 		t.Fatalf("expected project.yaml: %v", err)
 	}
 }
+
+func TestCheckDoneCommandCompleteAndIncomplete(t *testing.T) {
+	out, err := execute("check-done", "EXP-DONE", "--project", "../../../testdata/fixtures/complete_done_project/project.yaml", "--output", "json")
+	if err != nil {
+		t.Fatalf("check-done complete failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"ok": true`) {
+		t.Fatalf("expected ok check: %s", out)
+	}
+
+	out, err = execute("check-done", "EXP-TODO", "--project", "../../../testdata/fixtures/incomplete_done_project/project.yaml", "--output", "json")
+	if err == nil {
+		t.Fatalf("expected incomplete check to fail")
+	}
+	if !strings.Contains(out, `"ok": false`) || !strings.Contains(out, "experiment must be done") {
+		t.Fatalf("expected actionable failure, got %s", out)
+	}
+}
+
+func TestRenderCommand(t *testing.T) {
+	out, err := execute("render", "RPT-DONE", "--project", "../../../testdata/fixtures/complete_done_project/project.yaml")
+	if err != nil {
+		t.Fatalf("render failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "# Done report") || !strings.Contains(out, "## Hypotheses") {
+		t.Fatalf("bad render: %s", out)
+	}
+}

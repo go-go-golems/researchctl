@@ -79,7 +79,9 @@ func severityRank(s Severity) int {
 		return 0
 	case SeverityWarning:
 		return 1
-	default:
+	case SeverityInfo:
 		return 2
+	default:
+		return 3
 	}
 }

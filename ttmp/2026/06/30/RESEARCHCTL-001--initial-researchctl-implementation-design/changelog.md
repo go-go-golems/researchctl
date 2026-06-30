@@ -83,3 +83,25 @@ Phase 5 and 6: added filesystem planning, apply dry-run, safe writer, templates,
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/filesystem/templates.go — Generated file templates
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/filesystem/write.go — Safe plan execution
 
+
+## 2026-06-30
+
+Phases 7-9: added completion rules, report rendering, jsverbs/plugin examples, embedded help, README, CI smoke commands, and release readiness cleanup.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/README.md — User documentation
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/jsverbs/research.js — jsverbs examples
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/plugin/registry.go — In-process plugin registry contracts
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/render/render.go — Markdown report block renderer
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/rules/rules.go — Built-in completion review rules
+
+
+## 2026-06-30
+
+Uploaded updated RESEARCHCTL-001 implementation bundle to reMarkable at /ai/2026/06/30/RESEARCHCTL-001.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/reference/01-investigation-diary.md — Final bundle content
+

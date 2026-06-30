@@ -37,6 +37,8 @@ func Execute(ctx context.Context, plan Plan) (WriteResult, error) {
 			res.Written = append(res.Written, f.Path)
 		case ActionSkipExisting:
 			res.Skipped = append(res.Skipped, f.Path)
+		case ActionConflict:
+			return res, fmt.Errorf("conflict at %s: %s", f.Path, f.Reason)
 		}
 	}
 	return res, nil

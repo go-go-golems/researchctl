@@ -1,0 +1,36 @@
+schemaVersion: 1
+kind: ResearchProject
+name: Incomplete done project
+hypotheses:
+  - id: H-TODO
+    claim: The benchmark result is actionable.
+    status: open
+    priority: P1
+    evidence: []
+    confidence: unknown
+experiments:
+  - id: EXP-TODO
+    title: Unfinished benchmark
+    status: planned
+    priority: P1
+    hypotheses: [H-TODO]
+reports:
+  - id: RPT-TODO
+    title: Todo report
+    status: planned
+    includes: [H-TODO, EXP-TODO]
+    blocks:
+      - type: summary
+      - type: hypotheses
+      - type: experiments
+reviewRules:
+  - id: RULE-EXP-DONE
+    name: Done experiment gate
+    type: done-experiment
+    appliesTo: [experiment]
+    targetState: done
+  - id: RULE-HYP-RESOLVED
+    name: Resolved hypothesis gate
+    type: resolved-hypothesis
+    appliesTo: [hypothesis]
+    targetState: resolved

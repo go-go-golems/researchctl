@@ -287,7 +287,7 @@ func ReadProject(path string) (*ResearchProjectSpec, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".json":
 		return DecodeProjectJSON(f)

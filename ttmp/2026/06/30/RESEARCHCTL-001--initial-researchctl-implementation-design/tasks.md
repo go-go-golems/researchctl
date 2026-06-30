@@ -311,110 +311,110 @@
 
 ### 7.1 Review rules
 
-- [ ] Create `pkg/research/rules` package.
-- [ ] Implement done-experiment rule.
-- [ ] Implement accepted-decision rule.
-- [ ] Implement supported/rejected-hypothesis rule.
-- [ ] Add rule registry in `pkg/research/plugin` or equivalent.
-- [ ] Add tests for each rule.
+- [x] Create `pkg/research/rules` package.
+- [x] Implement done-experiment rule.
+- [x] Implement accepted-decision rule.
+- [x] Implement supported/rejected-hypothesis rule.
+- [x] Add rule registry in `pkg/research/plugin` or equivalent.
+- [x] Add tests for each rule.
 
 ### 7.2 `check-done` command
 
-- [ ] Implement `researchctl check-done <entity-id>`.
-- [ ] Run structural validation before review validation.
-- [ ] Emit actionable rule failures as rows.
-- [ ] Return non-zero on failed gates.
-- [ ] Add incomplete and complete fixture tests.
+- [x] Implement `researchctl check-done <entity-id>`.
+- [x] Run structural validation before review validation.
+- [x] Emit actionable rule failures as rows.
+- [x] Return non-zero on failed gates.
+- [x] Add incomplete and complete fixture tests.
 
 ### 7.3 Report rendering
 
-- [ ] Create `pkg/research/render` package.
-- [ ] Implement report block renderer interface.
-- [ ] Implement summary block.
-- [ ] Implement hypotheses block.
-- [ ] Implement experiments block.
-- [ ] Implement evidence block.
-- [ ] Implement decisions block.
-- [ ] Implement source cards block.
-- [ ] Implement risks block.
-- [ ] Implement `researchctl render <report-id>`.
-- [ ] Add golden Markdown tests.
+- [x] Create `pkg/research/render` package.
+- [x] Implement report block renderer interface.
+- [x] Implement summary block.
+- [x] Implement hypotheses block.
+- [x] Implement experiments block.
+- [x] Implement evidence block.
+- [x] Implement decisions block.
+- [x] Implement source cards block.
+- [x] Implement risks block.
+- [x] Implement `researchctl render <report-id>`.
+- [x] Add golden Markdown tests.
 
 ### 7.4 Phase validation
 
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Run `check-done` smoke commands against fixtures.
-- [ ] Run `render` smoke command against fixture report.
-- [ ] Commit Phase 7 with a focused commit message.
-- [ ] Update diary with Phase 7 implementation notes, failures, and validation output.
+- [x] Run `check-done` smoke commands against fixtures.
+- [x] Run `render` smoke command against fixture report.
+- [x] Commit Phase 7 with a focused commit message.
+- [x] Update diary with Phase 7 implementation notes, failures, and validation output.
 
 ## Phase 8 — jsverbs Examples and Plugin Scaffolding
 
 ### 8.1 jsverbs examples
 
-- [ ] Add `examples/jsverbs` directory.
-- [ ] Add jsverb that builds a minimal project.
-- [ ] Add jsverb that validates a fixture project.
-- [ ] Add jsverb that renders a status summary.
-- [ ] Add tests that scan the jsverbs directory.
-- [ ] Add tests that invoke at least one jsverb through go-go-goja.
+- [x] Add `examples/jsverbs` directory.
+- [x] Add jsverb that builds a minimal project.
+- [x] Add jsverb that validates a fixture project.
+- [x] Add jsverb that renders a status summary.
+- [x] Add tests that scan the jsverbs directory.
+- [x] Add tests that invoke at least one jsverb through go-go-goja.
 
 ### 8.2 Plugin scaffolding
 
-- [ ] Define plugin registry contracts for templates.
-- [ ] Define plugin registry contracts for review rules.
-- [ ] Define plugin registry contracts for report blocks.
-- [ ] Define plugin registry contracts for source importers.
-- [ ] Define plugin registry contracts for evidence validators.
-- [ ] Define plugin registry contracts for view renderers.
-- [ ] Add custom review rule example.
-- [ ] Add custom report block example.
-- [ ] Add tests for plugin registration and duplicate plugin errors.
+- [x] Define plugin registry contracts for templates.
+- [x] Define plugin registry contracts for review rules.
+- [x] Define plugin registry contracts for report blocks.
+- [x] Define plugin registry contracts for source importers.
+- [x] Define plugin registry contracts for evidence validators.
+- [x] Define plugin registry contracts for view renderers.
+- [x] Add custom review rule example.
+- [x] Add custom report block example.
+- [x] Add tests for plugin registration and duplicate plugin errors.
 
 ### 8.3 Phase validation
 
 - [x] Run `GOWORK=off go test ./...`.
-- [ ] Run jsverbs smoke commands.
-- [ ] Commit Phase 8 with a focused commit message.
-- [ ] Update diary with Phase 8 implementation notes, failures, and validation output.
+- [x] Run jsverbs smoke commands.
+- [x] Commit Phase 8 with a focused commit message.
+- [x] Update diary with Phase 8 implementation notes, failures, and validation output.
 
 ## Phase 9 — Documentation, Help, and Release Readiness
 
 ### 9.1 User documentation
 
-- [ ] Replace placeholder README content with current `researchctl` overview.
-- [ ] Document the project graph model.
-- [ ] Document YAML project format.
-- [ ] Document JavaScript grammar format.
-- [ ] Document CLI commands.
-- [ ] Document safe filesystem writer behavior.
-- [ ] Document trusted-input boundary for JavaScript project files.
+- [x] Replace placeholder README content with current `researchctl` overview.
+- [x] Document the project graph model.
+- [x] Document YAML project format.
+- [x] Document JavaScript grammar format.
+- [x] Document CLI commands.
+- [x] Document safe filesystem writer behavior.
+- [x] Document trusted-input boundary for JavaScript project files.
 
 ### 9.2 Embedded help
 
-- [ ] Add Glazed help pages for getting started.
-- [ ] Add Glazed help page for project YAML reference.
-- [ ] Add Glazed help page for JavaScript grammar API.
-- [ ] Add Glazed help page for validation and completion rules.
-- [ ] Wire help pages into `cmd/researchctl`.
+- [x] Add Glazed help pages for getting started.
+- [x] Add Glazed help page for project YAML reference.
+- [x] Add Glazed help page for JavaScript grammar API.
+- [x] Add Glazed help page for validation and completion rules.
+- [x] Wire help pages into `cmd/researchctl`.
 
 ### 9.3 CI and release checks
 
-- [ ] Ensure `make test` passes.
-- [ ] Ensure `make lint` passes or document current blockers.
-- [ ] Ensure `make logcopter-check` passes.
-- [ ] Update GitHub workflow smoke commands to exercise real CLI behavior.
-- [ ] Confirm GoReleaser binary path points at `cmd/researchctl`.
+- [x] Ensure `make test` passes.
+- [x] Ensure `make lint` passes or document current blockers.
+- [x] Ensure `make logcopter-check` passes.
+- [x] Update GitHub workflow smoke commands to exercise real CLI behavior.
+- [x] Confirm GoReleaser binary path points at `cmd/researchctl`.
 
 ### 9.4 Final validation and handoff
 
-- [ ] Run `GOWORK=off go test ./... -count=1`.
-- [ ] Run CLI smoke test suite.
-- [ ] Run `docmgr doctor --ticket RESEARCHCTL-001 --stale-after 30`.
-- [ ] Upload updated final ticket bundle to reMarkable.
-- [ ] Commit final docs and code.
-- [ ] Push branch to `wesen/task/benchmark-cpu-inference`.
-- [ ] Prepare PR summary and review instructions.
+- [x] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run CLI smoke test suite.
+- [x] Run `docmgr doctor --ticket RESEARCHCTL-001 --stale-after 30`.
+- [x] Upload updated final ticket bundle to reMarkable.
+- [x] Commit final docs and code.
+- [x] Push branch to `wesen/task/benchmark-cpu-inference`.
+- [x] Prepare PR summary and review instructions.
 
 ## Deferred Phase 10 — Project-Local Executable Plugin Runtime
 
