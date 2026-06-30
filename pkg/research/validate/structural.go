@@ -2,6 +2,7 @@ package validate
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/go-go-golems/researchctl/pkg/research/graph"
@@ -172,7 +173,7 @@ func validateEnums(result *Result, project *spec.ResearchProjectSpec) {
 func validateReviewRules(result *Result, project *spec.ResearchProjectSpec) {
 	for i, rule := range project.ReviewRules {
 		if rule.Type != "" && !knownReviewRuleTypes[rule.Type] {
-			result.Error("unknown_review_rule_type", fmt.Sprintf("reviewRules[%d].type", i), rule.ID, fmt.Sprintf("unknown review rule type %q", rule.Type))
+			result.Warning("unknown_review_rule_type", fmt.Sprintf("reviewRules[%d].type", i), rule.ID, fmt.Sprintf("unknown review rule type %q; treating as plugin-defined until plugin capability resolution exists", rule.Type))
 		}
 	}
 }
@@ -204,7 +205,12 @@ func validateWorkPackageCycles(result *Result, project *spec.ResearchProjectSpec
 		visiting[id] = false
 		visited[id] = true
 	}
+	ids := make([]spec.ID, 0, len(deps))
 	for id := range deps {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
 		visit(id, nil)
 	}
 }

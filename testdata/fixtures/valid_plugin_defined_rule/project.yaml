@@ -1,0 +1,9 @@
+schemaVersion: 1
+kind: ResearchProject
+name: Valid plugin-defined review rule project
+reviewRules:
+  - id: RULE-PLUGIN-001
+    name: Plugin-defined calibration gate
+    type: cpu-gpu.calibration-required
+    appliesTo: [experiment]
+    targetState: done

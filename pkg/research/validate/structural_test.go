@@ -22,6 +22,22 @@ func TestValidFixturesPass(t *testing.T) {
 	}
 }
 
+func TestUnknownReviewRuleTypeWarnsButDoesNotFail(t *testing.T) {
+	project := mustRead(t, "valid_plugin_defined_rule")
+	result := validate.ValidateProject(project)
+	if !result.OK() {
+		t.Fatalf("unknown plugin-defined rule type should warn, not fail: %#v", result.Issues)
+	}
+	if !hasCode(result, "unknown_review_rule_type") {
+		t.Fatalf("expected unknown_review_rule_type warning, got %#v", result.Issues)
+	}
+	for _, issue := range result.Issues {
+		if issue.Code == "unknown_review_rule_type" && issue.Severity != validate.SeverityWarning {
+			t.Fatalf("expected warning severity, got %#v", issue)
+		}
+	}
+}
+
 func TestInvalidFixturesFailWithExpectedCodes(t *testing.T) {
 	tests := []struct {
 		fixture string

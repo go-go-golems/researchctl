@@ -415,3 +415,53 @@
 - [ ] Commit final docs and code.
 - [ ] Push branch to `wesen/task/benchmark-cpu-inference`.
 - [ ] Prepare PR summary and review instructions.
+
+## Deferred Phase 10 — Project-Local Executable Plugin Runtime
+
+This phase is intentionally deferred until the core graph, CLI, JavaScript grammar, filesystem writer, review rules, reports, and jsverbs examples are stable. See `design-doc/02-deferred-project-local-plugin-runtime-design.md`.
+
+### 10.1 Protocol and config
+
+- [ ] Define researchctl NDJSON stdio protocol frames.
+- [ ] Define handshake validation.
+- [ ] Define request, response, event, capabilities, command specs, notes, and errors.
+- [ ] Reserve and document `researchctl.plugins.yaml` config.
+- [ ] Implement plugin config parser.
+- [ ] Implement strictness modes: off, warn, error.
+
+### 10.2 Runtime client
+
+- [ ] Start project-local plugin processes.
+- [ ] Read handshake with timeout.
+- [ ] Route request/response frames by request ID.
+- [ ] Route stream event frames by stream ID.
+- [ ] Capture stderr tail on handshake/runtime failures.
+- [ ] Terminate process groups on close.
+- [ ] Add protocol-contamination tests for non-JSON stdout.
+
+### 10.3 Plugin-backed operations
+
+- [ ] Implement `validate.review` op.
+- [ ] Implement `source.import` op.
+- [ ] Implement `evidence.import` op.
+- [ ] Implement `report.render_block` op.
+- [ ] Implement `view.render` op.
+- [ ] Implement `command.run` op.
+
+### 10.4 Patch and dry-run integration
+
+- [ ] Define `spec_patch` schema.
+- [ ] Validate plugin-proposed graph patches.
+- [ ] Merge plugin patches into `apply --dry-run` planning.
+- [ ] Ensure plugin patches pass core validation before filesystem writes.
+- [ ] Add safe-write tests for plugin-proposed changes.
+
+### 10.5 Examples and documentation
+
+- [ ] Add Python source importer plugin example.
+- [ ] Add Node report block plugin example.
+- [ ] Add Bash validation plugin example.
+- [ ] Add `researchctl plugins list` command.
+- [ ] Add `researchctl plugins doctor` command.
+- [ ] Add `researchctl plugin run <command>` command.
+- [ ] Add plugin authoring help page.

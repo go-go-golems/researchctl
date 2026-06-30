@@ -47,3 +47,14 @@ Phase 2: implemented graph indexing, structural validation, invalid fixtures, an
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/validate/structural.go — Structural validation implementation
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/invalid_missing_reference/project.yaml — Invalid reference fixture
 
+
+## 2026-06-30
+
+Added deferred project-local plugin runtime design and made review rule validation plugin-tolerant.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/validate/structural.go — Unknown review rule types now warn instead of fail
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/fixtures/valid_plugin_defined_rule/project.yaml — Fixture for plugin-defined review rule compatibility
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-001--initial-researchctl-implementation-design/design-doc/02-deferred-project-local-plugin-runtime-design.md — Deferred plugin runtime design
+

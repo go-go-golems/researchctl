@@ -679,6 +679,21 @@ type ReportBlockRenderer interface {
 
 Do not implement network-loaded plugins in the first version. The examples can be ordinary Go packages and JavaScript scripts. Dynamic plugin loading can come later after the registry semantics are tested.
 
+### Deferred project-local executable plugins
+
+A later design document, `02-deferred-project-local-plugin-runtime-design.md`, defines a project-local plugin runtime based on the `devctl` NDJSON stdio pattern. That runtime should be deferred until after the core IR, validation, CLI, JavaScript grammar, filesystem writer, review rules, and report renderer are stable.
+
+The current implementation should still prepare for that future runtime in small ways:
+
+- keep `PluginUseSpec`, `metadata`, `config`, and `options` fields in the IR;
+- keep validation issues JSON/YAML serializable so plugin validators can eventually return the same payload shape;
+- treat unknown review rule types as warnings, not errors, until plugin capability resolution exists;
+- keep core packages independent from any future stdio process runtime;
+- reserve `researchctl.plugins.yaml` as a future project-local plugin config name, but do not load it in the initial phases;
+- design filesystem writing around plans and patches so future plugins can propose graph changes instead of writing files directly.
+
+The important rule is that the core owns the graph. Future plugins should propose typed graph patches, validation issues, imported sources, imported evidence, report blocks, view renderings, or dynamic command results. `researchctl` should remain responsible for validation, conflict detection, dry-run output, safe writes, and final filesystem updates.
+
 ## jsverbs Role
 
 jsverbs should not be the core implementation mechanism for `apply` and `validate`. The core commands should be normal Go/Glazed commands so that they are predictable and easy to test. jsverbs should be used for:

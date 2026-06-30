@@ -376,3 +376,89 @@ Validation command:
 ```bash
 GOWORK=off go test ./...
 ```
+
+## Step 5: Defer Project-Local Plugin Runtime but Prepare the Core
+
+After Phase 1 and Phase 2, we revisited the plugin model. The new requirement is that created research projects may eventually carry their own scripts or plugins, similar to `devctl`. I inspected the `devctl` plugin authoring docs and protocol/runtime files, then wrote a second design document that preserves the later design without pulling process execution into the current implementation phases.
+
+The immediate code change is deliberately small: unknown review rule types now produce warnings instead of errors. This makes the current IR forward-compatible with plugin-defined review rules while still surfacing likely typos. The executable plugin runtime remains deferred.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, create a second design document for this (for later), and then update the current design document and potentially code to do the necessary changes."
+
+**Assistant interpretation:** Document the later project-local plugin runtime design, update the current implementation guide to reserve compatibility points, and make any small code changes needed now.
+
+**Inferred user intent:** The user wants to validate the plugin direction without derailing the current implementation, while ensuring current code does not make later plugin-backed rules impossible.
+
+**Commit (code):** pending at time of diary entry — "Plan deferred project plugin runtime"
+
+### What I did
+
+- Added `design-doc/02-deferred-project-local-plugin-runtime-design.md`.
+- Updated the current implementation guide with a deferred project-local plugin section.
+- Added a deferred Phase 10 task section for executable plugin runtime work.
+- Changed unknown review rule type validation from error to warning.
+- Added `testdata/fixtures/valid_plugin_defined_rule/project.yaml`.
+- Added a test proving unknown plugin-defined rules warn but do not fail validation.
+- Fixed work-package cycle validation traversal order to keep golden output deterministic.
+- Ran `GOWORK=off go test ./...` successfully.
+
+### Why
+
+- Project-local plugin execution adds process lifecycle, protocol validation, timeouts, trust boundaries, and patch semantics. It should not block the current core implementation.
+- The current core should nevertheless accept plugin-backed declarations as forward-compatible metadata.
+
+### What worked
+
+- The existing validation result shape is already suitable as a future plugin payload.
+- The existing `ReviewRuleSpec` is sufficient to represent plugin-backed rule declarations.
+- Treating unknown rule types as warnings preserves strict visibility without blocking forward-compatible specs.
+
+### What didn't work
+
+- The new test run exposed nondeterminism in dependency-cycle validation. The cycle detector iterated a Go map, so the golden output sometimes reported the cycle from `WP-001` and sometimes from `WP-002`.
+
+Exact failing symptom:
+
+```text
+validation output mismatch
+want: workPackages[0].dependsOn / WP-001
+got:  workPackages[1].dependsOn / WP-002
+```
+
+The fix was to sort work-package IDs before traversing dependency cycles.
+
+### What I learned
+
+- Golden validation tests are useful beyond their immediate target; they caught nondeterministic traversal after an unrelated plugin-rule test was added.
+- Plugin compatibility mostly requires validation policy changes now, not runtime changes.
+
+### What was tricky to build
+
+- The main design tension is strictness. Unknown review rule types can be typos, but they can also be valid future plugin-backed rules. The chosen compromise is warning now, with future strictness modes once plugin capability resolution exists.
+
+### What warrants a second pair of eyes
+
+- Review whether unknown rule types should warn only when the rule type contains a namespace such as `cpu-gpu.*`, or whether every unknown type should warn.
+- Review whether the reserved plugin config name should be `researchctl.plugins.yaml`, `.researchctl/plugins.yaml`, or both.
+
+### What should be done in the future
+
+- Do not implement process plugins until the deferred Phase 10 prerequisites are intentionally started.
+- When Phase 10 begins, use the deferred design document as the protocol guide.
+
+### Code review instructions
+
+- Read `design-doc/02-deferred-project-local-plugin-runtime-design.md` first.
+- Review the new compatibility section in `design-doc/01-initial-implementation-design-and-intern-guide.md`.
+- Review `pkg/research/validate/structural.go` for the warning behavior and deterministic cycle traversal.
+- Validate with `GOWORK=off go test ./...`.
+
+### Technical details
+
+Validation command:
+
+```bash
+GOWORK=off go test ./...
+```
