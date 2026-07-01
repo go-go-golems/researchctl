@@ -109,29 +109,29 @@
 
 ### C.1 Simulator core
 
-- [ ] Create `pkg/codesign/simulator` package.
-- [ ] Define `State`, `DeviceState`, `Task`, `Estimate`, `TaskResult`, `Decision`, and `RunResult` types.
-- [ ] Implement `Interpreter.Run` matching the JavaScript `SimpleSimulatorInterpreter` event flow.
-- [ ] Emit `run_started`, `request_submitted`, `scheduler_decision`, `task_started`, `task_completed`, `request_completed`, and `run_finished`.
-- [ ] Include candidate scores and decision reason in `scheduler_decision` metadata.
-- [ ] Include duration in `task_completed` metadata.
-- [ ] Include latency in `request_completed` metadata.
-- [ ] Add deterministic run ID option for tests.
+- [x] Create `pkg/codesign/simulator` package.
+- [x] Define `State`, `DeviceState`, `Task`, `Estimate`, `TaskResult`, `Decision`, and `RunResult` types.
+- [x] Implement `Interpreter.Run` matching the JavaScript `SimpleSimulatorInterpreter` event flow.
+- [x] Emit `run_started`, `request_submitted`, `scheduler_decision`, `task_started`, `task_completed`, `request_completed`, and `run_finished`.
+- [x] Include candidate scores and decision reason in `scheduler_decision` metadata.
+- [x] Include duration in `task_completed` metadata.
+- [x] Include latency in `request_completed` metadata.
+- [x] Add deterministic run ID option for tests.
 
 ### C.2 Simulator tests
 
-- [ ] Add two-device min-finish-time fixture test.
-- [ ] Assert event order and event counts.
-- [ ] Assert p95 latency metric is present.
-- [ ] Assert `tasks_by_device` routes majority to accelerator for compute-heavy workload.
-- [ ] Add no-candidate-device error test.
+- [x] Add two-device min-finish-time fixture test.
+- [x] Assert event order and event counts.
+- [x] Assert p95 latency metric is present.
+- [x] Assert `tasks_by_device` routes majority to accelerator for compute-heavy workload.
+- [x] Add no-candidate-device error test.
 
 ### C.3 Phase C validation and bookkeeping
 
-- [ ] Run simulator package tests.
+- [x] Run simulator package tests.
 - [x] Run `GOWORK=off go test ./... -count=1`.
-- [ ] Update diary/changelog/doc relations.
-- [ ] Commit Phase C.
+- [x] Update diary/changelog/doc relations.
+- [x] Commit Phase C.
 
 ## Implementation Phase D — Artifacts and manifests
 
