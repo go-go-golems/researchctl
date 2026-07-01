@@ -40,6 +40,12 @@ RelatedFiles:
         The JS callback bridge enabling novel cost formulas without recompiling
     - Path: pkg/gojamodules/codesign/module.go
       Note: The require("codesign") native module exports
+    - Path: ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/12-verify-simulator-end-to-end.sh
+      Note: Verifies the poisson end-to-end smoke test used to confirm manifest provenance
+    - Path: ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/13-verify-roofline-ridge-sweep.sh
+      Note: Verifies the worked-example roofline sweep and regime flip
+    - Path: ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/14-assess-implemented-capabilities.sh
+      Note: Encodes the source-grep capability audit behind the guide's capability matrix
     - Path: ttmp/2026/07/01/RESEARCHCTL-004--simulate-ai-systems-performance-engineering-chapters-5-8-with-the-codesign-backend/design-doc/01-intern-guide-simulating-chapters-5-8-with-researchctl-codesign.md
       Note: Experiment catalog for chapters 5-8
     - Path: ttmp/2026/07/01/RESEARCHCTL-005--playbook-extract-experiments-from-book-chapters-apply-to-chapters-9-12/design-doc/01-chapters-9-12-experiment-catalog.md
@@ -61,6 +67,9 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Onboarding a new intern to run real codesign experiments
 WhenToUse: Read this first, before writing experiment specs or extending the simulator
 ---
+
+
+
 
 
 
