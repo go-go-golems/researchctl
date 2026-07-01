@@ -192,3 +192,21 @@ When editing the implementation guide:
 - `sources/02-reference-js-implementation/combined/lib/codesign-bridge.js`
 - `sources/02-reference-js-implementation/combined/projects/offload-breakeven.project.js`
 - `sources/02-reference-js-implementation/reference-docs/01-cpu-gpu-codesign-architectures.md`
+
+## Additional API Terms Introduced During Implementation
+
+### `CodesignRun`
+
+The serializable YAML/JSON input document consumed by the codesign simulator. It came from the JavaScript run examples in the reference bundle and is now a Go type in `pkg/codesign/spec`.
+
+### `cpu-sim`
+
+The deterministic, CI-friendly backend used for the first implementation. It models device scheduling and timing without depending on GPU drivers, hardware counters, MLX, CUDA, or eBPF.
+
+### `run_manifest.json`
+
+The compact artifact that bridges the simulator world into the research graph world. It records run ID, experiment ID, backend, event count, metrics, artifact paths, and a config hash.
+
+### Patch plan
+
+A reviewable, non-mutating description of graph changes that would add manifest-backed evidence and possibly move an experiment to review. It preserves the guide's “thin bridge” principle by keeping manifest import separate from direct project-file mutation.

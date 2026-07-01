@@ -93,3 +93,22 @@ Phase A: implemented codesign run specs, strict decoders, validation, event stre
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/spec/types.go — CodesignRun spec and validation
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/codesign/valid_two_device/run.yaml — Valid two-device fixture
 
+
+## 2026-06-30
+
+Implemented RESEARCHCTL-002 Phases B-G: registry/built-ins, simulator, artifacts, experiment CLI, manifest bridge, report/rule integration, and docs (commits 628d6e8, 932e6d1, a80435e, c5915cb, 62fe51e).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/experiment.go — Operator CLI for the full codesign loop
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/experimentrun/bridge.go — Thin bridge from manifests to evidence patch plans
+
+
+## 2026-06-30
+
+Uploaded updated implementation bundle to reMarkable at /ai/2026/06/30/RESEARCHCTL-002 as RESEARCHCTL-002 CPU GPU Codesign Implementation Update.pdf.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md — Updated implementation status included in uploaded bundle
+

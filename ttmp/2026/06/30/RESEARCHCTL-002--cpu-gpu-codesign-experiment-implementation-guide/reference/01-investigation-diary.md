@@ -16,10 +16,22 @@ RelatedFiles:
       Note: Original CPU/GPU codesign architecture context
     - Path: ../../../../../../../../../../Downloads/codesign-researchctl-bundle.zip
       Note: Original zipped JavaScript/reference implementation bundle
+    - Path: cmd/researchctl/cmds/experiment.go
+      Note: Phases E/F experiment CLI commands (commit c5915cbb4cccc0cd802fd12a040fa949a9848017)
+    - Path: pkg/codesign/artifacts/manifest.go
+      Note: Phase D run manifest and artifact writer (commit a80435ecfe0710622067b46583dddc4b68b64e1d)
     - Path: pkg/codesign/events/events.go
       Note: Phase A event stream helpers (commit fb6bdb24c866843d12706945bf3c39c4bd98aded)
+    - Path: pkg/codesign/registry/types.go
+      Note: Phase B registry contracts (commit 628d6e86f08c4a0c3f82e50b815f64add68cbf39)
+    - Path: pkg/codesign/simulator/simulator.go
+      Note: Phase C deterministic CPU simulator (commit 932e6d1d6451d812bde005b06f3555da38eb2272)
     - Path: pkg/codesign/spec/types.go
       Note: Phase A codesign run spec and validation (commit fb6bdb24c866843d12706945bf3c39c4bd98aded)
+    - Path: pkg/research/experimentrun/bridge.go
+      Note: Phase F manifest import patch planner (commit c5915cbb4cccc0cd802fd12a040fa949a9848017)
+    - Path: pkg/research/render/render.go
+      Note: Phase G codesign metric report block (commit 62fe51e36fb6960474fe23b7258dff426ed097c5)
     - Path: testdata/codesign/valid_two_device/run.yaml
       Note: Two-device run fixture mirroring JavaScript reference (commit fb6bdb24c866843d12706945bf3c39c4bd98aded)
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/00-manifest.md
@@ -36,6 +48,7 @@ LastUpdated: 2026-06-30T14:28:43.745213414-07:00
 WhatFor: Read when resuming RESEARCHCTL-002 or reviewing why the guide focuses on the JavaScript reference implementation and researchctl integration.
 WhenToUse: Use before editing the implementation guide, source manifest, or reMarkable bundle.
 ---
+
 
 
 
@@ -622,4 +635,276 @@ GOWORK=off go test ./pkg/codesign/spec ./pkg/codesign/events -count=1
 GOWORK=off go test ./... -count=1
 make logcopter-generate
 make logcopter-check
+```
+
+## Step 6: Implement Phase B Registry, Devices, Policies, and Metrics
+
+Phase B added the runtime extension layer that the simulator needs before it can execute a run spec. The new registry package defines the contracts for devices, scheduling policies, and metrics, while the built-in packages provide deterministic implementations of the two-device offload vocabulary from the JavaScript reference.
+
+The goal was to keep all built-ins small and testable: devices estimate without mutating state, only selected devices mutate when a task runs, policies choose from precomputed candidates, and metrics reduce event streams without knowing about the simulator internals.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue all phases"
+
+**Assistant interpretation:** Continue implementing the RESEARCHCTL-002 phases sequentially, with tests, commits, and diary/bookkeeping updates.
+
+**Inferred user intent:** The user wants the implementation guide turned into working Go code across all remaining phases, not just another planning pass.
+
+**Commit (code):** 628d6e86f08c4a0c3f82e50b815f64add68cbf39 — "Implement codesign registry devices policies and metrics"
+
+### What I did
+
+- Added `pkg/codesign/registry` with `Device`, `Policy`, `Metric`, factories, runtime structs, and duplicate-safe registration.
+- Added built-in devices: `simple_device` and `bandwidth_device`.
+- Added built-in policies: `first_available`, `min_finish_time`, `round_robin`, and `prefer_accel_unless_small`.
+- Added built-in metrics: `request_count`, `latency_p95`, and `tasks_by_device`.
+- Added `pkg/codesign/builtin` to assemble the default registry.
+- Added focused tests for registration, estimates, state mutation, policy choice, no-candidate errors, and metric reducers.
+
+### Why
+
+- The simulator should depend on interfaces and registered built-ins rather than hard-coded switch statements.
+- This mirrors the JavaScript reference registry while keeping future real backends and custom policies extensible.
+
+### What worked
+
+- Focused `pkg/codesign/...` tests passed.
+- Logcopter generation produced the expected package log files.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Keeping `Estimate` side-effect free makes policy tests straightforward and prevents scheduling decisions from accidentally advancing device clocks.
+
+### What was tricky to build
+
+- `round_robin` needs internal policy state while other policies are stateless. The registry creates policy instances per run so that state does not leak across simulations.
+
+### What warrants a second pair of eyes
+
+- Review the exact `bandwidth_device` cost model before treating it as anything more than a simple simulator approximation.
+
+### What should be done in the future
+
+- Add richer cost models only after the deterministic `cpu-sim` loop is validated end to end.
+
+### Code review instructions
+
+- Start with `pkg/codesign/registry/types.go`, then review the built-ins in `devices`, `policies`, and `metrics`.
+- Validate with `GOWORK=off go test ./pkg/codesign/... -count=1`.
+
+### Technical details
+
+- This phase intentionally does not execute run specs; it only provides runtime objects and reducers for Phase C.
+
+## Step 7: Implement Phase C CPU Simulator Interpreter
+
+Phase C connected the Phase A spec/event model and the Phase B registry into an executable deterministic simulator. The interpreter now builds devices and policies from a `CodesignRun`, schedules fixed workloads, emits lifecycle events, and computes configured metrics.
+
+This created the first end-to-end experiment runtime while still staying local, deterministic, and CI-friendly.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Continue through the implementation phases after Phase B.
+
+**Inferred user intent:** The user wants the guide's simulator pseudocode implemented as production Go with validation tests.
+
+**Commit (code):** 932e6d1d6451d812bde005b06f3555da38eb2272 — "Implement codesign CPU simulator interpreter"
+
+### What I did
+
+- Added `pkg/codesign/simulator`.
+- Implemented `Interpreter.Run(ctx, spec)` with deterministic run IDs for tests.
+- Emitted `run_started`, `request_submitted`, `scheduler_decision`, `task_started`, `task_completed`, `request_completed`, and `run_finished` events.
+- Included candidate scores, decision reason, task duration, and request latency in event metadata.
+- Added simulator tests against the two-device fixture, including event counts, ordering, p95 latency, device routing, and no-candidate errors.
+
+### Why
+
+- The simulator is the first executable proof that the run spec, registry, devices, policies, metrics, and event stream contracts fit together.
+
+### What worked
+
+- The compute-heavy two-device fixture routes most tasks to the accelerator under `min_finish_time`.
+- Metric reducers work on the event stream produced by the simulator.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Keeping simulator output as events plus metrics makes later artifact writing and graph bridging simple; they do not need simulator internals.
+
+### What was tricky to build
+
+- The scheduler needs candidate estimates without mutating devices, then must mutate only the selected device. The registry device interface made that separation explicit.
+
+### What warrants a second pair of eyes
+
+- Review event timestamps and duration semantics before using these numbers for real performance claims.
+
+### What should be done in the future
+
+- Persist run outputs as durable artifacts and manifests.
+
+### Code review instructions
+
+- Start with `pkg/codesign/simulator/simulator.go` and `pkg/codesign/simulator/simulator_test.go`.
+- Validate with `GOWORK=off go test ./pkg/codesign/simulator -count=1`.
+
+### Technical details
+
+- The simulator currently supports the deterministic `fixed` workload style used by the reference run.
+
+## Step 8: Implement Phases D-F Artifacts, Experiment CLI, and Manifest Bridge
+
+Phases D through F turned the simulator into an operator-facing workflow. Runs can now be executed from the CLI, persisted into deterministic artifact directories, and converted into research graph patch plans without mutating hand-authored project files.
+
+The bridge remains deliberately thin: it reads a manifest, finds the matching experiment, creates evidence metadata, and suggests a status transition when required metrics are present.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Continue from simulator execution into artifact persistence, CLI workflow, and research graph import planning.
+
+**Inferred user intent:** The user wants the actual CPU/GPU experiment loop to be usable from `researchctl`, including evidence handoff back into the research project graph.
+
+**Commit (code):** a80435ecfe0710622067b46583dddc4b68b64e1d — "Implement codesign run artifacts and manifests"
+
+**Commit (code):** c5915cbb4cccc0cd802fd12a040fa949a9848017 — "Add codesign experiment CLI and manifest bridge"
+
+### What I did
+
+- Added `pkg/codesign/artifacts` with `RunManifest`, `ArtifactRef`, manifest JSON helpers, event JSONL helpers, config hashing, and deterministic run artifact writing.
+- Added golden manifest tests for the offload break-even fixture.
+- Added `researchctl experiment` with `run`, `scaffold-run`, and dry-run `import-manifest` subcommands.
+- Added `examples/codesign/runs/offload-breakeven.yaml`.
+- Added `pkg/research/experimentrun` with patch-plan types, stable evidence ID generation, required-metric detection, and golden patch-plan tests.
+- Added CLI tests for successful runs, invalid specs, scaffolded specs, and manifest import.
+
+### Why
+
+- The user-facing experiment loop needs durable outputs, not just in-memory simulator results.
+- Manifest import must be reviewable before writing to project YAML because research graphs are hand-authored source material.
+
+### What worked
+
+- `experiment run` writes `run.yaml`, `run_manifest.json`, and optional `events.jsonl`.
+- `experiment import-manifest --dry-run` emits an `add-evidence` patch and an `update-experiment-status` patch when the manifest covers required metrics.
+
+### What didn't work
+
+- `make lint` initially failed because one artifact test file had compact one-line `if` statements that were not gofmt-formatted. Running `gofmt -w pkg/codesign/artifacts/manifest_test.go` fixed it.
+
+### What I learned
+
+- The manifest path should be treated as provenance and kept in `EvidenceSpec.ArtifactRefs`; the full event stream remains an artifact, not graph content.
+
+### What was tricky to build
+
+- The CLI import command should not mutate project files yet. I made it require `--dry-run` so callers cannot accidentally assume persistence exists before safe patch application is designed.
+
+### What warrants a second pair of eyes
+
+- Review whether stable evidence IDs should include a config hash prefix in addition to experiment ID and run ID.
+
+### What should be done in the future
+
+- Add a safe `--apply` mode only after patch application can preserve comments/formatting or use generated graph fragments.
+
+### Code review instructions
+
+- Review `pkg/codesign/artifacts/manifest.go`, then `cmd/researchctl/cmds/experiment.go`, then `pkg/research/experimentrun/bridge.go`.
+- Validate with `GOWORK=off go test ./pkg/codesign/artifacts ./pkg/research/experimentrun ./cmd/researchctl/cmds -count=1`.
+
+### Technical details
+
+Smoke command shape:
+
+```bash
+researchctl experiment run examples/codesign/runs/offload-breakeven.yaml --out /tmp/run --events --run-id smoke-001
+researchctl experiment import-manifest testdata/fixtures/codesign_manifest_project/project.yaml /tmp/run/experiments/EXP-001/runs/smoke-001_cpu-sim/run_manifest.json --dry-run
+```
+
+## Step 9: Implement Phase G Reports, Completion Integration, and Docs
+
+Phase G connected manifest-backed experiment outputs to the review and reporting layers. Reports can now render codesign metric summaries, and completion rules understand manifest-backed evidence well enough to verify that any attached manifest evidence covers required experiment metrics.
+
+I also documented the new experiment workflow in the README, embedded Glazed help, the implementation guide, and the glossary.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Finish the remaining implementation phase by integrating the experiment loop with reports, review rules, and user-facing documentation.
+
+**Inferred user intent:** The user wants an end-to-end implementation that is discoverable, reviewable, and validated, not only runtime packages.
+
+**Commit (code):** 62fe51e36fb6960474fe23b7258dff426ed097c5 — "Render codesign metrics and document experiment workflow"
+
+### What I did
+
+- Added the `codesign-metrics` report block.
+- Added a manifest-backed fixture project and golden Markdown report.
+- Extended the `done-experiment` rule to recognize manifest-backed evidence and required manifest metrics.
+- Added rule tests for manifest-backed experiment completion.
+- Added `cmd/researchctl/doc/codesign-experiments.md`.
+- Updated `README.md`, the RESEARCHCTL-002 guide, and the glossary.
+
+### Why
+
+- The experiment workflow is incomplete unless results can appear in reports and completion gates.
+- Documentation makes the new CLI loop discoverable through both README and embedded help.
+
+### What worked
+
+- Render golden tests passed with the new codesign metric table.
+- The manifest-backed completion fixture passes `check-done`.
+
+### What didn't work
+
+- The first report rendering showed `No codesign metric evidence selected` because YAML decoded metric objects as the named `spec.JsonObject` type, not plain `map[string]any`. I updated render and rules helpers to handle both forms.
+
+### What I learned
+
+- Metadata helpers must account for `spec.JsonObject` when reading YAML-backed projects. Otherwise evidence metadata looks present in debug output but fails type assertions.
+
+### What was tricky to build
+
+- Report block filtering uses graph nodes and report block references. The metric block had to preserve the existing selection behavior while reading nested, weakly typed metadata.
+
+### What warrants a second pair of eyes
+
+- Review whether `codesign-metrics` should format structured metric values as inline JSON or as nested tables for readability.
+
+### What should be done in the future
+
+- Add richer report blocks once real hardware backends introduce more metric families.
+
+### Code review instructions
+
+- Review `pkg/research/render/render.go`, `pkg/research/rules/rules.go`, and `testdata/fixtures/codesign_manifest_evidence_project/project.yaml`.
+- Validate with `GOWORK=off go test ./pkg/research/render ./pkg/research/rules -count=1`.
+
+### Technical details
+
+Validation and smoke commands run:
+
+```bash
+GOWORK=off go test ./... -count=1
+make test
+make logcopter-check
+make lint
+researchctl experiment run examples/codesign/runs/offload-breakeven.yaml --out /tmp/run --events --run-id smoke-001
+researchctl experiment import-manifest testdata/fixtures/codesign_manifest_project/project.yaml /tmp/run/experiments/EXP-001/runs/smoke-001_cpu-sim/run_manifest.json --dry-run
+researchctl check-done EXP-001 --project testdata/fixtures/codesign_manifest_evidence_project/project.yaml
+researchctl render RPT-CODESIGN --project testdata/fixtures/codesign_manifest_evidence_project/project.yaml
 ```

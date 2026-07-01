@@ -137,23 +137,23 @@
 
 ### D.1 Manifest package
 
-- [ ] Create `pkg/codesign/artifacts` package.
-- [ ] Define `RunManifest`, `MetricResult`, and `ArtifactRef`.
-- [ ] Add manifest schema version and backend fields.
-- [ ] Implement manifest read/write JSON helpers.
-- [ ] Implement optional events JSONL writer.
-- [ ] Implement config hash helper.
-- [ ] Add round-trip and JSONL tests.
+- [x] Create `pkg/codesign/artifacts` package.
+- [x] Define `RunManifest`, `MetricResult`, and `ArtifactRef`.
+- [x] Add manifest schema version and backend fields.
+- [x] Implement manifest read/write JSON helpers.
+- [x] Implement optional events JSONL writer.
+- [x] Implement config hash helper.
+- [x] Add round-trip and JSONL tests.
 
 ### D.2 Manifest integration
 
-- [ ] Convert simulator `RunResult` to `RunManifest`.
-- [ ] Write `run.yaml`, `run_manifest.json`, and optional `events.jsonl` into deterministic run directories.
-- [ ] Add golden manifest for offload break-even run.
+- [x] Convert simulator `RunResult` to `RunManifest`.
+- [x] Write `run.yaml`, `run_manifest.json`, and optional `events.jsonl` into deterministic run directories.
+- [x] Add golden manifest for offload break-even run.
 
 ### D.3 Phase D validation and bookkeeping
 
-- [ ] Run artifact package tests.
+- [x] Run artifact package tests.
 - [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase D.
@@ -162,22 +162,22 @@
 
 ### E.1 Command structure
 
-- [ ] Add `researchctl experiment` command group.
-- [ ] Add `researchctl experiment run <run-spec.yaml> --out <dir> --output json|yaml`.
-- [ ] Add `researchctl experiment scaffold-run <project> <experiment-id> --out <dir>`.
-- [ ] Wire command group into root command.
-- [ ] Add examples under `examples/codesign/runs/`.
+- [x] Add `researchctl experiment` command group.
+- [x] Add `researchctl experiment run <run-spec.yaml> --out <dir> --output json|yaml`.
+- [x] Add `researchctl experiment scaffold-run <project> <experiment-id> --out <dir>`.
+- [x] Wire command group into root command.
+- [x] Add examples under `examples/codesign/runs/`.
 
 ### E.2 CLI tests and smoke commands
 
-- [ ] Add command tests for `experiment run`.
-- [ ] Add command tests for invalid run specs.
-- [ ] Smoke run offload-breakeven YAML into a temp directory.
-- [ ] Confirm output manifest path exists.
+- [x] Add command tests for `experiment run`.
+- [x] Add command tests for invalid run specs.
+- [x] Smoke run offload-breakeven YAML into a temp directory.
+- [x] Confirm output manifest path exists.
 
 ### E.3 Phase E validation and bookkeeping
 
-- [ ] Run command tests.
+- [x] Run command tests.
 - [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase E.
@@ -186,25 +186,25 @@
 
 ### F.1 Patch planner
 
-- [ ] Create `pkg/research/experimentrun` package.
-- [ ] Define `ProjectPatchPlan` and `ProjectPatch`.
-- [ ] Implement manifest import patch planning.
-- [ ] Find experiment by manifest experiment ID.
-- [ ] Link generated evidence to experiment hypotheses.
-- [ ] Reference manifest path in `EvidenceSpec.ArtifactRefs`.
-- [ ] Suggest experiment status update to `review` when required metrics are available.
-- [ ] Add stable evidence ID generation.
+- [x] Create `pkg/research/experimentrun` package.
+- [x] Define `ProjectPatchPlan` and `ProjectPatch`.
+- [x] Implement manifest import patch planning.
+- [x] Find experiment by manifest experiment ID.
+- [x] Link generated evidence to experiment hypotheses.
+- [x] Reference manifest path in `EvidenceSpec.ArtifactRefs`.
+- [x] Suggest experiment status update to `review` when required metrics are available.
+- [x] Add stable evidence ID generation.
 
 ### F.2 CLI import command
 
-- [ ] Add `researchctl experiment import-manifest <project> <manifest.json> --dry-run`.
-- [ ] Emit patch plan as JSON/YAML.
-- [ ] Return non-zero for missing experiment or structurally invalid project.
-- [ ] Add golden patch-plan tests.
+- [x] Add `researchctl experiment import-manifest <project> <manifest.json> --dry-run`.
+- [x] Emit patch plan as JSON/YAML.
+- [x] Return non-zero for missing experiment or structurally invalid project.
+- [x] Add golden patch-plan tests.
 
 ### F.3 Phase F validation and bookkeeping
 
-- [ ] Run focused tests.
+- [x] Run focused tests.
 - [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase F.
@@ -213,25 +213,25 @@
 
 ### G.1 Completion and rendering integration
 
-- [ ] Teach completion rules how to recognize manifest-backed evidence if needed.
-- [ ] Add report block support for codesign metric summaries.
-- [ ] Add fixture project that includes manifest-backed evidence.
-- [ ] Add render golden test with codesign metrics.
+- [x] Teach completion rules how to recognize manifest-backed evidence if needed.
+- [x] Add report block support for codesign metric summaries.
+- [x] Add fixture project that includes manifest-backed evidence.
+- [x] Add render golden test with codesign metrics.
 
 ### G.2 Documentation and help
 
-- [ ] Update README with experiment commands.
-- [ ] Add embedded help page for codesign experiments.
-- [ ] Update RESEARCHCTL-002 guide with implementation status.
-- [ ] Update glossary if new terms become API names.
+- [x] Update README with experiment commands.
+- [x] Add embedded help page for codesign experiments.
+- [x] Update RESEARCHCTL-002 guide with implementation status.
+- [x] Update glossary if new terms become API names.
 
 ### G.3 Final validation and delivery
 
-- [ ] Run `make test`.
-- [ ] Run `make lint`.
-- [ ] Run `make logcopter-check`.
-- [ ] Run CLI smoke test for the full experiment loop.
-- [ ] Run `docmgr doctor --ticket RESEARCHCTL-002 --stale-after 30`.
-- [ ] Upload updated RESEARCHCTL-002 bundle to reMarkable.
-- [ ] Commit final docs.
+- [x] Run `make test`.
+- [x] Run `make lint`.
+- [x] Run `make logcopter-check`.
+- [x] Run CLI smoke test for the full experiment loop.
+- [x] Run `docmgr doctor --ticket RESEARCHCTL-002 --stale-after 30`.
+- [x] Upload updated RESEARCHCTL-002 bundle to reMarkable.
+- [x] Commit final docs.
 - [ ] Push branch.

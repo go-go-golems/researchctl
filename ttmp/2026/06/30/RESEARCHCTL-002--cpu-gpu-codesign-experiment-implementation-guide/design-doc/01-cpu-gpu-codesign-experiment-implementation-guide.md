@@ -1286,3 +1286,17 @@ A reviewer should ask:
 - `/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/builders.go`
 - `/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/rules/rules.go`
 - `/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/render/render.go`
+
+## Implementation status after Phases B-G
+
+The initial Go implementation now covers the full deterministic `cpu-sim` loop described in this guide.
+
+- `pkg/codesign/registry` defines runtime extension contracts for devices, policies, and metrics.
+- `pkg/codesign/devices`, `pkg/codesign/policies`, and `pkg/codesign/metrics` provide the built-in two-device simulation vocabulary.
+- `pkg/codesign/simulator` runs `CodesignRun` YAML specs and emits lifecycle events plus metric results.
+- `pkg/codesign/artifacts` writes the copied run spec, manifest, optional JSONL event stream, and config hash into deterministic run directories.
+- `researchctl experiment run` executes the simulator; `researchctl experiment scaffold-run` writes a starter run YAML from a project experiment; `researchctl experiment import-manifest --dry-run` plans graph patches from a manifest.
+- `pkg/research/experimentrun` is the thin bridge from run manifests to evidence/status patch plans.
+- The report renderer now has a `codesign-metrics` block, and the completion rule understands manifest-backed metric evidence when such evidence is present.
+
+The implementation remains intentionally conservative: manifest import is still dry-run/plan-only, and the simulator is the deterministic CPU backend rather than a real MLX/CUDA/eBPF backend. That keeps CI fast and makes the first evidence loop reviewable before adding host-specific instrumentation.
