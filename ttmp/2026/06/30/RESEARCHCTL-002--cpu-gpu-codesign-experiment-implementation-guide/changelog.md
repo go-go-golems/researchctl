@@ -33,3 +33,22 @@ Uploaded RESEARCHCTL-002 CPU/GPU codesign experiment guide bundle to reMarkable 
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md — Uploaded guide content
 
+
+## 2026-06-30
+
+Added glossary defining hardware ladder, offload hypothesis, policy graduation, bridge files, crucial/product idea language, and thin bridge with provenance.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/01-investigation-diary.md — Diary step 3
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/02-glossary.md — Glossary document
+
+
+## 2026-06-30
+
+Re-uploaded RESEARCHCTL-002 bundle to reMarkable with glossary included.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/02-glossary.md — Included in updated reMarkable bundle
+

@@ -201,3 +201,90 @@ The primary guide is:
 ```text
 ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md
 ```
+
+## Step 3: Add Glossary for Ambiguous Guide Terms
+
+I added a focused glossary because several terms in the implementation guide are product/design shorthand rather than Go type names. The glossary defines each term, explains where the definition came from, and points back to the concrete source files or guide sections that justify it.
+
+This makes the guide easier to review: if someone disagrees with a term like “thin bridge” or “graduate a policy,” they now have a specific definition and provenance to challenge rather than a vague phrase embedded in prose.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a glossary for the terms (explain what you mean by this term, and how you came to this definition / where you have it from)
+
+- hardware ladder
+- offload hypothesis
+- graduate a policy
+- bridge files
+- "crucial" (as in crucial product idea)
+- product idea
+- thin bridge"
+
+**Assistant interpretation:** Add a glossary document to the ticket that defines the requested terms and records their provenance from the source docs, JavaScript reference implementation, and guide authoring choices.
+
+**Inferred user intent:** The user wants the implementation guide terminology to be precise and traceable, especially where the language is product/design shorthand rather than code.
+
+**Commit (code):** N/A — documentation-only glossary step.
+
+### What I did
+
+- Created `reference/02-glossary.md` in RESEARCHCTL-002.
+- Defined each requested term:
+  - hardware ladder
+  - offload hypothesis
+  - graduate a policy
+  - bridge files
+  - crucial
+  - product idea
+  - thin bridge
+- Added provenance for each term, pointing to source material such as:
+  - `sources/01-chatgpt-cpu-gpu-codesign-architectures.md`
+  - `sources/02-reference-js-implementation/combined/tier3-ladder.js`
+  - `sources/02-reference-js-implementation/combined/lib/codesign-bridge.js`
+  - `sources/02-reference-js-implementation/combined/projects/offload-breakeven.project.js`
+  - current Go `researchctl` graph files where relevant.
+
+### Why
+
+- Some terms are not literal API symbols. They need definitions so an intern or reviewer can distinguish implementation requirements from metaphor.
+- Provenance makes the terminology auditable.
+
+### What worked
+
+- The requested terms map cleanly to either the source architecture document, the JavaScript reference implementation, or explicit authoring choices in the guide.
+- The glossary now provides rewrite guidance for the phrase “crucial product idea” in case future docs should use plainer language.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- “Product idea” and “crucial” are the least code-like terms; they need the most explicit provenance and replacement wording.
+- “Thin bridge” is well grounded in `lib/codesign-bridge.js`, which is intentionally small and manifest-oriented.
+
+### What was tricky to build
+
+- The glossary needed to avoid retroactively pretending every phrase came from the source files. I separated terms that came directly from source material from terms introduced by the implementation guide as design language.
+
+### What warrants a second pair of eyes
+
+- Review whether the glossary should replace “crucial product idea” in the primary guide with the plainer sentence suggested in the glossary.
+
+### What should be done in the future
+
+- Add new terms as implementation begins, especially names for manifest patching, event traces, backend tiers, and completion gates.
+
+### Code review instructions
+
+- Review `reference/02-glossary.md`.
+- Check each provenance claim against the referenced source file.
+- Confirm whether terms should remain in the main guide or be rewritten with more literal names.
+
+### Technical details
+
+Glossary path:
+
+```text
+ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/02-glossary.md
+```
