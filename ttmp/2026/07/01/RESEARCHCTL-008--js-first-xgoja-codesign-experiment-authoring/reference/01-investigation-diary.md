@@ -13,32 +13,143 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/design-doc/01-intern-guide-js-first-xgoja-codesign-experiment-authoring.md
+      Note: Primary JS-first xgoja experiment-authoring guide
+    - Path: ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/scripts/fixtures/02-pipelined-overlap.js
+      Note: Executable proof fixture used during the design work
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-07-01T14:15:53.39963499-07:00
-WhatFor: ""
-WhenToUse: ""
+Summary: "Chronological diary for the JS-first xgoja codesign experiment-authoring redesign."
+LastUpdated: 2026-07-01T00:00:00Z
+WhatFor: "Read before resuming RESEARCHCTL-008 or implementing experiments-js helpers."
+WhenToUse: "Use when reviewing why the architecture moved from YAML-first specs to JS-first xgoja experiment programs."
 ---
 
-# Investigation diary
+# Diary
 
 ## Goal
 
-<!-- What is the purpose of this reference document? -->
+Capture the investigation, design, validation, and delivery work for moving codesign experiment authoring from hand-authored YAML specs to JS-first xgoja experiment programs. The diary records prompt context, source material inspected, decisions made, failures encountered, scripts created, validation commands, commits, and follow-up work.
 
-## Context
+## Step 1: Create JS-first xgoja experiment-authoring ticket and intern guide
 
-<!-- Provide background context needed to use this reference -->
+I created RESEARCHCTL-008 to reassess the experiment authoring architecture after the researchctl and codesign JavaScript APIs, xgoja provider support, and standalone generated host were added. The result is a new intern-facing design and implementation guide that treats JavaScript programs, not YAML files, as the primary authoring surface for exploratory codesign experiments.
 
-## Quick Reference
+The work also produced a ticket-local proof fixture: a standalone JavaScript file executed by `./dist/researchctl-jsverbs run` that defines a custom `jsDevice` for transfer/compute overlap, compares it against the built-in serial `bandwidth_device`, writes normal codesign artifacts, and reports a 1.2× latency improvement. This proved the central architectural claim before it was documented.
 
-<!-- Provide copy/paste-ready content, API contracts, or quick-look tables -->
+### Prompt Context
 
-## Usage Examples
+**User prompt (verbatim):** "create a new docmgr tickte to do this, and Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
 
-<!-- Show how to use this reference in practice -->
 
-## Related
+Commit at appropriate intervals, and keep a detailed diarya s you work"
 
-<!-- Link to related documents or resources -->
+**Assistant interpretation:** Create a new docmgr ticket for the JS-first/xgoja experiment-authoring redesign, write a detailed intern-facing design/implementation guide with diagrams, pseudocode, API references, and file references, keep scripts and diary inside the ticket, commit incrementally, and upload the resulting guide to reMarkable.
+
+**Inferred user intent:** Replace the earlier YAML-first experiment-authoring mindset with a clearer JS-first architecture that uses xgoja standalone hosts and the newly implemented `codesign` APIs to create custom devices, policies, metrics, and experiment programs without returning to Go for every exploratory change.
+
+**Commit (docs/scripts):** `ba7629e` — "RESEARCHCTL-008: design JS-first xgoja experiment authoring"
+
+### What I did
+
+- Created docmgr ticket `RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring`.
+- Added design doc `design-doc/01-intern-guide-js-first-xgoja-codesign-experiment-authoring.md`.
+- Read and incorporated the current xgoja surface (`xgoja help --all`, `xgoja help user-guide`, `xgoja help xgoja-v2-reference`).
+- Inspected the researchctl xgoja provider implementation at `pkg/xgoja/providers/researchctl/researchctl.go`.
+- Inspected the current example xgoja host spec at `examples/xgoja/researchctl-jsverbs/xgoja.yaml` and the generated host command surface (`run`, `repl`, `verbs`, `types`, `modules`).
+- Read the two Obsidian deep dives supplied by the user:
+  - `/home/manuel/code/wesen/go-go-golems/go-go-parc/Projects/2026/07/01/ARTICLE - Researchctl Codesign API - Implementation and Usage Deep Dive.md`
+  - `/home/manuel/code/wesen/go-go-golems/go-go-parc/Projects/2026/07/01/ARTICLE - Researchctl API - Implementation and Usage Deep Dive.md`
+- Created ticket scripts:
+  - `scripts/01-source-review-and-xgoja-surface.sh`
+  - `scripts/fixtures/02-pipelined-overlap.js`
+  - `scripts/02-run-js-first-pipelined-smoke.sh`
+  - `scripts/03-validate-ticket.sh`
+- Ran the JS-first proof fixture through `./dist/researchctl-jsverbs run` and confirmed it writes artifacts to `/tmp/researchctl-008-js-first-pipelined`.
+- Wrote the guide around the proven model: project graph JS remains side-effect-free, experiment JS becomes the explicit execution layer, YAML/JSON become generated artifacts or legacy inputs, and program provenance becomes mandatory for callback experiments.
+- Updated `tasks.md` with completed work and follow-up candidates.
+- Updated `changelog.md` and related key files through docmgr.
+- Ran `docmgr doctor --ticket RESEARCHCTL-008 --stale-after 30` via `scripts/03-validate-ticket.sh` and confirmed all checks pass.
+
+### Why
+
+The previous architecture treated YAML as canonical and JavaScript as a convenience. After the JS APIs and xgoja provider were implemented, that no longer matches the system's strengths. The next experiments need custom functions — callback devices, callback policies, callback metrics, generated sweeps, and reusable fragments — not static configuration. xgoja gives us a standalone execution host for those programs, so the architecture should use that directly instead of forcing functions into YAML.
+
+### What worked
+
+- The generated xgoja host already exposes the needed command surface: `run <file>`, `repl`, and `verbs`.
+- The provider already exposes both `researchctl` and `codesign`, which means no new provider work was required for the proof.
+- The proof fixture worked on the first run after writing it: serial latency was `12000`, pipelined latency was `10000`, and improvement was `1.2`.
+- `codesign.writeArtifacts` wrote ordinary `run.yaml`, `run_manifest.json`, and `events.jsonl` artifacts even though the treatment used a JavaScript-defined `jsDevice`.
+- The guide could be grounded in a real script rather than only a proposed architecture.
+
+### What didn't work
+
+- The first `docmgr doctor` run failed because I wrote `ExternalSources` frontmatter as a list of `{Path, Note}` maps. Docmgr expected a string-compatible shape there and reported:
+  - `YAML/frontmatter syntax error`
+  - `line 37: cannot unmarshal !!map into string`
+- I fixed the issue by moving the two Obsidian article references into `RelatedFiles` and setting `ExternalSources: []`.
+- The validation script initially printed `OK` even after doctor reported the frontmatter error because `docmgr doctor` returned a non-failing exit status for that report. The frontmatter issue was still caught in the output and fixed before commit.
+
+### What I learned
+
+- xgoja's `run` command is enough for the JS-first experiment-program model because it runs a JavaScript file in a fresh runtime and adds the script directory to module resolution roots. That means experiment trees can have `lib/` helpers without bundling everything into one file.
+- The architecture should not try to make YAML richer. Most YAML richness already exists; the missing part is functions. Functions belong in JS files, not in YAML strings.
+- `run.yaml` is insufficient provenance for callback experiments because the callback source is not captured by the normal spec. JS-first artifacts need a program manifest with entry-script and helper-file hashes.
+- The side-effect boundary from the Obsidian deep dives remains correct: project graph JS gets `require("researchctl")`; experiment programs get `require("codesign")`; project loading should not execute experiments.
+
+### What was tricky to build
+
+- The main tricky part was not writing JavaScript; it was choosing the correct architectural center. A YAML-first design with inline JS source would technically work, but it creates a confused artifact: a data file that is also a program. The xgoja provider makes a cleaner split possible, so the guide needed to argue for the split explicitly.
+- The provenance issue required careful wording. The system can already write artifacts for a `jsDevice` run, but those artifacts are not fully reproducible unless they also record the script and helper sources that defined the callback. The guide therefore separates "smoke run works today" from "review evidence needs program provenance."
+
+### What warrants a second pair of eyes
+
+- Review the proposed `experiments-js/` directory layout before creating it in the repository. The guide suggests chapter-based directories, but the final taxonomy should match how the team wants to run and review experiments.
+- Review the `codesign_program_manifest` artifact proposal. It may belong as a JS helper first, but if it becomes central to evidence review it should probably move into Go or xgoja host services.
+- Review whether the existing `dist/researchctl-jsverbs` host should remain the working host or whether a dedicated `researchctl-experiments` host should be created earlier.
+
+### What should be done in the future
+
+- Create `experiments-js/lib/devices.js` with reusable `pipelinedDevice`, `divergenceDevice`, and `accessPatternDevice` fragments.
+- Promote the proof fixture into a canonical `experiments-js/ch10/pipelined-overlap.js` experiment.
+- Add a program-provenance helper that records entry script hash, local helper hashes, selected xgoja modules, and callback IDs.
+- Add jsverbs wrappers after the plain `run <file.js>` path is stable.
+- Update research graph experiment nodes to point `.config(...)` at JS experiment programs and expect a `codesign_program_manifest` artifact.
+
+### Code review instructions
+
+- Start with `design-doc/01-intern-guide-js-first-xgoja-codesign-experiment-authoring.md` and read sections 2, 5, 8, 9, and 15.
+- Run `scripts/02-run-js-first-pipelined-smoke.sh` to verify the proof fixture still works.
+- Run `scripts/03-validate-ticket.sh` to run source review, smoke proof, and `docmgr doctor`.
+- Review `scripts/fixtures/02-pipelined-overlap.js` as the minimal example of the new model.
+- Cross-check the guide's xgoja claims against `examples/xgoja/researchctl-jsverbs/xgoja.yaml` and `pkg/xgoja/providers/researchctl/researchctl.go`.
+
+### Technical details
+
+The proof fixture executes through:
+
+```bash
+./dist/researchctl-jsverbs run \
+  ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/scripts/fixtures/02-pipelined-overlap.js
+```
+
+The custom device formula in the treatment run is:
+
+```javascript
+const transfer = Math.ceil((task.bytesIn + task.bytesOut) / bandwidthBytesPerNs);
+const compute = Math.ceil(task.computeUnits / speed);
+const duration = Math.max(transfer, compute);
+```
+
+The serial baseline uses the built-in `bandwidth_device`, whose duration is:
+
+```text
+duration = ceil(bytes / bandwidthBytesPerNs) + ceil(computeUnits / speed)
+```
+
+The smoke run writes artifacts under:
+
+```text
+/tmp/researchctl-008-js-first-pipelined/experiments/EXP-JS-FIRST-PIPELINE/runs/
+```
