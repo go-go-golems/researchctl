@@ -537,7 +537,7 @@ The upload used the standard dry-run-first workflow. After the real upload, I li
 
 **Inferred user intent:** The user wants the finished work packaged and reviewable outside the git repository as well as committed in the codebase.
 
-**Commit (code):** pending at time of diary entry — upload bookkeeping ready for docs commit.
+**Commit (code):** d98a2c7496d281066951ca53a01da7752860dea5 — "Docs: record RESEARCHCTL-006 final delivery"
 
 ### What I did
 
