@@ -1,0 +1,221 @@
+---
+Title: Investigation Diary
+Ticket: RESEARCHCTL-006
+Status: active
+Topics:
+    - researchctl
+    - go-go-goja
+    - xgoja
+    - javascript-bindings
+    - implementation-guide
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - Path: ../../../../../../../../../../.pi/agent/skills/go-go-goja-module-authoring/SKILL.md
+      Note: Updated skill with xgoja provider guidance
+    - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/design-doc/01-xgoja-provider-support-implementation-guide.md
+      Note: Primary implementation guide
+    - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/01-source-review-commands.sh
+      Note: Ticket-local source review script
+    - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/02-validate-and-upload.sh
+      Note: Ticket-local validation and upload script
+    - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/sources/01-source-map.md
+      Note: Evidence source map
+ExternalSources: []
+Summary: Chronological diary for RESEARCHCTL-006 xgoja provider support planning.
+LastUpdated: 2026-07-01T12:39:16.384843705-07:00
+WhatFor: Record how the xgoja provider support guide was researched and written.
+WhenToUse: Read before implementing or resuming RESEARCHCTL-006.
+---
+
+
+# Diary
+
+## Goal
+
+This diary records the investigation and planning work for packaging the `researchctl` and `codesign` JavaScript modules as xgoja/v2 provider modules.
+
+## Step 1: Update Module Authoring Skill and Create xgoja Provider Ticket
+
+The initial question exposed a gap in the existing module-authoring guidance. The `go-go-goja-module-authoring` skill covered native `modules.NativeModule` adapters well, but it only mentioned xgoja once and did not explain the modern xgoja/v2 provider workflow. I updated the skill first so future module work starts with the correct distinction: native module registration is necessary, but generated xgoja binaries need provider packages.
+
+I then created RESEARCHCTL-006 and wrote a detailed implementation guide for a new intern. The guide maps the current researchctl modules, the safe project-loader boundary, xgoja provider APIs, provider implementation patterns, proposed package layout, API sketches, decision records, implementation phases, and validation strategy.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, update the skill (indicating where to find the docs, etc...), then create a new docmgr ticket about implementing xgoja support, and Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable."
+
+**Assistant interpretation:** Update the local go-go-goja module authoring skill with xgoja/v2 provider guidance, then create a ticket and write a comprehensive design/implementation guide for adding xgoja provider support for the researchctl JavaScript modules, store it in docmgr, and upload it to reMarkable.
+
+**Inferred user intent:** The user wants the implementation plan to be teachable and executable by a new intern, and wants the deliverable available both in the repo ticket workspace and on reMarkable.
+
+**Commit (code):** N/A — documentation and skill update only at this step.
+
+### What I did
+
+- Updated `/home/manuel/.pi/agent/skills/go-go-goja-module-authoring/SKILL.md` with:
+  - xgoja/v2 provider packaging criteria,
+  - authoritative `xgoja help ...` topics to read,
+  - key local xgoja provider API source files,
+  - a minimal provider package pattern,
+  - a minimal `xgoja.yaml` pattern,
+  - provider test expectations,
+  - validation commands.
+- Ran `xgoja help --all` and reviewed the available xgoja topics.
+- Created ticket `RESEARCHCTL-006` titled `xgoja provider support for researchctl JavaScript modules`.
+- Added the primary design doc:
+  - `ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/design-doc/01-xgoja-provider-support-implementation-guide.md`
+- Added the source map:
+  - `ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/sources/01-source-map.md`
+- Added ticket-local scripts:
+  - `scripts/01-source-review-commands.sh`
+  - `scripts/02-validate-and-upload.sh`
+- Rewrote `tasks.md` into phased implementation tasks.
+
+### Why
+
+- The existing native modules are not enough for xgoja-generated binaries. xgoja/v2 uses provider packages and `runtime.modules` selections.
+- The implementation guide needs to explain the distinction between safe project loading and explicit workbench execution so `codesign` does not accidentally become available in project file loading.
+- A new intern needs more than a task list; they need an architecture map, evidence, pseudocode, API references, decision records, and validation commands.
+
+### What worked
+
+- `xgoja help --all` confirmed the installed xgoja has current v2 docs for providers, runtime modules, sources, commands, artifacts, and provider runtime config.
+- Existing researchctl code already has clean native-module adapters for both modules.
+- Existing go-go-goja provider examples (`providers/core` and goja-text's provider) provide a near-copyable pattern for provider implementation.
+
+### What didn't work
+
+- The first attempt to run a shell snippet with `printf '--- ...'` failed because Bash treated the leading `--` in the format string as an option. I reran it with `printf '%s\n' '--- ...'`.
+
+### What I learned
+
+- The `go-go-goja-module-authoring` skill was not fully obsolete, but it predated or under-documented the current xgoja/v2 provider workflow.
+- The provider package likely needs provider-local help docs or a shared non-`cmd` docs package; importing `cmd/researchctl/doc` from `pkg/xgoja/providers/researchctl` would be the wrong dependency direction.
+- xgoja's provider API separates runtime module descriptors from command sets and help sources. The first researchctl provider can stay simple and expose only modules plus a help source.
+
+### What was tricky to build
+
+- The design needed to be clear about two module exposure models that coexist:
+  - project loading uses `engine.MiddlewareOnly("researchctl")` and should remain side-effect safe;
+  - xgoja-generated workbench binaries may explicitly expose both `researchctl` and `codesign`.
+- The guide also needed to avoid over-designing provider runtime config. The current modules do not need host services or setup config, so the first provider should not implement capability interfaces prematurely.
+
+### What warrants a second pair of eyes
+
+- Confirm the exact xgoja artifact type for generated TypeScript declarations before implementing the example `xgoja.yaml`.
+- Review whether provider-local docs should duplicate the four existing help docs or whether the repo should first move runtime API docs into a shared `pkg/doc` package.
+- Review the proposed provider package ID `researchctl` before external users depend on it.
+
+### What should be done in the future
+
+- Implement the provider package and xgoja example according to the guide.
+- Add `xgoja doctor` and `xgoja gen-dts` validation to CI if the xgoja binary is available in the CI environment.
+
+### Code review instructions
+
+- Start with the updated skill file:
+  - `/home/manuel/.pi/agent/skills/go-go-goja-module-authoring/SKILL.md`
+- Then read the primary guide:
+  - `ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/design-doc/01-xgoja-provider-support-implementation-guide.md`
+- Then inspect the source map and tasks.
+- Validate the ticket with:
+  - `docmgr doctor --ticket RESEARCHCTL-006 --stale-after 30`
+
+### Technical details
+
+Key commands used:
+
+```bash
+rg -n "xgoja|provider|Provider|host-capability" /home/manuel/.pi/agent/skills/go-go-goja-module-authoring/SKILL.md
+xgoja help --all
+xgoja help user-guide
+xgoja help xgoja-v2-reference
+xgoja help provider-runtime-config-and-host-services
+docmgr ticket create-ticket --ticket RESEARCHCTL-006 --title "xgoja provider support for researchctl JavaScript modules" --topics researchctl,go-go-goja,xgoja,javascript-bindings,implementation-guide
+docmgr doc add --ticket RESEARCHCTL-006 --doc-type design-doc --title "xgoja Provider Support Implementation Guide"
+docmgr doc add --ticket RESEARCHCTL-006 --doc-type reference --title "Investigation Diary"
+```
+
+## Step 2: Validate and Upload the xgoja Provider Guide
+
+After writing the guide and source map, I validated the ticket with docmgr and uploaded the documentation bundle to reMarkable. The upload bundle includes the implementation guide, source map, task checklist, and investigation diary so the reader can understand both the proposed implementation and the evidence trail behind it.
+
+The first doctor run found a vocabulary warning for the new `xgoja` topic. I added `xgoja` to the ticket vocabulary and reran doctor successfully before uploading.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Complete ticket validation and deliver the finished guide to reMarkable.
+
+**Inferred user intent:** The user wants the guide available on the device after docmgr validation passes.
+
+**Commit (code):** N/A — documentation delivery step.
+
+### What I did
+
+- Added the missing vocabulary topic:
+  - `docmgr vocab add --category topics --slug xgoja --description "xgoja generated goja runtime provider and binary tooling"`
+- Reran:
+  - `docmgr doctor --ticket RESEARCHCTL-006 --stale-after 30`
+- Uploaded a reMarkable bundle containing:
+  - design doc,
+  - source map,
+  - tasks,
+  - investigation diary.
+
+### Why
+
+- The ticket should pass docmgr hygiene before being treated as a handoff deliverable.
+- The reMarkable bundle gives the implementation guide a portable review format with a table of contents.
+
+### What worked
+
+- `docmgr doctor --ticket RESEARCHCTL-006 --stale-after 30` passed after adding the `xgoja` vocabulary topic.
+- Upload succeeded with:
+  - `OK: uploaded RESEARCHCTL-006 xgoja Provider Support Guide.pdf -> /ai/2026/07/01/RESEARCHCTL-006`
+
+### What didn't work
+
+- Initial doctor reported:
+  - `unknown_topics — unknown topics: [xgoja]`
+- I fixed it by adding `xgoja` to the docmgr topics vocabulary.
+
+### What I learned
+
+- The repository vocabulary did not yet include xgoja even though earlier design docs mentioned xgoja patterns. Future xgoja work can now use the topic without warnings.
+
+### What was tricky to build
+
+- The upload itself was straightforward. The main hygiene detail was resolving vocabulary before upload so the ticket bundle represents a clean docmgr state.
+
+### What warrants a second pair of eyes
+
+- Confirm the reMarkable bundle ordering is ideal for review: design guide first, source map second, tasks third, diary last.
+
+### What should be done in the future
+
+- Upload an implementation update after the provider package and xgoja example are actually built.
+
+### Code review instructions
+
+- Validate with `docmgr doctor --ticket RESEARCHCTL-006 --stale-after 30`.
+- Review the uploaded bundle path `/ai/2026/07/01/RESEARCHCTL-006` if needed.
+
+### Technical details
+
+Upload command:
+
+```bash
+remarquee upload bundle \
+  ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/design-doc/01-xgoja-provider-support-implementation-guide.md \
+  ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/sources/01-source-map.md \
+  ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/tasks.md \
+  ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/reference/01-investigation-diary.md \
+  --name "RESEARCHCTL-006 xgoja Provider Support Guide" \
+  --remote-dir "/ai/2026/07/01/RESEARCHCTL-006" \
+  --toc-depth 2 \
+  --non-interactive
+```

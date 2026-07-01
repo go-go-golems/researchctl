@@ -31,6 +31,8 @@ topics:
       description: Coalesced vs uncoalesced/strided/random memory access
     - slug: simulation
       description: Discrete-event / analytical simulation of hardware scheduling
+    - slug: xgoja
+      description: xgoja generated goja runtime provider and binary tooling
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
