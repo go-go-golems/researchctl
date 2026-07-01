@@ -33,33 +33,33 @@
 
 ### A.1 `pkg/codesign/spec`
 
-- [ ] Create `pkg/codesign/spec` package.
-- [ ] Define `RunSpec` with `schemaVersion`, `kind`, `name`, `experimentId`, `backend`, `topology`, `workload`, `policy`, and `metrics`.
-- [ ] Define `TopologySpec`, `DeviceSpec`, `WorkloadSpec`, `StageSpec`, `PolicySpec`, and `MetricSpec`.
-- [ ] Define constants for supported schema version and `CodesignRun` kind.
-- [ ] Add strict YAML decoder and JSON decoder helpers.
-- [ ] Add `ReadRun`, `WriteRunYAML`, and `WriteRunJSON` helpers.
-- [ ] Add structural validation for root fields, device IDs/types, workload count/stages, stage compute units, policy type, and metric IDs/types.
-- [ ] Add a valid two-device YAML fixture mirroring `exp-001-two-device.run.js`.
-- [ ] Add invalid fixtures for missing root fields and invalid workload/stages.
-- [ ] Add spec decode/validation tests.
+- [x] Create `pkg/codesign/spec` package.
+- [x] Define `RunSpec` with `schemaVersion`, `kind`, `name`, `experimentId`, `backend`, `topology`, `workload`, `policy`, and `metrics`.
+- [x] Define `TopologySpec`, `DeviceSpec`, `WorkloadSpec`, `StageSpec`, `PolicySpec`, and `MetricSpec`.
+- [x] Define constants for supported schema version and `CodesignRun` kind.
+- [x] Add strict YAML decoder and JSON decoder helpers.
+- [x] Add `ReadRun`, `WriteRunYAML`, and `WriteRunJSON` helpers.
+- [x] Add structural validation for root fields, device IDs/types, workload count/stages, stage compute units, policy type, and metric IDs/types.
+- [x] Add a valid two-device YAML fixture mirroring `exp-001-two-device.run.js`.
+- [x] Add invalid fixtures for missing root fields and invalid workload/stages.
+- [x] Add spec decode/validation tests.
 
 ### A.2 `pkg/codesign/events`
 
-- [ ] Create `pkg/codesign/events` package.
-- [ ] Define `Event` with run ID, event ID, event type, timestamp, request/task/device fields, and metadata.
-- [ ] Define `Stream` helpers: `OfType`, `Where`, `Count`, `Sum`, `Mean`, `Percentile`, and `GroupBy`.
-- [ ] Define `GroupedStream` helpers: `Count` and `Mean`.
-- [ ] Ensure percentile behavior is deterministic for empty, single, odd, and even event sets.
-- [ ] Add event stream unit tests.
+- [x] Create `pkg/codesign/events` package.
+- [x] Define `Event` with run ID, event ID, event type, timestamp, request/task/device fields, and metadata.
+- [x] Define `Stream` helpers: `OfType`, `Where`, `Count`, `Sum`, `Mean`, `Percentile`, and `GroupBy`.
+- [x] Define `GroupedStream` helpers: `Count` and `Mean`.
+- [x] Ensure percentile behavior is deterministic for empty, single, odd, and even event sets.
+- [x] Add event stream unit tests.
 
 ### A.3 Phase A validation and bookkeeping
 
-- [ ] Run `GOWORK=off go test ./pkg/codesign/spec ./pkg/codesign/events -count=1`.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
-- [ ] Update diary with Phase A implementation details and validation output.
-- [ ] Update changelog and doc relations.
-- [ ] Commit Phase A.
+- [x] Run `GOWORK=off go test ./pkg/codesign/spec ./pkg/codesign/events -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
+- [x] Update diary with Phase A implementation details and validation output.
+- [x] Update changelog and doc relations.
+- [x] Commit Phase A.
 
 ## Implementation Phase B — Registry, devices, policies, and metrics
 
@@ -101,7 +101,7 @@
 ### B.5 Phase B validation and bookkeeping
 
 - [ ] Run focused package tests.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase B.
 
@@ -129,7 +129,7 @@
 ### C.3 Phase C validation and bookkeeping
 
 - [ ] Run simulator package tests.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase C.
 
@@ -154,7 +154,7 @@
 ### D.3 Phase D validation and bookkeeping
 
 - [ ] Run artifact package tests.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase D.
 
@@ -178,7 +178,7 @@
 ### E.3 Phase E validation and bookkeeping
 
 - [ ] Run command tests.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase E.
 
@@ -205,7 +205,7 @@
 ### F.3 Phase F validation and bookkeeping
 
 - [ ] Run focused tests.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
 - [ ] Update diary/changelog/doc relations.
 - [ ] Commit Phase F.
 
