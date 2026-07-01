@@ -99,7 +99,48 @@ to-experiment mapping is consistent and not ad-hoc per chapter.
   modeled. So the graph experiment is runnable today as a setupNs sweep — a
   good example of the playbook's "map the effect, not the mechanism" rule.
 
-## Step 3: Write the chapter 9-12 catalog, validate a sample, commit
+## Step 3: Apply the playbook to chapters 15, 17, 18, 19
+
+### What I did
+- Read all four chapters in full.
+- ch15 (multinode inference): parallelism strategies (TP/PP/EP/DP/CP),
+  speculative decoding, MoE routing/capacity factor. Almost all placement/
+  scheduling -> runnable today as topology + policy.
+- ch17 (disaggregated PD): the operational deep-dive of ch15's disagg concept.
+  The DistServe 2P1D goodput calc, latency-first vs throughput-first, routing
+  policies, head-of-line blocking.
+- ch18 (advanced PD/KV cache): heterogeneous hardware (Splitwise 2.35x cost),
+  phase-specific parallelism, admission control, KV sizing formula, KV tiering.
+- ch19 (dynamic/adaptive): adaptive batching, adaptive parallelism selection,
+  dynamic precision.
+
+### What worked
+- Validated the centerpiece experiment D1 (disaggregated PD): colocated p95
+  34944 ns vs disaggregated 8260 ns (4.2x lower), goodput 32/40 vs 40/40.
+  Matches the analytic prediction (single-slot service 2088 > arrival 1200
+  builds a backlog that only disaggregation relieves). Reproduces the DistServe
+  direction deterministically.
+- 16 of 18 experiments are runnable today — serving chapters map to topology +
+  policy, not new device formulas.
+
+### What didn't work
+- First run of the disagg experiment showed no effect (latencies equal) because
+  interarrival (4000) > service (2088), so no backlog formed. The playbook's
+  verify-analytically step caught it: I computed per-request duration, tightened
+  interarrival to 1200 to create the backlog regime, and the effect appeared.
+- Goodput counter read 0 initially because events.jsonl is only written with
+  --events; added the flag.
+
+### What I learned
+- The serving chapters are the most simulatable in the book because they are
+  about scheduling/placement, which is exactly what the simulator is. The
+  bandwidth_device's separate prefill(compute) vs decode(memory) cost lets a
+  prefill device and a decode device have genuinely different service times,
+  which is what makes disaggregation beneficial in the model.
+- Goodput (requests within an SLO), derived from the event stream, is the right
+  metric for serving experiments — latency alone hides the throughput dimension.
+
+## Step 4: Write the chapter 9-12 catalog, validate a sample, commit
 
 ### What I did
 - Wrote the ch9-12 experiment catalog design doc applying the playbook.
