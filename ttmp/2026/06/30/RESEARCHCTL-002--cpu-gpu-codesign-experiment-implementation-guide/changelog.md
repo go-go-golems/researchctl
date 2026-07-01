@@ -62,3 +62,13 @@ Added glossary addendum explaining guide terminology and term provenance without
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/01-investigation-diary.md — Diary step 3
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/03-glossary-addendum-experiment-implementation-terms.md — New glossary addendum
 
+
+## 2026-06-30
+
+Added standalone glossary explaining implementation-guide terms and their provenance without reading existing glossary files.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/01-investigation-diary.md — Diary step 3
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/04-glossary-for-implementation-language.md — New glossary
+

@@ -375,3 +375,84 @@ New glossary addendum:
 ```text
 ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/03-glossary-addendum-experiment-implementation-terms.md
 ```
+
+## Step 3: Add a Glossary for Implementation Language
+
+The guide used a few phrases that are useful but potentially ambiguous: some came from the source material, some were my own metaphors, and some were ordinary prose emphasis. I created a separate glossary rather than editing or reading any existing glossary files, per the user request.
+
+The glossary explains each requested term, how I am using it in RESEARCHCTL-002, and where the term came from. It also marks which terms are source-derived and which are explanatory labels that should not automatically become API names.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a glossary for the terms (explain what you mean by this term, and how you came to this definition / where you have it from)
+
+- hardware ladder
+- offload hypothesis
+- graduate a policy
+- bridge files
+- \"crucial\" (as in crucial product idea)
+- product idea
+- thin bridge
+
+(for exampe, explain how you came to chose the idea of the word \"ladder\", or if you heard it elsewhere / it had been used before. Is the word chosen in reference to something specific?)
+
+(there already are glossary files, don't read them and create a new one ."
+
+**Assistant interpretation:** Create a new glossary file for selected terms used in the implementation guide, explaining meaning and provenance, without reading existing glossary files.
+
+**Inferred user intent:** The user wants the guide vocabulary to be auditable and explicit, especially where I introduced metaphors or emphasis words.
+
+**Commit (code):** N/A — documentation-only glossary step.
+
+### What I did
+
+- Created a new reference doc: `reference/04-glossary-for-implementation-language.md`.
+- Explained each requested term with definition, source/provenance, rationale, and non-intended meanings.
+- Clarified which terms came from source files (`hardware ladder`, `bridge files`, `offload hypothesis`) and which were my explanatory wording (`graduate a policy`, `crucial`, `product idea`, `thin bridge`).
+- Did not read any existing glossary files.
+
+### Why
+
+- Some words in the guide are intentionally metaphorical or explanatory and should not be mistaken for established API terminology.
+- Provenance helps future editors decide whether to keep, rename, or formalize the terms.
+
+### What worked
+
+- The glossary can now be reviewed independently of the long design guide.
+- The glossary points to concrete source files such as `tier3-ladder.js`, `lib/codesign-bridge.js`, and `offload-breakeven.project.js`.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- `hardware ladder` is partly source-derived: the architecture source used “Cheap architecture ladder,” and the reference implementation includes `tier3-ladder.js`.
+- `graduate a policy` was my own prose choice; the source implementation more directly says “Promote to Blackwell.”
+
+### What was tricky to build
+
+- The glossary needed to distinguish source terms from explanatory labels without overclaiming that my phrasing was part of the original reference implementation.
+- I avoided reading existing glossary files as requested, so this glossary is intentionally standalone rather than harmonized with prior glossary style.
+
+### What warrants a second pair of eyes
+
+- Review whether `graduate a policy` should be replaced by `promote a policy` in future user-facing text, since “promote” appears in the reference implementation.
+- Review whether `product idea` should be softened to “workflow idea” if product-management connotations are distracting.
+
+### What should be done in the future
+
+- If the guide becomes implementation tasks or API names, convert only the precise terms (`hardware ladder`, `bridge`, `manifest`) and avoid turning prose emphasis into identifiers.
+
+### Code review instructions
+
+- Review `reference/04-glossary-for-implementation-language.md`.
+- Cross-check the term origins against the guide and curated source files only if needed.
+
+### Technical details
+
+New glossary path:
+
+```text
+ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/04-glossary-for-implementation-language.md
+```
