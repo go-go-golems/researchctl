@@ -905,3 +905,130 @@ codesign expand-speed-sweep
 codesign callback-run
 codesign summarize-codesign-api-surface
 ```
+
+## Step 10: Audit the Implemented Surface and Author the Intern Guide
+
+The colleague finished implementing the codesign go-go-goja bindings across all seven phases (commits `29f2d71` through `4f5f73d`): two user guides, two API references, a grammar doc, and executable jsverbs examples landed under `cmd/researchctl/doc/` and `examples/jsverbs/`. I was asked to study those deliverables alongside my own experiment-planning documents (RESEARCHCTL-004, RESEARCHCTL-005, the `03-requested-codesign-api-extensions.md` wants list) and produce a single onboarding guide that explains every part of the system as it exists today.
+
+The crucial task was not summarizing the docs but auditing the actual Go implementation to state honestly what is implemented versus what remains a stub, because the `03-` wants document and the `tasks.md` checkboxes suggested several device families and comparison reductions were "done." Reading the source revealed that is not the case for the cost-formula layer, and the intern guide needed to reflect that gap precisely so an intern does not build experiments against features that do not exist.
+
+### Prompt Context
+
+**User prompt (verbatim):** "we implemented all JS apis in researchctl, and wrote 2 user guides and 2 js api references, as well as many example scripts. Study those, along with your own planning documents for the experiments to be done, and create a solid first pass implementation guide and analysis, so that we can start doing some real work. Create a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable."
+
+**Assistant interpretation:** Read the four new Glazed help docs and the jsverbs examples, cross-check them against the Go runtime and the experiment catalogues, and write a comprehensive intern-facing implementation/analysis guide (doc 04) that is technically precise, honest about gaps, and reMarkable-ready.
+
+**Inferred user intent:** Onboard a new intern onto the now-implemented codesign system so real experiments can begin, with a single authoritative document that an engineer can act on without rediscovering the implemented-vs-stub boundaries.
+
+**Commit (docs):** `17bd6b8` — "RESEARCHCTL-003: add intern guide for the implemented codesign JS/Go APIs"
+
+### What I did
+- Read all four Glazed help pages: `codesign-js-user-guide.md`, `codesign-js-api-reference.md`, `researchctl-js-user-guide.md`, `researchctl-js-api-reference.md`, plus `codesign-experiments.md` and the `examples/jsverbs/README.md` + `codesign.js`.
+- Read the Go runtime source: `simulator/simulator.go` (dispatch loop), `devices/devices.go` (cost formulas), `devicefamilies/families.go`, `workloads/workloads.go`, `policies/policies.go`, `metrics/metrics.go`, `registry/types.go`, `compare/compare.go`, and `gojamodules/codesign/callbacks.go`.
+- Re-read `03-requested-codesign-api-extensions.md` and the experiment catalogues (RESEARCHCTL-004, RESEARCHCTL-005 docs 01 and 02) to ground the capability matrix.
+- Built the CLI (`GOWORK=off go build`) and ran a poisson smoke test end-to-end to confirm the manifest carries workload/device provenance and a config hash.
+- Wrote doc 04 (`04-intern-guide-...md`) and verified its worked-example sweep runs and shows the roofline regime flip.
+
+### Why
+The docs describe an API surface; the source defines the real one. An intern guide that repeated the docs without auditing the source would mislead on the device families (which the `03-` doc and `tasks.md` imply are done). The guide had to be executable-honest: every claim about "what is runnable" tied to a registered type or a verified run.
+
+### What worked
+- Auditing `devices/devices.go` confirmed only `simple_device` and `bandwidth_device` have real cost formulas; `devicefamilies/families.go` are config presets wrapping those two, not new formulas. This is the single most important gap to communicate.
+- `callbacks.go` confirmed the `js_device`/`js_policy`/`js_metric` bridge is fully implemented and is the path to running the requested device families today (via JavaScript `Estimate` functions). This turned a blocker into a documented workaround.
+- The poisson smoke test confirmed workload provenance (`workloadType: poisson`) lands in the manifest, validating the E1 want.
+- The roofline sweep confirmed the regime flip straddles the predicted ridge (AI 2.5) between the 2000 and 4000 cases.
+
+### What didn't work
+- The first worked-example sweep YAML I wrote (`/tmp/roofline-sweep.yaml`) failed with `Error: sweepId is required`. I had omitted `schemaVersion`, `kind`, `name`, and `sweepId`. Fixed by matching the shape of `examples/codesign/sweeps/offload-speed-sweep.yaml`. The doc was updated to include all four required fields.
+- The smoke test YAML initially failed validation with `metric id is required` on three metrics. Metrics need an `id` in addition to a `type`; I had only supplied `type`. This is documented as a troubleshooting note in the guide's section 16.
+
+### What I learned
+- The implemented surface is broader than I expected for workloads (six arrival patterns), policies (four), and metrics (five), but narrower than the `03-` wants for comparison reductions (only `compareMetric` delta/ratio/improvement; no built-in `crossover_point` or `regime`) and for Go device families (none of D1-D4 exist as Go types).
+- `lanes` is parsed by `simple_device` but unused in the cost formula — a latent hook for multi-slot work that is currently inert.
+- The simulator copies stage metadata (`accessPattern`, `stride`, `divergenceFactor`, `mathCycles`, `memoryBytes`) into `task.Config`, so JS callback devices can read them today even though no built-in device does. This is why the device families are "expressible via js_device" rather than "blocked."
+- The `compare.CompareMetric` function computes `improvement` as `baseline/value` (lowerIsBetter) or `value/baseline`, which is enough for break-even and speedup framing but not for ridge-point detection, which needs the `crossover_point` reduction that does not exist.
+
+### What was tricky to build
+- **The honesty calibration.** The `tasks.md` marks Phase 4 (comparison metrics) and Phase 5 (device families) as done, but Phase 5's "device families" are config presets, and Phase 4's "comparison metrics" are only the delta/ratio reduction. I had to read the source to distinguish "the registry/factory scaffolding was built" (true) from "the cost formulas exist" (false for D1-D4). The guide's capability matrix in section 13.1 is the artifact of that distinction, and script 14 (`14-assess-implemented-capabilities.sh`) now encodes it as a repeatable check.
+- **The worked example needed to be correct, not illustrative.** A sweep YAML in an intern guide that does not run undermines the whole doc. I ran it three times (once to discover the missing fields, once after fixing, once to confirm the regime-flip numbers) and corrected the doc's narrative to match the actual observed flip point (between AI 2.0 and 4.0, not "between 1000 and 4000" as a first draft loosely claimed).
+
+### What warrants a second pair of eyes
+- The claim in section 11.1 that a closure-based multi-slot device works for sweeps. Closure state persists across cases in some builder patterns; I flagged this as a caveat and recommended promoting multi-slot to Go, but the exact sweep-safety boundary of closure-held state across `sweep.run()` cases should be verified before an intern relies on it.
+- The capability matrix (section 13.1): confirm "head-of-line blocking via js_policy" and "adaptive batching via js_policy" are genuinely sufficient, versus needing per-request variable work (open work item in section 15).
+
+### What should be done in the future
+- Promote the pipelined, access-pattern, and divergence devices from the section-11 JS callback patterns to registered Go devices (open work, section 15).
+- Implement `crossover_point` and `regime` as built-in comparison reductions and expose them via a `comparisonMetrics` builder.
+- Add per-request variable work to the workload layer so head-of-line-blocking and adaptive-routing experiments are faithful rather than approximated by separate runs.
+
+### Code review instructions
+- Start with doc 04 (`design-doc/04-intern-guide-...md`), section 4 (cost formulas) and section 11 (callbacks).
+- Cross-check section 13.1's capability matrix by running `scripts/14-assess-implemented-capabilities.sh`.
+- Validate the worked example with `scripts/13-verify-roofline-ridge-sweep.sh`.
+- Confirm the intern guide claims against `pkg/codesign/devices/devices.go` (formulas), `pkg/codesign/devicefamilies/families.go` (presets), and `pkg/gojamodules/codesign/callbacks.go` (bridge).
+
+### Technical details
+- Built-in device cost formulas (verbatim from `devices.go`):
+  - `simple_device`: `duration = setupNs + ceil(computeUnits / speed)`
+  - `bandwidth_device`: `duration = setupNs + ceil((bytesIn+bytesOut)/bandwidthBytesPerNs) + ceil(computeUnits/speed)` (transfer + compute **summed**, single-slot)
+- Registered types: devices {simple_device, bandwidth_device}; workloads {fixed, poisson, bursty, trace, open_loop, closed_loop}; policies {first_available, min_finish_time, round_robin, prefer_accel_unless_small}; metrics {request_count, latency_p95, tasks_by_device, task_time_by_device, device_utilization}; callbacks {js_device, js_policy, js_metric}.
+- The roofline ridge is `speed / bandwidthBytesPerNs`; for speed=20, bandwidth=8 that is 2.5, and the verified sweep flips between computeUnits 2000 (AI 2.0) and 4000 (AI 4.0).
+
+## Step 11: Capture Verification Scripts and Diary Retroactively
+
+After committing the intern guide, I was asked to store the test/experiment scripts I had written during the Step 10 research into the ticket's `scripts/` folder (retroactively, including the throwaway `/tmp` scripts), commit at appropriate intervals, and keep a detailed diary. This step formalizes the verification artifacts so the intern guide's claims are reproducible and so future capability changes can be re-checked mechanically.
+
+### Prompt Context
+
+**User prompt (verbatim):** "store the scripts and files you write for testing and experimenting in the scripts/ folder of the ticket so that we can keep track of them. Also commmit at appropriate intervals, and keep a detailed diary as you research / work so we can keep track."
+**User prompt (verbatim, follow-up):** "retroactively too"
+
+**Assistant interpretation:** Move the ad-hoc verification commands I ran during Step 10 into numbered, reproducible scripts under the ticket `scripts/` directory (capturing the throwaway ones retroactively), commit them separately from the guide, and record the whole turn in this diary.
+
+**Inferred user intent:** Treat verification scripts and diary as first-class tracked artifacts so the research is reproducible and the implemented-vs-stub boundary stays auditable as the codebase changes.
+
+### What I did
+- Created `scripts/fixtures/12-intern-smoke.yaml` and `scripts/12-verify-simulator-end-to-end.sh` capturing the poisson end-to-end smoke test.
+- Created `scripts/fixtures/13-roofline-ridge-sweep.yaml` and `scripts/13-verify-roofline-ridge-sweep.sh` capturing the worked-example sweep with the regime-flip analysis.
+- Created `scripts/14-assess-implemented-capabilities.sh` encoding the source-grep capability audit (the honesty check behind the guide's matrix).
+- Made all three executable and ran them end-to-end to confirm they pass.
+
+### Why
+The intern guide makes claims about what is implemented. Without executable scripts those claims are prose; with them they are checks. Script 14 in particular lets a future maintainer re-run the gap analysis after a code change, keeping the capability matrix honest without re-reading the source by hand.
+
+### What worked
+- All three scripts pass and reproduce the Step 10 findings: the smoke test shows poisson provenance, the sweep shows the regime flip straddling AI 2.5, and the capability assessment confirms the four requested device families are not Go devices and that `crossover_point`/`regime` are not built-in reductions.
+- Committing the intern guide (Step 10) separately from the scripts (Step 11) kept each commit focused — guide as a docs commit, scripts as a provenance commit.
+
+### What didn't work
+- The scripts initially computed `REPO_ROOT` by counting `..` levels (`../../../../..`). The ticket path is six levels deep from the repo root, so the count was off by one and the build failed with `stat .../ttmp/cmd/researchctl: directory not found`. Fixed by replacing the hardcoded depth with a walk-up loop that searches for `go.mod`.
+- Script 14's type-listing greps (`Type[A-Za-z]+ = "..."`) undercounted because the Go const blocks align values with multiple spaces (`TypeSimpleDevice    = "..."`). Fixed by switching to `Type[A-Za-z]+\s+=\s+"[a-z_]+"` and extracting the quoted value, which lists all registered types.
+
+### What I learned
+- A `go.mod` walk-up loop is strictly more robust than counting directory depth for ticket-local scripts, because ticket slugs are long and the depth is easy to miscount.
+- Glazed/Go const blocks use gofmt-aligned spacing, so any grep anchored on a single space after an identifier will miss most entries in a multi-const block. Always use `\s+` for value extraction.
+
+### What was tricky to build
+- **Reproducibility of the path computation.** The failure mode (silently resolving to the wrong directory and then failing on a missing `cmd/`) is hard to spot until execution, because the wrong path looks plausible. The walk-up loop removes the guesswork entirely.
+- **Keeping the capability grep from over- or under-matching.** Matching too loosely (e.g. `= "..."`) would catch unrelated string constants; matching too strictly (single space) would miss gofmt-aligned ones. The two-stage grep (whitespace-tolerant match, then extract the quoted value) balances both.
+
+### What warrants a second pair of eyes
+- Script 14's `grep` for "requested device families NOT in devices/" checks for the string in `pkg/codesign/devices/` only. If a future device family is implemented in a different package (e.g. a new `pkg/codesign/pipelined/`), the check would falsely report it as missing. Consider widening the search to `pkg/codesign/` and excluding the `devicefamilies` presets once real devices exist.
+
+### What should be done in the future
+- Add a script 15 that runs one representative js_device callback experiment (pipelined overlap) to prove the section-11 callback patterns actually execute, since the guide documents them as the path to device families but no script exercises them yet.
+- Wire the verification scripts into a CI or pre-push hook so the capability matrix drift is caught automatically.
+
+### Code review instructions
+- Run all three: `bash scripts/12-verify-simulator-end-to-end.sh`, `scripts/13-verify-roofline-ridge-sweep.sh`, `scripts/14-assess-implemented-capabilities.sh` (all use a `go.mod` walk-up, so they work from anywhere).
+- Confirm the fixture YAMLs match the worked example in doc 04 section 14.
+- Confirm script 14's output matches the capability matrix in doc 04 section 13.1.
+
+### Technical details
+- The `go.mod` walk-up pattern used in all three scripts:
+  ```bash
+  _d="$(cd "$(dirname "$0")" && pwd)"
+  while [ "$_d" != / ] && [ ! -f "$_d/go.mod" ]; do _d="$(dirname "$_d")"; done
+  REPO_ROOT="$_d"
+  ```
+- Ticket path depth: `ttmp/2026/07/01/<slug>/scripts/` is six levels below the repo root.

@@ -1,0 +1,21 @@
+schemaVersion: 1
+kind: CodesignRun
+name: intern smoke test
+experimentId: EXP-SMOKE
+backend: cpu-sim
+topology:
+  devices:
+    - { id: cpu0, type: simple_device, config: { speed: 1 } }
+    - { id: gpu0, type: bandwidth_device, config: { speed: 20, bandwidthBytesPerNs: 8, setupNs: 500 } }
+workload:
+  type: poisson
+  count: 50
+  interarrivalNs: 200
+  config: { meanInterarrivalNs: 200, seed: 42 }
+  stages:
+    - { id: infer, computeUnits: 4000, bytesIn: 8000, supportedDevices: [cpu0, gpu0] }
+policy: { type: min_finish_time }
+metrics:
+  - { id: lat, type: latency_p95 }
+  - { id: tbd, type: tasks_by_device }
+  - { id: util, type: device_utilization }

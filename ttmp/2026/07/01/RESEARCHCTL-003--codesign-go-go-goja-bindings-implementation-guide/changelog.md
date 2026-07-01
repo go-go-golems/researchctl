@@ -145,3 +145,12 @@ Added intern guide (doc 04): synthesizes the implemented JS/Go APIs into an onbo
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/devices/devices.go — Documents the two built-in cost formulas and their single-slot/serial limits
 
+
+## 2026-07-01
+
+Added verification scripts (12-14) and diary Steps 10-11: captured the intern-guide research retroactively as reproducible scripts (end-to-end smoke, roofline sweep, capability audit), fixed a go.mod walk-up path bug and a gofmt-spacing grep bug, recorded the implemented-vs-stub audit findings.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/14-assess-implemented-capabilities.sh — Repeatable source-grep audit of registered device/policy/metric/workload types
+

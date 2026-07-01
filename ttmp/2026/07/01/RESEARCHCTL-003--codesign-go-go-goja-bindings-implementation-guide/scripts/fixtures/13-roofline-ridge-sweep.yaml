@@ -1,0 +1,26 @@
+schemaVersion: 1
+kind: CodesignSweep
+name: Roofline ridge sweep
+sweepId: roofline-ridge
+base:
+  schemaVersion: 1
+  kind: CodesignRun
+  name: roofline ridge
+  experimentId: EXP-ROOFLINE
+  backend: cpu-sim
+  topology:
+    devices:
+      - { id: gpu0, type: bandwidth_device, config: { speed: 20, bandwidthBytesPerNs: 8 } }
+  workload:
+    type: fixed
+    count: 10
+    interarrivalNs: 0
+    stages:
+      - { id: infer, computeUnits: 1000, bytesIn: 1000 }
+  policy: { type: first_available }
+  metrics:
+    - { id: lat, type: latency_p95 }
+axes:
+  - name: computeUnits
+    path: workload.stages.infer.computeUnits
+    values: [200, 500, 1000, 2000, 4000]
