@@ -715,7 +715,7 @@ The new pages follow the Glazed help entry guidance: focused frontmatter, no dup
 
 **Inferred user intent:** The user wants the newly built JavaScript APIs to be discoverable and usable through CLI help, not only through tests or source code.
 
-**Commit (code):** 1a821009d05a3f95b95dc65dc6313bbcae4c2cf5 — "Docs: add JavaScript API help guides"
+**Commit (code):** 2f3a85d3d7739b883aa11a6af27927610443c9c8 — "Docs: add JavaScript API help guides"
 
 ### What I did
 
