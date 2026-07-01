@@ -129,3 +129,14 @@ Fixed opening-page Validate Graph failure by mapping inline project sourceKind t
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server_test.go — inline validation regression
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/workbench.go — sourceKind normalization
 
+
+## 2026-07-01
+
+Completed browser retest for opening-page Validate Graph: default source now uses the project builder DSL, frontend validation reads backend issues, and generated s/ scratch output is ignored.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/.gitignore — Generated scratch output ignore rule
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — Default source and validation status
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/api/workbench.ts — Validation issue model
+

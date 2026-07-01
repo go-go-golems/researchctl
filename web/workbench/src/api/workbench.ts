@@ -11,11 +11,21 @@ export type StatusSummary = {
   statuses: Record<string, number>;
 };
 
-export type ValidateResponse = {
-  valid: boolean;
-  errors?: string[];
-  diagnostics?: unknown[];
+export type ValidationIssue = {
+  severity: "error" | "warning" | "info" | string;
+  code: string;
+  path: string;
+  entityId?: string;
+  message: string;
 };
+
+export type ValidateResponse = {
+  issues?: ValidationIssue[] | null;
+};
+
+export function validationIsOK(validation: ValidateResponse): boolean {
+  return !(validation.issues ?? []).some((issue) => issue.severity === "error");
+}
 
 export type ProjectRequest = {
   path?: string;

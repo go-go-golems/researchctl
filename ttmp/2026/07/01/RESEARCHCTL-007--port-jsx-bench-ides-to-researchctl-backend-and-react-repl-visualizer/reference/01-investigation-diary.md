@@ -16,6 +16,8 @@ RelatedFiles:
       Note: Prototype that shaped the design
     - Path: ../../../../../../../go-go-goja/proto/goja/replapi/v1/replapi.proto
       Note: Schema gap analysis for live widgets
+    - Path: .gitignore
+      Note: Ignore generated s/ scratch run outputs
     - Path: Makefile
       Note: Frontend validation targets
     - Path: cmd/researchctl/cmds/commands_test.go
@@ -63,10 +65,13 @@ RelatedFiles:
         Default REPL preset and CodeMirror integration
         Runtime result card now renders JsonInspector
         REPL notebook panel wiring
+        Default project DSL and validation handling fix
     - Path: web/workbench/src/api/replapi.ts
       Note: |-
         Schema-first replapi frontend client
         Phase 5B session history/bindings/docs/export/restore API clients
+    - Path: web/workbench/src/api/workbench.ts
+      Note: Validation response contract helper
     - Path: web/workbench/src/codesign.test.ts
       Note: Phase 5A visualizer transform tests
     - Path: web/workbench/src/codesign.ts
@@ -95,6 +100,7 @@ LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -1210,4 +1216,98 @@ The fixed path is:
 
 ```text
 .researchctl-inline-*/project.js
+```
+
+## Step 12: Retest and Complete Opening-Page Validate Graph Flow
+
+This step restarted the workbench and tested the opening-page `Validate Graph` button in a browser. The previous backend `.inline` extension bug was fixed, but the first browser retest exposed a second mismatch: the default editor source was an object-literal sketch rather than the actual `researchctl` builder export format, and the frontend expected a `valid` boolean even though the backend returns `{issues:[...]}`.
+
+The workbench now starts with a valid builder-style project, derives validation success from backend issues, and shows `project valid` with goal/experiment/report counts after clicking `Validate Graph`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "restart and test, commit everything that seems legit and useful to commit"
+
+**Assistant interpretation:** Restart the local workbench services, verify the Validate Graph bug in-browser, then commit related fixes and any legitimate untracked work while excluding generated/noisy artifacts.
+
+**Inferred user intent:** The user wants a working validated UI state and a clean, useful git history rather than leaving fixes or source assets uncommitted.
+
+**Commit (code):** N/A — pending commit for frontend validation fix at time of diary entry.
+
+### What I did
+
+- Restarted `researchctl serve` and Vite on `127.0.0.1:8080` and `127.0.0.1:5173` with a temporary local `go.work` including sibling `go-go-goja`.
+- Browser-tested the opening page with Playwright.
+- Confirmed the original `.inline` HTTP 400 was gone.
+- Found the remaining validation response contained schema issues from the default source:
+  - `kind must be "ResearchProject"`;
+  - `project name is required`;
+  - `schemaVersion must be 1`.
+- Replaced the default project editor source with the working builder DSL:
+  - `const { project } = require("researchctl")`;
+  - `module.exports = project("...").goal(...).experiment(...).report(...)`.
+- Updated frontend validation handling to derive success from the backend `issues` array instead of a non-existent `valid` boolean.
+- Added `s/` to `.gitignore` because it contains generated run-output scratch artifacts.
+
+### Why
+
+- The UI must use the same project shape as `projectio.LoadProject` expects.
+- The frontend API model should match the Go validation response contract.
+- Generated run outputs should not remain as persistent untracked noise.
+
+### What worked
+
+Frontend validation passed:
+
+```bash
+make frontend-check
+```
+
+Browser smoke after restart showed:
+
+```js
+{
+  statusBadge: "OK",
+  containsProjectValid: true,
+  containsInlineError: false,
+  counts: { goals: true, experiments: true, reports: true }
+}
+```
+
+### What didn't work
+
+- The first browser retest after the backend fix returned HTTP 200 but still showed `ERROR` because validation issues were present and the frontend interpreted the response using the wrong shape.
+
+### What I learned
+
+- There were two independent bugs in the opening-page validation path: backend inline-extension normalization and frontend validation contract/default-source mismatch.
+- The backend tests covered the builder DSL, so aligning the default source with that DSL is safer than preserving the object-literal sketch.
+
+### What was tricky to build
+
+- The HTTP-level fix was not sufficient because a successful 200 response can still represent an invalid project. The UI needed to treat the backend validation result as structured issues and distinguish transport failures from validation failures.
+
+### What warrants a second pair of eyes
+
+- Review whether the default project should include richer linked questions/hypotheses/work packages, or stay minimal for fast validation.
+- Review whether `validationIsOK` should live next to all workbench API helpers or in a separate result-guard module.
+
+### What should be done in the future
+
+- Add a formal browser/E2E smoke that clicks `Validate Graph` and asserts `project valid` plus nonzero counts.
+
+### Code review instructions
+
+- Review `web/workbench/src/App.tsx` for the default project source and validation log behavior.
+- Review `web/workbench/src/api/workbench.ts` for the validation response model.
+- Review `.gitignore` to confirm generated `s/` artifacts should stay ignored.
+- Validate with `make frontend-check` and a browser click on `Validate Graph`.
+
+### Technical details
+
+The successful smoke used:
+
+```bash
+GOWORK="$SMOKE_ROOT/go.work" go run ./cmd/researchctl serve --addr 127.0.0.1:8080 --workspace "$WORKDIR"
+pnpm --dir web/workbench dev
 ```

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { EvaluateResponse, SessionRecord, SessionSummary } from "replapi-types";
 import { createSession, evaluateSource, listSessions } from "./api/replapi";
-import { getHealth, getProjectStatus, validateProject, type HealthResponse, type StatusSummary } from "./api/workbench";
+import { getHealth, getProjectStatus, validateProject, validationIsOK, type HealthResponse, type StatusSummary } from "./api/workbench";
 import { parseJsonResult, statusTone, type StatusTone } from "./resultGuards";
 import { Card, GraphPreview, MetricRow, StatusPill } from "./components/WorkbenchWidgets";
 import { CodesignResultVisualizers } from "./components/CodesignVisualizers";
@@ -10,27 +10,19 @@ import { ReplNotebookPanel } from "./components/ReplNotebookPanel";
 import { WorkbenchCodeEditor } from "./components/WorkbenchCodeEditor";
 import "./styles/workbench.css";
 
-const defaultProjectSource = `const researchctl = require("researchctl");
+const defaultProjectSource = `const { project } = require("researchctl");
 
-const project = researchctl.project({
-  name: "CPU/GPU Inference Bench",
-  goals: [
-    { id: "G-1", title: "Map CPU/GPU scheduling tradeoffs" }
-  ],
-  experiments: [
-    {
-      id: "EXP-1",
-      title: "Batch-size sweep",
-      status: "planned",
-      method: "codesign run with synthetic event stream"
-    }
-  ],
-  reports: [
-    { id: "R-1", title: "Scheduling report", format: "markdown" }
-  ]
-});
-
-project;`;
+module.exports = project("CPU/GPU Inference Bench")
+  .goal("Map CPU/GPU scheduling tradeoffs", g => g.id("G-1"))
+  .experiment("Batch-size sweep", e => e
+    .id("EXP-1")
+    .status("planned")
+    .metric("latency_p95", { required: true })
+    .metric("tasks_by_device", { required: true }))
+  .report("Scheduling report", r => r
+    .id("R-1")
+    .includes("G-1")
+    .block("summary"));`;
 
 const defaultReplSource = `(() => {
   const codesign = require("codesign");
@@ -159,8 +151,9 @@ export default function App() {
       const validation = await validateProject({ source: projectSource, sourceKind: "inline" });
       const nextStatus = await getProjectStatus({ source: projectSource, sourceKind: "inline" });
       setStatus(nextStatus);
-      setTone(statusTone(validation.valid ? "valid" : "invalid"));
-      pushLog(validation.valid ? "log" : "warn", validation.valid ? "project valid" : JSON.stringify(validation.errors ?? validation.diagnostics ?? []));
+      const ok = validationIsOK(validation);
+      setTone(statusTone(ok ? "valid" : "invalid"));
+      pushLog(ok ? "log" : "warn", ok ? "project valid" : JSON.stringify(validation.issues ?? []));
     } catch (error) {
       setTone("error");
       pushLog("error", error instanceof Error ? error.message : String(error));

@@ -16,6 +16,7 @@
 node_modules/
 dist/
 web/workbench/dist/
+s/
 
 # misc files and directories
 .env
