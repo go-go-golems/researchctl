@@ -141,3 +141,78 @@ docmgr --root ttmp doc add --ticket RESEARCHCTL-007 --doc-type reference --title
 docmgr --root ttmp doc add --ticket RESEARCHCTL-007 --doc-type reference --title "Legacy IDE and API evidence inventory"
 rg -n "JSX|jsx|React|react|visual|Visualizer|chart|canvas|svg|IDE|ide|CodeMirror|monaco|plot|timeline|stream|dag|graph" ...
 ```
+
+## Step 2: Upload the Workbench Port Study to reMarkable
+
+After the user asked whether the report had been uploaded, I confirmed it had not been uploaded yet and completed the reMarkable delivery. I bundled the design study, evidence inventory, investigation diary, and tasks into one PDF with a table of contents.
+
+The upload succeeded to the ticket-specific folder `/ai/2026/07/01/RESEARCHCTL-007`, so the planning package is now available on the device/cloud alongside the earlier researchctl ticket bundles.
+
+### Prompt Context
+
+**User prompt (verbatim):** "did you upload to remarkable?"
+
+**Assistant interpretation:** Confirm upload status and, since it had not been done, upload the RESEARCHCTL-007 document bundle to reMarkable.
+
+**Inferred user intent:** The user expected the completed ticket research deliverable to be available on reMarkable for reading/review.
+
+**Commit (code):** N/A — documentation/upload bookkeeping only.
+
+### What I did
+
+- Ran a dry-run bundle upload for the RESEARCHCTL-007 docs.
+- Uploaded the bundle with:
+
+```bash
+remarquee upload bundle \
+  ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/01-backend-server-and-react-repl-visualizer-port-study.md \
+  ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/reference/02-legacy-ide-and-api-evidence-inventory.md \
+  ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/reference/01-investigation-diary.md \
+  ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md \
+  --name "RESEARCHCTL-007 Web Workbench Port Study" \
+  --remote-dir "/ai/2026/07/01/RESEARCHCTL-007" \
+  --toc-depth 2 \
+  --non-interactive
+```
+
+### Why
+
+- The ticket-research workflow expects a bundled reMarkable handoff for long-form design deliverables.
+
+### What worked
+
+- Dry-run showed the expected four markdown files in the bundle.
+- Real upload succeeded with:
+
+```text
+OK: uploaded RESEARCHCTL-007 Web Workbench Port Study.pdf -> /ai/2026/07/01/RESEARCHCTL-007
+```
+
+### What didn't work
+
+- N/A.
+
+### What I learned
+
+- I had completed validation and commit in Step 1 but skipped the upload handoff until the user explicitly asked.
+
+### What was tricky to build
+
+- N/A; this was delivery bookkeeping rather than implementation.
+
+### What warrants a second pair of eyes
+
+- N/A.
+
+### What should be done in the future
+
+- For future ticket-research deliverables, perform the reMarkable upload before final handoff unless explicitly told not to.
+
+### Code review instructions
+
+- No code review needed. Verify by checking the upload success message above if needed.
+
+### Technical details
+
+- Remote path: `/ai/2026/07/01/RESEARCHCTL-007`
+- Bundle name: `RESEARCHCTL-007 Web Workbench Port Study.pdf`
