@@ -82,3 +82,14 @@ Expanded RESEARCHCTL-002 tasks into detailed implementation phases A-G with per-
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/01-investigation-diary.md — Diary step 4
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/tasks.md — Detailed implementation phase checklist
 
+
+## 2026-06-30
+
+Phase A: implemented codesign run specs, strict decoders, validation, event stream reducers, fixtures, tests, and logcopter files (commit fb6bdb24c866843d12706945bf3c39c4bd98aded).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/events/events.go — Event stream reducers
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/spec/types.go — CodesignRun spec and validation
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/testdata/codesign/valid_two_device/run.yaml — Valid two-device fixture
+

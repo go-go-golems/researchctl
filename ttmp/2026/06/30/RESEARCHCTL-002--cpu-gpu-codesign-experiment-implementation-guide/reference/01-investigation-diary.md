@@ -16,6 +16,12 @@ RelatedFiles:
       Note: Original CPU/GPU codesign architecture context
     - Path: ../../../../../../../../../../Downloads/codesign-researchctl-bundle.zip
       Note: Original zipped JavaScript/reference implementation bundle
+    - Path: pkg/codesign/events/events.go
+      Note: Phase A event stream helpers (commit fb6bdb24c866843d12706945bf3c39c4bd98aded)
+    - Path: pkg/codesign/spec/types.go
+      Note: Phase A codesign run spec and validation (commit fb6bdb24c866843d12706945bf3c39c4bd98aded)
+    - Path: testdata/codesign/valid_two_device/run.yaml
+      Note: Two-device run fixture mirroring JavaScript reference (commit fb6bdb24c866843d12706945bf3c39c4bd98aded)
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/00-manifest.md
       Note: Curated source manifest for useful JavaScript reference files
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/02-reference-js-implementation/combined/bridge.js
@@ -30,6 +36,7 @@ LastUpdated: 2026-06-30T14:28:43.745213414-07:00
 WhatFor: Read when resuming RESEARCHCTL-002 or reviewing why the guide focuses on the JavaScript reference implementation and researchctl integration.
 WhenToUse: Use before editing the implementation guide, source manifest, or reMarkable bundle.
 ---
+
 
 
 # Diary
@@ -527,4 +534,92 @@ Task file:
 
 ```text
 ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/tasks.md
+```
+
+## Step 5: Implement Phase A Codesign Run Specs and Event Streams
+
+Phase A created the first production Go packages for the CPU/GPU codesign experiment runtime. The new `pkg/codesign/spec` package defines the serializable `CodesignRun` input model that later simulator and CLI packages will consume. The new `pkg/codesign/events` package defines the event stream vocabulary and reducer helpers that mirror the JavaScript reference implementation's `EventStream` and `GroupedEventStream`.
+
+This step intentionally stayed below the simulator layer. It gives later phases a typed run specification, strict decoders, structural validation, fixtures, and deterministic event stream operations without introducing devices, policies, metrics, or CLI side effects yet.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 4)
+
+**Assistant interpretation:** After creating detailed phases, implement the first phase and record the work with validation and commits.
+
+**Inferred user intent:** The user wants implementation to proceed sequentially with clear checkpoints and diary evidence.
+
+**Commit (code):** fb6bdb24c866843d12706945bf3c39c4bd98aded — "Implement codesign run specs and events"
+
+### What I did
+
+- Added `pkg/codesign/spec`.
+- Defined `RunSpec`, `TopologySpec`, `DeviceSpec`, `WorkloadSpec`, `StageSpec`, `PolicySpec`, and `MetricSpec`.
+- Added constants for schema version `1` and kind `CodesignRun`.
+- Added strict YAML and JSON decoding helpers.
+- Added `ReadRun`, `WriteRunYAML`, and `WriteRunJSON`.
+- Added `ValidateRun` for root fields, topology, workload, stage values, policy type, metrics, duplicate device IDs, duplicate stage IDs, and supported-device references.
+- Added `testdata/codesign/valid_two_device/run.yaml` mirroring the JavaScript `exp-001-two-device.run.js` scenario.
+- Added invalid fixtures for missing root fields and invalid workload/stage structure.
+- Added spec decode, round-trip, strict decoder, and validation tests.
+- Added `pkg/codesign/events`.
+- Defined `Event`, `Stream`, and `GroupedStream`.
+- Added `OfType`, `Where`, `Count`, `Sum`, `Mean`, `Percentile`, `GroupBy`, grouped `Count`, and grouped `Mean`.
+- Added event reducer tests, including deterministic nearest-rank percentile behavior.
+- Ran logcopter generation/check so the new `pkg/codesign/*` packages have generated logcopter files.
+
+### Why
+
+- Every later phase needs a stable run spec and event vocabulary.
+- The JavaScript reference starts with event stream helpers and run specs/builders; this Go implementation follows the same order but uses typed structs and strict decoding.
+
+### What worked
+
+- Focused tests passed for `pkg/codesign/spec` and `pkg/codesign/events`.
+- Full repository tests passed with `GOWORK=off go test ./... -count=1`.
+- `make logcopter-check` passed after running `make logcopter-generate`.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The run spec can be kept independent from `pkg/research/spec` by using plain string experiment IDs for now. The bridge phase can map those IDs into `research/spec.ID` later.
+- The JavaScript percentile behavior uses nearest-rank selection. I preserved that behavior instead of switching to interpolated percentiles, because later golden tests should match the reference model.
+
+### What was tricky to build
+
+- Strict YAML decoding with `KnownFields(true)` works well for typed structs while still allowing free-form `config` maps on devices, policies, and metrics.
+- Validation should not mutate the run spec. I avoided filling an empty policy ID during validation so the validator remains side-effect free.
+
+### What warrants a second pair of eyes
+
+- Review whether `PolicySpec.ID` should become required in Phase B or stay optional with the policy type as the default runtime ID.
+- Review whether `ExperimentID` should use `research/spec.ID` directly or remain a string to keep `pkg/codesign/spec` independent.
+
+### What should be done in the future
+
+- Implement Phase B: registry, devices, policies, and metrics.
+- Reuse the `valid_two_device` fixture as the first simulator fixture in Phase C.
+
+### Code review instructions
+
+- Start with `pkg/codesign/spec/types.go`.
+- Then review `pkg/codesign/events/events.go`.
+- Validate with:
+  - `GOWORK=off go test ./pkg/codesign/spec ./pkg/codesign/events -count=1`
+  - `GOWORK=off go test ./... -count=1`
+  - `make logcopter-check`
+
+### Technical details
+
+Validation commands run:
+
+```bash
+GOWORK=off go test ./pkg/codesign/spec ./pkg/codesign/events -count=1
+GOWORK=off go test ./... -count=1
+make logcopter-generate
+make logcopter-check
 ```
