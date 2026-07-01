@@ -234,4 +234,4 @@
 - [x] Run `docmgr doctor --ticket RESEARCHCTL-002 --stale-after 30`.
 - [x] Upload updated RESEARCHCTL-002 bundle to reMarkable.
 - [x] Commit final docs.
-- [ ] Push branch.
+- [x] Push branch.
