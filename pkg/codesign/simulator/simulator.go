@@ -3,6 +3,7 @@ package simulator
 import (
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/go-go-golems/researchctl/pkg/codesign/events"
@@ -77,19 +78,52 @@ func (i *Interpreter) Run(ctx context.Context, spec *codesignspec.RunSpec) (*Run
 		return nil, err
 	}
 
-	emitter.emit("run_started", 0, "", "", "", nil)
-	for requestIndex := 0; requestIndex < spec.Workload.Count; requestIndex++ {
+	workload, err := i.registry.CreateWorkload(spec.Workload)
+	if err != nil {
+		return nil, err
+	}
+
+	emitter.emit("run_started", 0, "", "", "", map[string]any{"workloadType": spec.Workload.Type})
+	for {
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		default:
 		}
-		requestID := fmt.Sprintf("req-%d", requestIndex)
-		requestStart := int64(requestIndex) * spec.Workload.InterarrivalNS
+		request, err := workload.NextRequest()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		requestID := request.ID
+		if requestID == "" {
+			requestID = fmt.Sprintf("req-%d", request.Index)
+		}
+		requestStart := request.ArrivalNS
 		requestNow := requestStart
-		emitter.emit("request_submitted", requestStart, requestID, "", "", nil)
-		for _, stage := range spec.Workload.Stages {
-			task := registry.Task{ID: requestID + "." + stage.ID, RequestID: requestID, StageID: stage.ID, ComputeUnits: stage.ComputeUnits, BytesIn: stage.BytesIn, BytesOut: stage.BytesOut, SupportedDevices: stage.SupportedDevices}
+		emitter.emit("request_submitted", requestStart, requestID, "", "", map[string]any{"requestIndex": request.Index})
+		for _, stage := range request.Stages {
+			task := registry.Task{ID: requestID + "." + stage.ID, RequestID: requestID, StageID: stage.ID, ComputeUnits: stage.ComputeUnits, BytesIn: stage.BytesIn, BytesOut: stage.BytesOut, SupportedDevices: stage.SupportedDevices, Config: stage.Config}
+			if task.Config == nil {
+				task.Config = codesignspec.JsonObject{}
+			}
+			if stage.AccessPattern != "" {
+				task.Config["accessPattern"] = stage.AccessPattern
+			}
+			if stage.Stride != 0 {
+				task.Config["stride"] = stage.Stride
+			}
+			if stage.DivergenceFactor != 0 {
+				task.Config["divergenceFactor"] = stage.DivergenceFactor
+			}
+			if stage.MathCycles != 0 {
+				task.Config["mathCycles"] = stage.MathCycles
+			}
+			if stage.MemoryBytes != 0 {
+				task.Config["memoryBytes"] = stage.MemoryBytes
+			}
 			state.NowNS = requestNow
 			candidates := compatibleDevices(task, devices)
 			if len(candidates) == 0 {

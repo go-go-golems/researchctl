@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/dop251/goja"
+	"github.com/go-go-golems/researchctl/pkg/codesign/devicefamilies"
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
 )
 
@@ -32,6 +33,14 @@ func (m *moduleRuntime) runSpecBuilder(run *codesignspec.RunSpec) *goja.Object {
 			return nil, err
 		}
 		run.Policy = codesignspec.PolicySpec{ID: kind, Type: kind, Config: config}
+		return obj, nil
+	})
+	set("policyCallback", func(id string, callback goja.Value) (*goja.Object, error) {
+		if _, ok := goja.AssertFunction(callback); !ok {
+			return nil, fmt.Errorf("policy callback must be a function")
+		}
+		m.callbackPolicies[id] = callback
+		run.Policy = codesignspec.PolicySpec{ID: id, Type: callbackPolicyType, Config: codesignspec.JsonObject{"callbackId": id}}
 		return obj, nil
 	})
 	set("topology", func(cb goja.Value) (*goja.Object, error) {
@@ -88,7 +97,10 @@ func (m *moduleRuntime) topologyBuilder() *topologyBuilderState {
 		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: kind, Config: config})
 		return state.obj, nil
 	})
-	set("cpu", func(id string, args ...goja.Value) (*goja.Object, error) {
+	set("jsDevice", func(id string, callback goja.Value, args ...goja.Value) (*goja.Object, error) {
+		if _, ok := goja.AssertFunction(callback); !ok {
+			return nil, fmt.Errorf("device callback must be a function")
+		}
 		config, err := m.optionalConfig(args, 0)
 		if err != nil {
 			return nil, err
@@ -96,13 +108,17 @@ func (m *moduleRuntime) topologyBuilder() *topologyBuilderState {
 		if config == nil {
 			config = codesignspec.JsonObject{}
 		}
-		if _, ok := config["speed"]; !ok {
-			config["speed"] = 1
+		config["callbackId"] = id
+		m.callbackDevices[id] = callback
+		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: callbackDeviceType, Config: config})
+		return state.obj, nil
+	})
+	set("cpu", func(id string, args ...goja.Value) (*goja.Object, error) {
+		config, err := m.optionalConfig(args, 0)
+		if err != nil {
+			return nil, err
 		}
-		if _, ok := config["lanes"]; !ok {
-			config["lanes"] = 1
-		}
-		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: "simple_device", Config: config})
+		state.devices = append(state.devices, devicefamilies.CPU(id, config))
 		return state.obj, nil
 	})
 	set("accelerator", func(id string, args ...goja.Value) (*goja.Object, error) {
@@ -110,19 +126,7 @@ func (m *moduleRuntime) topologyBuilder() *topologyBuilderState {
 		if err != nil {
 			return nil, err
 		}
-		if config == nil {
-			config = codesignspec.JsonObject{}
-		}
-		if _, ok := config["speed"]; !ok {
-			config["speed"] = 10
-		}
-		if _, ok := config["setupNs"]; !ok {
-			config["setupNs"] = 0
-		}
-		if _, ok := config["lanes"]; !ok {
-			config["lanes"] = 1
-		}
-		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: "simple_device", Config: config})
+		state.devices = append(state.devices, devicefamilies.GPU(id, config))
 		return state.obj, nil
 	})
 	set("bandwidthDevice", func(id string, configValue goja.Value) (*goja.Object, error) {
@@ -131,6 +135,38 @@ func (m *moduleRuntime) topologyBuilder() *topologyBuilderState {
 			return nil, err
 		}
 		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: "bandwidth_device", Config: config})
+		return state.obj, nil
+	})
+	set("gpu", func(id string, args ...goja.Value) (*goja.Object, error) {
+		config, err := m.optionalConfig(args, 0)
+		if err != nil {
+			return nil, err
+		}
+		state.devices = append(state.devices, devicefamilies.GPU(id, config))
+		return state.obj, nil
+	})
+	set("appleMSeries", func(id string, args ...goja.Value) (*goja.Object, error) {
+		config, err := m.optionalConfig(args, 0)
+		if err != nil {
+			return nil, err
+		}
+		state.devices = append(state.devices, devicefamilies.AppleMSeries(id, config))
+		return state.obj, nil
+	})
+	set("nvidiaBlackwell", func(id string, args ...goja.Value) (*goja.Object, error) {
+		config, err := m.optionalConfig(args, 0)
+		if err != nil {
+			return nil, err
+		}
+		state.devices = append(state.devices, devicefamilies.NvidiaBlackwell(id, config))
+		return state.obj, nil
+	})
+	set("disaggregatedMemory", func(id string, args ...goja.Value) (*goja.Object, error) {
+		config, err := m.optionalConfig(args, 0)
+		if err != nil {
+			return nil, err
+		}
+		state.devices = append(state.devices, devicefamilies.DisaggregatedMemory(id, config))
 		return state.obj, nil
 	})
 	set("use", func(fragment goja.Value) (*goja.Object, error) {
@@ -161,6 +197,7 @@ func (m *moduleRuntime) workloadBuilder() *workloadBuilderState {
 		state.workload.Type = "fixed"
 		state.workload.Count = config.Count
 		state.workload.InterarrivalNS = config.InterarrivalNS
+		state.workload.Config = nil
 		return state.obj, nil
 	})
 	set("stage", func(id string, configValue goja.Value) (*goja.Object, error) {
@@ -172,12 +209,65 @@ func (m *moduleRuntime) workloadBuilder() *workloadBuilderState {
 		state.workload.Stages = append(state.workload.Stages, stage)
 		return state.obj, nil
 	})
-	for _, unsupported := range []string{"poisson", "bursty", "trace", "openLoop", "closedLoop", "type"} {
-		name := unsupported
-		set(name, func(goja.Value) (*goja.Object, error) {
-			return nil, fmt.Errorf("workload.%s is not implemented in Phase 1", name)
-		})
-	}
+	set("poisson", func(configValue goja.Value) (*goja.Object, error) {
+		config, err := m.valueToConfig(configValue)
+		if err != nil {
+			return nil, err
+		}
+		state.workload.Type = "poisson"
+		state.workload.Count = int(configNumber(config, "count", 0))
+		state.workload.InterarrivalNS = int64(configNumber(config, "meanInterarrivalNs", 0))
+		state.workload.Config = config
+		return state.obj, nil
+	})
+	set("bursty", func(configValue goja.Value) (*goja.Object, error) {
+		config, err := m.valueToConfig(configValue)
+		if err != nil {
+			return nil, err
+		}
+		state.workload.Type = "bursty"
+		state.workload.Count = int(configNumber(config, "bursts", 1) * configNumber(config, "burstSize", 1))
+		state.workload.Config = config
+		return state.obj, nil
+	})
+	set("trace", func(configValue goja.Value) (*goja.Object, error) {
+		config, err := m.valueToConfig(configValue)
+		if err != nil {
+			return nil, err
+		}
+		state.workload.Type = "trace"
+		state.workload.Config = config
+		return state.obj, nil
+	})
+	set("openLoop", func(configValue goja.Value) (*goja.Object, error) {
+		config, err := m.valueToConfig(configValue)
+		if err != nil {
+			return nil, err
+		}
+		state.workload.Type = "open_loop"
+		state.workload.Count = int(configNumber(config, "count", 0))
+		state.workload.InterarrivalNS = int64(configNumber(config, "interarrivalNs", 0))
+		state.workload.Config = config
+		return state.obj, nil
+	})
+	set("closedLoop", func(configValue goja.Value) (*goja.Object, error) {
+		config, err := m.valueToConfig(configValue)
+		if err != nil {
+			return nil, err
+		}
+		state.workload.Type = "closed_loop"
+		state.workload.Config = config
+		return state.obj, nil
+	})
+	set("type", func(kind string, configValue goja.Value) (*goja.Object, error) {
+		config, err := m.valueToConfig(configValue)
+		if err != nil {
+			return nil, err
+		}
+		state.workload.Type = kind
+		state.workload.Config = config
+		return state.obj, nil
+	})
 	set("use", func(fragment goja.Value) (*goja.Object, error) {
 		if err := m.applyBuilderCallback(state.obj, fragment); err != nil {
 			return nil, err
@@ -207,6 +297,22 @@ func (m *moduleRuntime) metricsBuilder() *metricsBuilderState {
 		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: kind, Config: config})
 		return state.obj, nil
 	})
+	set("callback", func(id string, callback goja.Value, args ...goja.Value) (*goja.Object, error) {
+		if _, ok := goja.AssertFunction(callback); !ok {
+			return nil, fmt.Errorf("metric callback must be a function")
+		}
+		config, err := m.optionalConfig(args, 0)
+		if err != nil {
+			return nil, err
+		}
+		if config == nil {
+			config = codesignspec.JsonObject{}
+		}
+		config["callbackId"] = id
+		m.callbackMetrics[id] = callback
+		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: callbackMetricType, Config: config})
+		return state.obj, nil
+	})
 	set("latencyP95", func(args ...goja.Value) *goja.Object {
 		id := "latency_p95"
 		if len(args) > 0 && !goja.IsUndefined(args[0]) && !goja.IsNull(args[0]) {
@@ -229,6 +335,22 @@ func (m *moduleRuntime) metricsBuilder() *metricsBuilderState {
 			id = args[0].String()
 		}
 		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: "tasks_by_device"})
+		return state.obj
+	})
+	set("taskTimeByDevice", func(args ...goja.Value) *goja.Object {
+		id := "task_time_by_device"
+		if len(args) > 0 && !goja.IsUndefined(args[0]) && !goja.IsNull(args[0]) {
+			id = args[0].String()
+		}
+		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: "task_time_by_device"})
+		return state.obj
+	})
+	set("deviceUtilization", func(args ...goja.Value) *goja.Object {
+		id := "device_utilization"
+		if len(args) > 0 && !goja.IsUndefined(args[0]) && !goja.IsNull(args[0]) {
+			id = args[0].String()
+		}
+		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: "device_utilization"})
 		return state.obj
 	})
 	set("use", func(fragment goja.Value) (*goja.Object, error) {
@@ -269,4 +391,30 @@ func (m *moduleRuntime) valueToConfig(v goja.Value) (codesignspec.JsonObject, er
 		return nil, err
 	}
 	return codesignspec.JsonObject(out), nil
+}
+
+func configNumber(config codesignspec.JsonObject, key string, fallback float64) float64 {
+	if config == nil {
+		return fallback
+	}
+	v, ok := config[key]
+	if !ok || v == nil {
+		return fallback
+	}
+	switch n := v.(type) {
+	case int:
+		return float64(n)
+	case int64:
+		return float64(n)
+	case float64:
+		return n
+	case float32:
+		return float64(n)
+	case uint64:
+		return float64(n)
+	case uint:
+		return float64(n)
+	default:
+		return fallback
+	}
 }

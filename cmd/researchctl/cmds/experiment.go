@@ -11,6 +11,7 @@ import (
 	"github.com/go-go-golems/researchctl/pkg/codesign/builtin"
 	"github.com/go-go-golems/researchctl/pkg/codesign/simulator"
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
+	"github.com/go-go-golems/researchctl/pkg/codesign/sweeps"
 	"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
 	"github.com/go-go-golems/researchctl/pkg/research/graph"
 	"github.com/go-go-golems/researchctl/pkg/research/projectio"
@@ -21,6 +22,7 @@ import (
 func NewExperimentCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "experiment", Short: "Run and import CPU/GPU codesign experiments"}
 	cmd.AddCommand(NewExperimentRunCommand())
+	cmd.AddCommand(NewExperimentRunSweepCommand())
 	cmd.AddCommand(NewExperimentScaffoldRunCommand())
 	cmd.AddCommand(NewExperimentImportManifestCommand())
 	return cmd
@@ -67,6 +69,32 @@ func NewExperimentRunCommand() *cobra.Command {
 	cmd.Flags().StringVarP(&output, "output", "o", "json", "Output format: json or yaml")
 	cmd.Flags().BoolVar(&writeEvents, "events", false, "Write full events.jsonl trace")
 	cmd.Flags().StringVar(&runID, "run-id", "", "Override run ID for reproducible tests")
+	return cmd
+}
+
+func NewExperimentRunSweepCommand() *cobra.Command {
+	var outDir string
+	var output string
+	var writeEvents bool
+	cmd := &cobra.Command{
+		Use:   "run-sweep <sweep-spec.yaml>",
+		Short: "Run a CodesignSweep spec with the built-in CPU simulator",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sweepSpec, err := sweeps.ReadSweep(args[0])
+			if err != nil {
+				return err
+			}
+			result, err := sweeps.Execute(cmd.Context(), sweepSpec, sweeps.ExecuteOptions{OutDir: outDir, WriteEvents: writeEvents})
+			if err != nil {
+				return err
+			}
+			return writeOutput(cmd.OutOrStdout(), output, result)
+		},
+	}
+	cmd.Flags().StringVar(&outDir, "out", ".", "Output root directory for sweep artifacts")
+	cmd.Flags().StringVarP(&output, "output", "o", "json", "Output format: json or yaml")
+	cmd.Flags().BoolVar(&writeEvents, "events", false, "Write full events.jsonl traces")
 	return cmd
 }
 

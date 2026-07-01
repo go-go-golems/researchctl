@@ -16,10 +16,22 @@ RelatedFiles:
       Note: Future workbench session facade for codesign-enabled REPL runtimes
     - Path: ../../../../../../../go-go-goja/pkg/replhttp/handler.go
       Note: JSON REPL HTTP API relevant to a future combined workbench
+    - Path: examples/codesign/sweeps/offload-speed-sweep.yaml
+      Note: Sweep example and smoke-test fixture
+    - Path: pkg/codesign/compare/compare.go
+      Note: Sweep comparison and reduction helpers
+    - Path: pkg/codesign/devicefamilies/families.go
+      Note: Device-family presets
+    - Path: pkg/codesign/sweeps/sweeps.go
+      Note: Sweep expansion and execution
+    - Path: pkg/codesign/workloads/workloads.go
+      Note: Built-in workload registry implementations
     - Path: pkg/gojamodules/codesign/api.go
       Note: Phase 1 service functions for run
     - Path: pkg/gojamodules/codesign/builders.go
       Note: Phase 1 fluent builder grammar
+    - Path: pkg/gojamodules/codesign/callbacks.go
+      Note: JavaScript callback device/policy/metric runtime bridge
     - Path: pkg/gojamodules/codesign/convert.go
       Note: Phase 1 JavaScript-to-Go conversion helpers
     - Path: pkg/gojamodules/codesign/module.go
@@ -36,6 +48,7 @@ LastUpdated: 2026-07-01T09:42:08.773319165-07:00
 WhatFor: Read this before resuming RESEARCHCTL-003 or implementing `pkg/gojamodules/codesign`.
 WhenToUse: Use when reviewing why the module API is function-first, why project loading remains restricted, and how the old UI prototypes map to the Go runtime.
 ---
+
 
 
 
@@ -578,4 +591,103 @@ Validation commands run:
 ```bash
 ./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/05-phase1-validation.sh
 make lint
+```
+
+## Step 7: Build the Remaining Codesign Goja Extension Phases
+
+After Phase 1 landed, the remaining work was to turn the module from a single-run builder into the broader workbench/runtime API described by the RESEARCHCTL-003 implementation checklist. This step completed the workload registry, sweep execution, aggregate comparison helpers, device-family presets, JavaScript callback extension points, and final lifecycle documentation.
+
+The implementation keeps the important safety boundary intact: project loading still only exposes `require("researchctl")`; the side-effectful `require("codesign")` runtime is for explicit go-go-goja workbench/REPL/jsverbs contexts and for the CLI experiment commands.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do not stop until you have built it all."
+
+**Assistant interpretation:** Continue past Phase 1 and implement the remaining RESEARCHCTL-003 checklist end-to-end before handing back.
+
+**Inferred user intent:** The user wants a complete implementation, not a phase-by-phase stop, with validation, docs, and tracking artifacts updated.
+
+**Commit (code):** pending at time of diary entry — remaining phases ready for commit after bookkeeping.
+
+### What I did
+
+- Added ticket-local validation scripts for Phases 2–7 under `ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/`.
+- Implemented workload registry support in `pkg/codesign/registry` and `pkg/codesign/workloads`.
+- Registered built-in workload generators: `fixed`, `poisson`, `bursty`, `trace`, `open_loop`, and `closed_loop`.
+- Updated the simulator to consume registry workloads instead of hard-coding fixed arrivals.
+- Extended `CodesignRun` workload/stage specs with `config` and richer stage-shape metadata.
+- Added sweep support in `pkg/codesign/sweeps` with `CodesignSweep`, axis expansion, path patching, `run-sweep`, and manifest sweep provenance.
+- Added goja `sweepSpec`, `expandSweep`, and `runSweep` APIs.
+- Added comparison/reduction helpers in `pkg/codesign/compare` and goja `compareMetric`/`reduceValues` exports.
+- Added device-family presets in `pkg/codesign/devicefamilies` and fluent topology methods such as `gpu`, `appleMSeries`, `nvidiaBlackwell`, and `disaggregatedMemory`.
+- Added device-derived metrics `task_time_by_device` and `device_utilization`.
+- Added JavaScript callback device, policy, and metric support for explicit workbench runtimes.
+- Added `examples/codesign/sweeps/offload-speed-sweep.yaml`.
+- Updated `README.md` and `cmd/researchctl/doc/codesign-experiments.md` with sweep and goja module lifecycle guidance.
+- Updated TypeScript declarations and golden tests.
+
+### Why
+
+- The original RESEARCHCTL-003 checklist was explicitly larger than the Phase 1 builder: it required workload extensibility, sweeps, aggregate metrics, device families, callbacks, and research lifecycle documentation.
+- These features make the workbench usable for exploratory codesign experiments without weakening the side-effect safety of research project loading.
+
+### What worked
+
+- Phase 2–7 validation scripts passed.
+- `GOWORK=off go test ./... -count=1`, `make test`, `make logcopter-check`, `make lint`, and `docmgr doctor --ticket RESEARCHCTL-003 --stale-after 30` passed.
+- CLI smoke test passed:
+  - `GOWORK=off go run ./cmd/researchctl experiment run-sweep examples/codesign/sweeps/offload-speed-sweep.yaml --out "$TMP" --output json`
+  - result contained six sweep cases.
+- JavaScript runtime tests cover workload/sweep/comparison/device-family/callback paths.
+
+### What didn't work
+
+- Final lint initially failed with:
+  - `pkg/codesign/workloads/workloads.go:78:2: variable copy has same name as predeclared identifier (predeclared)`
+- I renamed the local variable from `copy` to `closedLoopSpec` and reran final validation successfully.
+
+### What I learned
+
+- The simulator needed a small registry-level request abstraction to support workload families without teaching the simulator about every arrival model.
+- JavaScript callback ergonomics require JSON-shaped values; callback arguments are converted through the module's JSON bridge so callbacks can use lowerCamel properties such as `fallback.startNs`.
+- Sweep provenance belongs in manifests (`parentSweepId`, `sweptValues`, workload/device types), because aggregate artifacts need to remain traceable to individual run specs.
+
+### What was tricky to build
+
+- The core Go simulator should remain deterministic and testable while still allowing goja callback extension points. The solution is to register callback-backed device/policy/metric factories only in the explicit goja module runtime registry, not in ordinary project loading.
+- Sweep path patching needs enough structure to be useful without becoming a generic unsafe mutator. The implementation supports intentional paths over backend, workload fields, workload stage fields, policy config, and device config.
+- Existing golden manifests changed when workload/device provenance was added. The golden file was updated after confirming the new fields are intentional lifecycle provenance.
+
+### What warrants a second pair of eyes
+
+- Review callback API shape before external users depend on it, especially the callback signatures and lowerCamel payloads.
+- Review the simplified `closed_loop` workload behavior; it provides deterministic client/request expansion but is not a full feedback-driven closed-loop load generator yet.
+- Review sweep path coverage to decide whether future phases should add arrays by index, metric config paths, or named metric patching.
+
+### What should be done in the future
+
+- Add jsverbs examples that combine `researchctl` project graph generation with explicit `codesign` workbench execution.
+- Consider a richer closed-loop simulator integration if future experiments require completion-driven arrivals.
+- Add persisted aggregate artifact writers if reports need standalone sweep comparison JSON files beyond returned API values.
+
+### Code review instructions
+
+- Start with `pkg/codesign/workloads/workloads.go` and `pkg/codesign/simulator/simulator.go` for the simulator/runtime boundary.
+- Review `pkg/codesign/sweeps/sweeps.go` for sweep expansion, path mutation, and artifact provenance.
+- Review `pkg/gojamodules/codesign/*.go` for fluent API, callback registration, TypeScript declarations, and runtime tests.
+- Validate with:
+  - `./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/11-phase7-final-validation.sh`
+
+### Technical details
+
+Validation commands run:
+
+```bash
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/06-phase2-workload-registry.sh
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/07-phase3-sweeps.sh
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/08-phase4-comparison-metrics.sh
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/09-phase5-device-families.sh
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/10-phase6-js-callbacks.sh
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/11-phase7-final-validation.sh
+GOWORK=off go run ./cmd/researchctl experiment run-sweep examples/codesign/sweeps/offload-speed-sweep.yaml --out "$TMP" --output json
 ```

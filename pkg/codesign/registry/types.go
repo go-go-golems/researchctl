@@ -7,39 +7,47 @@ import (
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
 )
 
+type Request struct {
+	Index     int                      `json:"index" yaml:"index"`
+	ID        string                   `json:"id" yaml:"id"`
+	ArrivalNS int64                    `json:"arrivalNs" yaml:"arrivalNs"`
+	Stages    []codesignspec.StageSpec `json:"stages" yaml:"stages"`
+}
+
 type Task struct {
-	ID               string
-	RequestID        string
-	StageID          string
-	ComputeUnits     float64
-	BytesIn          int64
-	BytesOut         int64
-	SupportedDevices []string
+	ID               string                  `json:"id" yaml:"id"`
+	RequestID        string                  `json:"requestId" yaml:"requestId"`
+	StageID          string                  `json:"stageId" yaml:"stageId"`
+	ComputeUnits     float64                 `json:"computeUnits" yaml:"computeUnits"`
+	BytesIn          int64                   `json:"bytesIn" yaml:"bytesIn"`
+	BytesOut         int64                   `json:"bytesOut" yaml:"bytesOut"`
+	SupportedDevices []string                `json:"supportedDevices" yaml:"supportedDevices"`
+	Config           codesignspec.JsonObject `json:"config,omitempty" yaml:"config,omitempty"`
 }
 
 type DeviceState struct {
-	QueueDepth     int
-	BusyUntilNS    int64
-	TasksCompleted int
+	QueueDepth     int   `json:"queueDepth" yaml:"queueDepth"`
+	BusyUntilNS    int64 `json:"busyUntilNs" yaml:"busyUntilNs"`
+	TasksCompleted int   `json:"tasksCompleted" yaml:"tasksCompleted"`
 }
 
 type State struct {
-	NowNS        int64
-	DeviceStates map[string]*DeviceState
+	NowNS        int64                   `json:"nowNs" yaml:"nowNs"`
+	DeviceStates map[string]*DeviceState `json:"deviceStates" yaml:"deviceStates"`
 }
 
 type Estimate struct {
-	StartNS    int64
-	DurationNS int64
-	FinishNS   int64
-	Score      float64
+	StartNS    int64   `json:"startNs" yaml:"startNs"`
+	DurationNS int64   `json:"durationNs" yaml:"durationNs"`
+	FinishNS   int64   `json:"finishNs" yaml:"finishNs"`
+	Score      float64 `json:"score" yaml:"score"`
 }
 
 type TaskResult struct {
-	TaskID   string
-	DeviceID string
-	StartNS  int64
-	FinishNS int64
+	TaskID   string `json:"taskId" yaml:"taskId"`
+	DeviceID string `json:"deviceId" yaml:"deviceId"`
+	StartNS  int64  `json:"startNs" yaml:"startNs"`
+	FinishNS int64  `json:"finishNs" yaml:"finishNs"`
 }
 
 type Decision struct {
@@ -73,18 +81,24 @@ type Metric interface {
 	Compute(events.Stream) (MetricResult, error)
 }
 
+type Workload interface {
+	NextRequest() (Request, error)
+}
+
 type DeviceFactory func(codesignspec.DeviceSpec) (Device, error)
 type PolicyFactory func(codesignspec.PolicySpec) (Policy, error)
 type MetricFactory func(codesignspec.MetricSpec) (Metric, error)
+type WorkloadFactory func(codesignspec.WorkloadSpec) (Workload, error)
 
 type Registry struct {
-	devices  map[string]DeviceFactory
-	policies map[string]PolicyFactory
-	metrics  map[string]MetricFactory
+	devices   map[string]DeviceFactory
+	policies  map[string]PolicyFactory
+	metrics   map[string]MetricFactory
+	workloads map[string]WorkloadFactory
 }
 
 func New() *Registry {
-	return &Registry{devices: map[string]DeviceFactory{}, policies: map[string]PolicyFactory{}, metrics: map[string]MetricFactory{}}
+	return &Registry{devices: map[string]DeviceFactory{}, policies: map[string]PolicyFactory{}, metrics: map[string]MetricFactory{}, workloads: map[string]WorkloadFactory{}}
 }
 
 func (r *Registry) RegisterDevice(kind string, f DeviceFactory) error {
@@ -142,6 +156,17 @@ func (r *Registry) CreatePolicy(spec codesignspec.PolicySpec) (Policy, error) {
 	return f(spec)
 }
 
+func (r *Registry) RegisterWorkload(kind string, f WorkloadFactory) error {
+	if kind == "" || f == nil {
+		return fmt.Errorf("workload kind and factory are required")
+	}
+	if _, ok := r.workloads[kind]; ok {
+		return fmt.Errorf("workload %q already registered", kind)
+	}
+	r.workloads[kind] = f
+	return nil
+}
+
 func (r *Registry) CreateMetric(spec codesignspec.MetricSpec) (Metric, error) {
 	if r == nil {
 		return nil, fmt.Errorf("registry is nil")
@@ -149,6 +174,17 @@ func (r *Registry) CreateMetric(spec codesignspec.MetricSpec) (Metric, error) {
 	f, ok := r.metrics[spec.Type]
 	if !ok {
 		return nil, fmt.Errorf("unknown metric type %q", spec.Type)
+	}
+	return f(spec)
+}
+
+func (r *Registry) CreateWorkload(spec codesignspec.WorkloadSpec) (Workload, error) {
+	if r == nil {
+		return nil, fmt.Errorf("registry is nil")
+	}
+	f, ok := r.workloads[spec.Type]
+	if !ok {
+		return nil, fmt.Errorf("unknown workload type %q", spec.Type)
 	}
 	return f(spec)
 }

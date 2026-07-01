@@ -42,17 +42,25 @@ type DeviceSpec struct {
 
 type WorkloadSpec struct {
 	Type           string      `json:"type" yaml:"type"`
-	Count          int         `json:"count" yaml:"count"`
-	InterarrivalNS int64       `json:"interarrivalNs" yaml:"interarrivalNs"`
+	Count          int         `json:"count,omitempty" yaml:"count,omitempty"`
+	InterarrivalNS int64       `json:"interarrivalNs,omitempty" yaml:"interarrivalNs,omitempty"`
+	Config         JsonObject  `json:"config,omitempty" yaml:"config,omitempty"`
 	Stages         []StageSpec `json:"stages" yaml:"stages"`
 }
 
 type StageSpec struct {
-	ID               string   `json:"id" yaml:"id"`
-	ComputeUnits     float64  `json:"computeUnits" yaml:"computeUnits"`
-	BytesIn          int64    `json:"bytesIn,omitempty" yaml:"bytesIn,omitempty"`
-	BytesOut         int64    `json:"bytesOut,omitempty" yaml:"bytesOut,omitempty"`
-	SupportedDevices []string `json:"supportedDevices,omitempty" yaml:"supportedDevices,omitempty"`
+	ID               string     `json:"id" yaml:"id"`
+	ComputeUnits     float64    `json:"computeUnits" yaml:"computeUnits"`
+	BytesIn          int64      `json:"bytesIn,omitempty" yaml:"bytesIn,omitempty"`
+	BytesOut         int64      `json:"bytesOut,omitempty" yaml:"bytesOut,omitempty"`
+	SupportedDevices []string   `json:"supportedDevices,omitempty" yaml:"supportedDevices,omitempty"`
+	AccessPattern    string     `json:"accessPattern,omitempty" yaml:"accessPattern,omitempty"`
+	Stride           float64    `json:"stride,omitempty" yaml:"stride,omitempty"`
+	DivergenceFactor float64    `json:"divergenceFactor,omitempty" yaml:"divergenceFactor,omitempty"`
+	BranchCount      int        `json:"branchCount,omitempty" yaml:"branchCount,omitempty"`
+	MathCycles       float64    `json:"mathCycles,omitempty" yaml:"mathCycles,omitempty"`
+	MemoryBytes      int64      `json:"memoryBytes,omitempty" yaml:"memoryBytes,omitempty"`
+	Config           JsonObject `json:"config,omitempty" yaml:"config,omitempty"`
 }
 
 type PolicySpec struct {
@@ -183,7 +191,7 @@ func validateTopology(result *ValidationResult, run *RunSpec) {
 
 func validateWorkload(result *ValidationResult, run *RunSpec) {
 	required(result, "workload.type", run.Workload.Type, "workload type is required")
-	if run.Workload.Count <= 0 {
+	if run.Workload.Type != "trace" && run.Workload.Count <= 0 {
 		result.add("invalid_count", "workload.count", "workload count must be positive")
 	}
 	if run.Workload.InterarrivalNS < 0 {

@@ -23,9 +23,14 @@ func (module) TypeScriptModule() *ts.Module {
 }
 
 func (module) Loader(vm *goja.Runtime, moduleObj *goja.Object) {
-	rt := &moduleRuntime{vm: vm}
+	rt := &moduleRuntime{vm: vm, callbackDevices: map[string]goja.Value{}, callbackPolicies: map[string]goja.Value{}, callbackMetrics: map[string]goja.Value{}}
 	exports := moduleObj.Get("exports").(*goja.Object)
 	rt.mustSet(exports, "runSpec", rt.runSpec)
+	rt.mustSet(exports, "sweepSpec", rt.sweepSpec)
+	rt.mustSet(exports, "expandSweep", rt.expandSweep)
+	rt.mustSet(exports, "runSweep", rt.runSweep)
+	rt.mustSet(exports, "compareMetric", rt.compareMetric)
+	rt.mustSet(exports, "reduceValues", rt.reduceValues)
 	rt.mustSet(exports, "validateRun", rt.validateRun)
 	rt.mustSet(exports, "toSpec", rt.toSpec)
 	rt.mustSet(exports, "run", rt.run)
@@ -37,7 +42,12 @@ func (module) Loader(vm *goja.Runtime, moduleObj *goja.Object) {
 
 func init() { modules.Register(&module{}) }
 
-type moduleRuntime struct{ vm *goja.Runtime }
+type moduleRuntime struct {
+	vm               *goja.Runtime
+	callbackDevices  map[string]goja.Value
+	callbackPolicies map[string]goja.Value
+	callbackMetrics  map[string]goja.Value
+}
 
 func (m *moduleRuntime) mustSet(o *goja.Object, key string, value any) {
 	if err := o.Set(key, value); err != nil {

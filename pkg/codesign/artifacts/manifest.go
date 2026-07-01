@@ -30,16 +30,20 @@ type ArtifactRef struct {
 }
 
 type RunManifest struct {
-	SchemaVersion int            `json:"schemaVersion" yaml:"schemaVersion"`
-	RunID         string         `json:"runId" yaml:"runId"`
-	ExperimentID  string         `json:"experimentId" yaml:"experimentId"`
-	ProjectID     string         `json:"projectId,omitempty" yaml:"projectId,omitempty"`
-	Backend       string         `json:"backend" yaml:"backend"`
-	StartedAt     time.Time      `json:"startedAt" yaml:"startedAt"`
-	EventCount    int            `json:"eventCount" yaml:"eventCount"`
-	Metrics       []MetricResult `json:"metrics" yaml:"metrics"`
-	Artifacts     []ArtifactRef  `json:"artifacts,omitempty" yaml:"artifacts,omitempty"`
-	ConfigHash    string         `json:"configHash,omitempty" yaml:"configHash,omitempty"`
+	SchemaVersion int               `json:"schemaVersion" yaml:"schemaVersion"`
+	RunID         string            `json:"runId" yaml:"runId"`
+	ExperimentID  string            `json:"experimentId" yaml:"experimentId"`
+	ProjectID     string            `json:"projectId,omitempty" yaml:"projectId,omitempty"`
+	Backend       string            `json:"backend" yaml:"backend"`
+	WorkloadType  string            `json:"workloadType,omitempty" yaml:"workloadType,omitempty"`
+	DeviceTypes   map[string]string `json:"deviceTypes,omitempty" yaml:"deviceTypes,omitempty"`
+	ParentSweepID string            `json:"parentSweepId,omitempty" yaml:"parentSweepId,omitempty"`
+	SweptValues   map[string]any    `json:"sweptValues,omitempty" yaml:"sweptValues,omitempty"`
+	StartedAt     time.Time         `json:"startedAt" yaml:"startedAt"`
+	EventCount    int               `json:"eventCount" yaml:"eventCount"`
+	Metrics       []MetricResult    `json:"metrics" yaml:"metrics"`
+	Artifacts     []ArtifactRef     `json:"artifacts,omitempty" yaml:"artifacts,omitempty"`
+	ConfigHash    string            `json:"configHash,omitempty" yaml:"configHash,omitempty"`
 }
 
 type WriteOptions struct {
@@ -72,7 +76,11 @@ func ManifestFromRun(runSpec *codesignspec.RunSpec, result *simulator.RunResult,
 	if err != nil {
 		return RunManifest{}, err
 	}
-	return RunManifest{SchemaVersion: ManifestSchemaVersion, RunID: result.RunID, ExperimentID: runSpec.ExperimentID, ProjectID: opts.ProjectID, Backend: runSpec.Backend, StartedAt: startedAt, EventCount: len(result.Events), Metrics: append([]MetricResult(nil), result.Metrics...), ConfigHash: hash}, nil
+	deviceTypes := map[string]string{}
+	for _, device := range runSpec.Topology.Devices {
+		deviceTypes[device.ID] = device.Type
+	}
+	return RunManifest{SchemaVersion: ManifestSchemaVersion, RunID: result.RunID, ExperimentID: runSpec.ExperimentID, ProjectID: opts.ProjectID, Backend: runSpec.Backend, WorkloadType: runSpec.Workload.Type, DeviceTypes: deviceTypes, StartedAt: startedAt, EventCount: len(result.Events), Metrics: append([]MetricResult(nil), result.Metrics...), ConfigHash: hash}, nil
 }
 
 func WriteManifest(path string, manifest RunManifest) error {

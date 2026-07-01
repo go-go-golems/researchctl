@@ -3,6 +3,11 @@
   "runId": "run-test",
   "experimentId": "EXP-001",
   "backend": "cpu-sim",
+  "workloadType": "fixed",
+  "deviceTypes": {
+    "accel0": "simple_device",
+    "cpu0": "simple_device"
+  },
   "startedAt": "1970-01-01T00:01:40Z",
   "eventCount": 502,
   "metrics": [

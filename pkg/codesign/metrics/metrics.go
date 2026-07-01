@@ -9,9 +9,11 @@ import (
 )
 
 const (
-	TypeRequestCount  = "request_count"
-	TypeLatencyP95    = "latency_p95"
-	TypeTasksByDevice = "tasks_by_device"
+	TypeRequestCount      = "request_count"
+	TypeLatencyP95        = "latency_p95"
+	TypeTasksByDevice     = "tasks_by_device"
+	TypeTaskTimeByDevice  = "task_time_by_device"
+	TypeDeviceUtilization = "device_utilization"
 )
 
 func RegisterDefaults(r *registry.Registry) error {
@@ -22,6 +24,8 @@ func RegisterDefaults(r *registry.Registry) error {
 		{TypeRequestCount, NewRequestCount},
 		{TypeLatencyP95, NewLatencyP95},
 		{TypeTasksByDevice, NewTasksByDevice},
+		{TypeTaskTimeByDevice, NewTaskTimeByDevice},
+		{TypeDeviceUtilization, NewDeviceUtilization},
 	}
 	for _, reg := range registrations {
 		if err := r.RegisterMetric(reg.kind, reg.f); err != nil {
@@ -66,6 +70,52 @@ func (m *tasksByDevice) Compute(stream events.Stream) (registry.MetricResult, er
 		return e.DeviceID
 	}).Count()
 	return registry.MetricResult{ID: m.id, Value: counts, Unit: "tasks"}, nil
+}
+
+type taskTimeByDevice struct{ id string }
+
+func NewTaskTimeByDevice(spec codesignspec.MetricSpec) (registry.Metric, error) {
+	return &taskTimeByDevice{id: metricID(spec)}, nil
+}
+func (m *taskTimeByDevice) ID() string { return m.id }
+func (m *taskTimeByDevice) Compute(stream events.Stream) (registry.MetricResult, error) {
+	values := map[string]float64{}
+	for _, event := range stream.OfType("task_completed") {
+		deviceID := event.DeviceID
+		if deviceID == "" {
+			deviceID = "unknown"
+		}
+		values[deviceID] += metadataNumber(event.Metadata, "durationNs")
+	}
+	return registry.MetricResult{ID: m.id, Value: values, Unit: "ns"}, nil
+}
+
+type deviceUtilization struct{ id string }
+
+func NewDeviceUtilization(spec codesignspec.MetricSpec) (registry.Metric, error) {
+	return &deviceUtilization{id: metricID(spec)}, nil
+}
+func (m *deviceUtilization) ID() string { return m.id }
+func (m *deviceUtilization) Compute(stream events.Stream) (registry.MetricResult, error) {
+	busy := map[string]float64{}
+	finish := 0.0
+	for _, event := range stream.OfType("task_completed") {
+		deviceID := event.DeviceID
+		if deviceID == "" {
+			deviceID = "unknown"
+		}
+		busy[deviceID] += metadataNumber(event.Metadata, "durationNs")
+		if float64(event.TsNS) > finish {
+			finish = float64(event.TsNS)
+		}
+	}
+	util := map[string]float64{}
+	if finish > 0 {
+		for deviceID, value := range busy {
+			util[deviceID] = value / finish
+		}
+	}
+	return registry.MetricResult{ID: m.id, Value: util, Unit: "ratio"}, nil
 }
 
 func metricID(spec codesignspec.MetricSpec) string {

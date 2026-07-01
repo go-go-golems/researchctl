@@ -109,6 +109,10 @@ Reports render Markdown from report blocks such as `summary`, `hypotheses`, `exp
 - `run_manifest.json` with metrics and provenance,
 - optional `events.jsonl` for full scheduler/task traces.
 
+`experiment run-sweep` executes `CodesignSweep` YAML specs by expanding Cartesian axes over run-spec fields, writing per-case artifacts, and preserving `parentSweepId`/`sweptValues` provenance in manifests.
+
+Interactive go-go-goja runtimes can explicitly expose `require("codesign")`. That module provides the same runtime through a fluent `codesign.runSpec(name)` builder, richer workload generators, sweep execution, comparison/reduction helpers, device-family presets, device-derived metrics, and JavaScript callback devices/policies/metrics for workbench experiments. Project loading intentionally remains narrower: trusted project `.js` files still receive only `require("researchctl")`, so loading a research graph does not execute simulations or write artifacts.
+
 `experiment import-manifest --dry-run` bridges those run artifacts back to the research graph as reviewable patch plans that add processed evidence and, when required metrics are present, move the linked experiment toward review.
 
 ## jsverbs and plugins

@@ -5,6 +5,7 @@ import (
 	"github.com/go-go-golems/researchctl/pkg/codesign/metrics"
 	"github.com/go-go-golems/researchctl/pkg/codesign/policies"
 	"github.com/go-go-golems/researchctl/pkg/codesign/registry"
+	"github.com/go-go-golems/researchctl/pkg/codesign/workloads"
 )
 
 func NewRegistry() (*registry.Registry, error) {
@@ -16,6 +17,9 @@ func NewRegistry() (*registry.Registry, error) {
 		return nil, err
 	}
 	if err := metrics.RegisterDefaults(r); err != nil {
+		return nil, err
+	}
+	if err := workloads.RegisterDefaults(r); err != nil {
 		return nil, err
 	}
 	return r, nil

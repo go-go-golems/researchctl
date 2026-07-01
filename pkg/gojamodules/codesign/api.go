@@ -9,7 +9,6 @@ import (
 
 	"github.com/dop251/goja"
 	"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
-	"github.com/go-go-golems/researchctl/pkg/codesign/builtin"
 	"github.com/go-go-golems/researchctl/pkg/codesign/simulator"
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
 )
@@ -41,18 +40,18 @@ func (m *moduleRuntime) run(v goja.Value, opts ...goja.Value) (any, error) {
 			return nil, err
 		}
 	}
-	result, err := executeRun(context.Background(), runSpec, options)
+	result, err := m.executeRun(context.Background(), runSpec, options)
 	if err != nil {
 		return nil, err
 	}
 	return m.toJSExport(result)
 }
 
-func executeRun(ctx context.Context, runSpec *codesignspec.RunSpec, opts runOptions) (*simulator.RunResult, error) {
+func (m *moduleRuntime) executeRun(ctx context.Context, runSpec *codesignspec.RunSpec, opts runOptions) (*simulator.RunResult, error) {
 	if validation := codesignspec.ValidateRun(runSpec); !validation.OK() {
 		return nil, fmt.Errorf("codesign run validation failed with %d issue(s)", len(validation.Issues))
 	}
-	reg, err := builtin.NewRegistry()
+	reg, err := m.registry()
 	if err != nil {
 		return nil, err
 	}
