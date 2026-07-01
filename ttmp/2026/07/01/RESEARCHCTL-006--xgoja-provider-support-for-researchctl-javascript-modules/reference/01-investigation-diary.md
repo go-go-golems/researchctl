@@ -14,6 +14,16 @@ Owners: []
 RelatedFiles:
     - Path: ../../../../../../../../../../.pi/agent/skills/go-go-goja-module-authoring/SKILL.md
       Note: Updated skill with xgoja provider guidance
+    - Path: README.md
+      Note: Top-level xgoja provider documentation
+    - Path: cmd/researchctl/doc/codesign-js-user-guide.md
+      Note: Codesign JS xgoja usage docs
+    - Path: cmd/researchctl/doc/researchctl-js-user-guide.md
+      Note: Researchctl JS xgoja usage docs
+    - Path: examples/xgoja/researchctl-jsverbs/README.md
+      Note: xgoja example usage documentation
+    - Path: examples/xgoja/researchctl-jsverbs/xgoja.yaml
+      Note: xgoja generated host example spec
     - Path: pkg/xgoja/providers/researchctl/doc/doc.go
       Note: Embedded provider help docs
     - Path: pkg/xgoja/providers/researchctl/researchctl.go
@@ -26,6 +36,8 @@ RelatedFiles:
       Note: Ticket-local source review script
     - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/02-validate-and-upload.sh
       Note: Ticket-local validation and upload script
+    - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/03-implementation-validation.sh
+      Note: Full implementation validation script
     - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/sources/01-source-map.md
       Note: Evidence source map
 ExternalSources: []
@@ -34,6 +46,7 @@ LastUpdated: 2026-07-01T12:39:16.384843705-07:00
 WhatFor: Record how the xgoja provider support guide was researched and written.
 WhenToUse: Read before implementing or resuming RESEARCHCTL-006.
 ---
+
 
 
 
@@ -321,4 +334,98 @@ entries = append(entries, providerapi.Module{
         return mod.Loader, nil
     },
 })
+```
+
+## Step 4: Add xgoja Example Spec and User-Facing Docs
+
+This step added the generated-host example that proves the provider can be selected by xgoja/v2. The example config selects the new `researchctl` provider, exposes both runtime modules, scans the existing executable jsverbs examples, includes provider help docs as a help source, and declares both binary and TypeScript declaration artifacts.
+
+I also updated the README and JavaScript user guides so users can find the xgoja path from the normal project documentation. The normal safety boundary is still emphasized: the generated host is an explicit workbench runtime, while project `.js` loading remains restricted to `require("researchctl")`.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue implementing RESEARCHCTL-006 task by task after the provider package foundation.
+
+**Inferred user intent:** The user wants a complete provider integration, including a working xgoja spec and user-facing instructions.
+
+**Commit (code):** pending at time of diary entry — xgoja example and docs ready for commit after bookkeeping.
+
+### What I did
+
+- Added `examples/xgoja/researchctl-jsverbs/xgoja.yaml`.
+- Added `examples/xgoja/researchctl-jsverbs/README.md`.
+- Configured the xgoja spec with:
+  - provider `researchctl`,
+  - local `module.replace: ../../..`,
+  - runtime modules `researchctl` and `codesign`,
+  - jsverbs source `../../jsverbs`,
+  - provider help source `runtime-api`,
+  - built-in `run`, `repl`, and `jsverbs` commands,
+  - `binary` and `dts` artifacts.
+- Updated `README.md` to describe xgoja, jsverbs, and plugins together.
+- Updated `examples/jsverbs/README.md` to point at the generated xgoja host example.
+- Updated `cmd/researchctl/doc/researchctl-js-user-guide.md` with an xgoja workbench section.
+- Updated `cmd/researchctl/doc/codesign-js-user-guide.md` with xgoja generated-host commands.
+- Re-copied the updated user guides into the provider-local help docs.
+- Added `scripts/03-implementation-validation.sh` for the full implementation validation sequence.
+
+### Why
+
+- Provider code is only half of xgoja support. Users need a concrete `xgoja.yaml` that shows how to select the provider, runtime modules, sources, commands, and artifacts.
+- The example also gives future CI a stable target for `xgoja doctor`, `gen-dts`, and optional build validation.
+
+### What worked
+
+- `xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml` passed and reported explicit replacement of the local researchctl module.
+- `xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-jsverbs.d.ts` passed and emitted declarations for both `codesign` and `researchctl`.
+- `xgoja build -f examples/xgoja/researchctl-jsverbs/xgoja.yaml` passed and produced `dist/researchctl-jsverbs`.
+- Generated binary smoke commands passed:
+  - `./dist/researchctl-jsverbs verbs research validate-fixture-project`
+  - `./dist/researchctl-jsverbs verbs codesign run-canonical`
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The correct xgoja declaration artifact type is `type: dts`; this was confirmed from existing xgoja examples and by running `xgoja gen-dts` successfully.
+- Provider help sources are accepted in `sources` using `from.provider.provider` and `from.provider.source`, matching the provider-shipped help docs example.
+
+### What was tricky to build
+
+- The example spec needs `module.replace: ../../..` because it lives under `examples/xgoja/researchctl-jsverbs` and should resolve the local checkout rather than a released module.
+- The generated binary writes to `dist/researchctl-jsverbs` at the repository root based on the artifact output path. That output is ignored by git and should not be committed.
+
+### What warrants a second pair of eyes
+
+- Review whether the binary artifact should list the help source under `sources`. The doctor accepts it, but generated help behavior should be manually checked if provider help is critical in the generated binary.
+- Review whether the example should include `eval` as well as `run`, `repl`, and `jsverbs`.
+
+### What should be done in the future
+
+- Consider adding the xgoja `doctor` and `gen-dts` checks to CI if the xgoja binary is available there.
+
+### Code review instructions
+
+- Start with `examples/xgoja/researchctl-jsverbs/xgoja.yaml`.
+- Then read `examples/xgoja/researchctl-jsverbs/README.md`.
+- Then inspect the README and Glazed help doc changes.
+- Validate with:
+  - `xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`
+  - `xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-jsverbs.d.ts`
+  - `xgoja build -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`
+
+### Technical details
+
+Successful smoke output included:
+
+```text
+./dist/researchctl-jsverbs verbs research validate-fixture-project
+issueCount=0 ok=true
+
+./dist/researchctl-jsverbs verbs codesign run-canonical
+latencyP95=115100 eventCount=502 accelTasks=87 cpuTasks=13
 ```

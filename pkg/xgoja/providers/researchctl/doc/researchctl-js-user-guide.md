@@ -77,6 +77,18 @@ researchctl apply project.js --out research --dry-run
 researchctl render RPT-001 --project project.js
 ```
 
+## Generate an xgoja workbench host
+
+Use xgoja when you want a standalone binary that exposes `require("researchctl")` to `run`, `repl`, or `jsverbs` commands. The repository ships a provider package and an example spec:
+
+```bash
+xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml
+xgoja build -f examples/xgoja/researchctl-jsverbs/xgoja.yaml
+./dist/researchctl-jsverbs verbs research validate-fixture-project
+```
+
+The xgoja example deliberately selects both `researchctl` and `codesign` for workbench use. The normal project loader still exposes only `researchctl`.
+
 ## Reusable fragments
 
 JavaScript is most useful when you define small functions that receive entity builders. Keep fragments focused: one fragment should apply one policy, one tagging convention, or one repeated set of links.

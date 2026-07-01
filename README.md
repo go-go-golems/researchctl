@@ -115,9 +115,11 @@ Interactive go-go-goja runtimes can explicitly expose `require("codesign")`. Tha
 
 `experiment import-manifest --dry-run` bridges those run artifacts back to the research graph as reviewable patch plans that add processed evidence and, when required metrics are present, move the linked experiment toward review.
 
-## jsverbs and plugins
+## xgoja, jsverbs, and plugins
 
-`examples/jsverbs` contains go-go-goja/jsverbs examples that build, validate, and summarize project graphs using the same `researchctl` module. `examples/plugins` contains in-process plugin examples for custom review rules and report blocks. The executable project-local plugin runtime is intentionally deferred; the core registry contracts are present so later runtime adapters can register templates, review rules, report blocks, source importers, evidence validators, and view renderers.
+`pkg/xgoja/providers/researchctl` exposes the `researchctl` and `codesign` JavaScript modules to xgoja/v2 generated binaries. `examples/xgoja/researchctl-jsverbs` shows a generated workbench binary that selects both modules, scans `examples/jsverbs`, and provides `run`, `repl`, and `verbs` commands.
+
+`examples/jsverbs` contains go-go-goja/jsverbs examples that build, validate, and summarize project graphs with `require("researchctl")` and run explicit codesign workbench examples with `require("codesign")`. `examples/plugins` contains in-process plugin examples for custom review rules and report blocks. The executable project-local plugin runtime is intentionally deferred; the core registry contracts are present so later runtime adapters can register templates, review rules, report blocks, source importers, evidence validators, and view renderers.
 
 ## Development
 

@@ -36,3 +36,14 @@ Implemented the xgoja provider package foundation for researchctl and codesign m
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/xgoja/providers/researchctl/researchctl.go — Provider registration implementation
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/xgoja/providers/researchctl/researchctl_test.go — Provider registration tests
 
+
+## 2026-07-01
+
+Added xgoja generated-host example, validated doctor/gen-dts/build, and documented xgoja usage in README and JS API help pages.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/README.md — Top-level docs
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/xgoja/researchctl-jsverbs/README.md — xgoja example README
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/xgoja/researchctl-jsverbs/xgoja.yaml — xgoja example spec
+

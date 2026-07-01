@@ -1,0 +1,58 @@
+schema: xgoja/v2
+name: researchctl-jsverbs
+app:
+  name: researchctl-jsverbs
+  envPrefix: RESEARCHCTL_JSVERBS
+go:
+  module: xgoja.generated/researchctl-jsverbs
+  version: "1.26"
+workspace:
+  mode: auto
+providers:
+  - id: researchctl
+    import: github.com/go-go-golems/researchctl/pkg/xgoja/providers/researchctl
+    register: Register
+    module:
+      replace: ../../..
+runtime:
+  modules:
+    - provider: researchctl
+      name: researchctl
+      as: researchctl
+    - provider: researchctl
+      name: codesign
+      as: codesign
+sources:
+  - id: examples
+    kind: jsverbs
+    from:
+      dir: ../../jsverbs
+  - id: researchctl-runtime-api
+    kind: help
+    from:
+      provider:
+        provider: researchctl
+        source: runtime-api
+commands:
+  - id: run
+    type: builtin.run
+    name: run
+  - id: repl
+    type: builtin.repl
+    name: repl
+  - id: verbs
+    type: builtin.jsverbs
+    name: verbs
+    sources:
+      - examples
+artifacts:
+  - id: binary
+    type: binary
+    output: dist/researchctl-jsverbs
+    sources:
+      - examples
+      - researchctl-runtime-api
+  - id: declarations
+    type: dts
+    output: dist/researchctl-jsverbs.d.ts
+    strict: true

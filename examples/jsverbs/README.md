@@ -7,6 +7,8 @@ This directory contains executable JavaScript verbs that mirror the Glazed help 
 
 A host must import the researchctl Go modules and expose the matching go-go-goja native modules. The repository tests do this directly with `engine.MiddlewareOnly("researchctl", "codesign")`.
 
+For a generated host instead of a hand-written one, use `examples/xgoja/researchctl-jsverbs`. That xgoja/v2 example selects the repository provider, exposes both runtime modules, scans this directory as a jsverbs source set, and builds a standalone `researchctl-jsverbs` binary.
+
 ## Research graph examples
 
 These verbs match `researchctl-js-user-guide` and `researchctl-js-api-reference`:

@@ -22,7 +22,20 @@ SectionType: Tutorial
 
 The `codesign` JavaScript API is the interactive workbench API for CPU/GPU codesign experiments. It builds `CodesignRun` and `CodesignSweep` specs, executes the deterministic Go simulator, writes artifacts, and computes comparison summaries.
 
-This API is side-effectful by design: `run`, `runSweep`, and `writeArtifacts` execute simulations and may write files. For that reason, `require("codesign")` is not exposed while loading research project `.js` files. Use it in explicit go-go-goja REPLs, jsverbs scripts, workbench runtimes, or CLI-backed experiment workflows where execution is expected.
+This API is side-effectful by design: `run`, `runSweep`, and `writeArtifacts` execute simulations and may write files. For that reason, `require("codesign")` is not exposed while loading research project `.js` files. Use it in explicit go-go-goja REPLs, jsverbs scripts, workbench runtimes, xgoja-generated binaries, or CLI-backed experiment workflows where execution is expected.
+
+## Generate an xgoja workbench host
+
+The repository includes an xgoja/v2 provider package for both JavaScript modules and an example generated host. Use it when you want a standalone binary with `run`, `repl`, and `jsverbs` commands:
+
+```bash
+xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml
+xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-jsverbs.d.ts
+xgoja build -f examples/xgoja/researchctl-jsverbs/xgoja.yaml
+./dist/researchctl-jsverbs verbs codesign run-canonical
+```
+
+This is an explicit workbench runtime, so it may expose `codesign`. Project `.js` loading remains restricted to the safe `researchctl` module.
 
 ## Build and run one experiment
 
