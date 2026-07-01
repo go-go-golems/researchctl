@@ -47,3 +47,13 @@ Added xgoja generated-host example, validated doctor/gen-dts/build, and document
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/xgoja/researchctl-jsverbs/README.md — xgoja example README
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/xgoja/researchctl-jsverbs/xgoja.yaml — xgoja example spec
 
+
+## 2026-07-01
+
+Tightened provider module factory tests to load researchctl and codesign through Goja require, then reran full implementation validation successfully.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/xgoja/providers/researchctl/researchctl_test.go — Provider factory require integration test
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/03-implementation-validation.sh — Validation script that passed
+

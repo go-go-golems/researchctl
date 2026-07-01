@@ -62,10 +62,10 @@ WhenToUse: Use when implementing or reviewing RESEARCHCTL-006.
 
 ## Phase 6 — Final validation and delivery
 
-- [ ] Run `GOWORK=off go test ./pkg/xgoja/providers/researchctl ./pkg/gojamodules/... -count=1`.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
-- [ ] Run `make logcopter-check` and `make lint`.
+- [x] Run `GOWORK=off go test ./pkg/xgoja/providers/researchctl ./pkg/gojamodules/... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `make logcopter-check` and `make lint`.
 - [x] Run `xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`.
 - [x] Run `xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-xgoja.d.ts` if supported.
-- [ ] Update diary, changelog, and related files.
+- [x] Update diary, changelog, and related files.
 - [ ] Upload final ticket bundle to reMarkable if requested.

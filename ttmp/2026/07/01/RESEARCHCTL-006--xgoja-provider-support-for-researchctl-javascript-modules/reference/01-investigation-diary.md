@@ -429,3 +429,96 @@ issueCount=0 ok=true
 ./dist/researchctl-jsverbs verbs codesign run-canonical
 latencyP95=115100 eventCount=502 accelTasks=87 cpuTasks=13
 ```
+
+## Step 5: Tighten Provider Factory Test and Run Full Validation
+
+This step tightened the provider test to do more than check for a non-nil loader. The test now creates a Goja runtime, registers the provider-created CommonJS loaders, calls `require("researchctl")` and `require("codesign")`, and verifies representative exports from both modules.
+
+After that, I reran the full validation script for the implemented provider and generated-host example. The script covers focused provider/gojamodule tests, all repository tests, logcopter, lint, xgoja doctor, xgoja TypeScript declaration generation, xgoja build, generated-binary smoke commands, and docmgr doctor.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue from the implemented xgoja provider/example work, finish remaining validation/bookkeeping, and prepare the work for final delivery.
+
+**Inferred user intent:** The user wants the implementation carried forward to a completed, validated state without stopping at the earlier partial commits.
+
+**Commit (code):** pending at time of diary entry — provider test hardening and validation bookkeeping ready for commit.
+
+### What I did
+
+- Updated `pkg/xgoja/providers/researchctl/researchctl_test.go` so provider module factories are registered in a Goja `require.Registry` and loaded via `require(...)`.
+- Avoided importing the full xgoja `app` runtime package in the provider test because that pulled many additional indirect dependencies into `go.mod`/`go.sum`.
+- Reverted unintended `go.mod`/`go.sum` changes caused by the attempted heavier test shape.
+- Ran the full implementation validation script:
+  - `./ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/03-implementation-validation.sh`
+- Marked final validation tasks complete in `tasks.md`.
+
+### Why
+
+- A non-nil loader proves the factory returns something, but not that xgoja-style registration will actually make modules available to JavaScript. Registering the factory loaders in Goja's CommonJS registry gives a stronger test without duplicating xgoja app internals.
+- Keeping `go.mod` stable matters because this provider package should stay lightweight and should not force command/runtime-application dependencies into the researchctl module solely for tests.
+
+### What worked
+
+- Focused provider test passed:
+  - `GOWORK=off go test ./pkg/xgoja/providers/researchctl -count=1`
+- Full validation script passed:
+  - `GOWORK=off go test ./pkg/xgoja/providers/researchctl ./pkg/gojamodules/... -count=1`
+  - `GOWORK=off go test ./... -count=1`
+  - `make logcopter-check`
+  - `make lint`
+  - `xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`
+  - `xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-jsverbs.d.ts`
+  - `xgoja build -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`
+  - `./dist/researchctl-jsverbs verbs research validate-fixture-project`
+  - `./dist/researchctl-jsverbs verbs codesign run-canonical`
+  - `docmgr doctor --ticket RESEARCHCTL-006 --stale-after 30`
+
+### What didn't work
+
+- The first attempt imported `github.com/go-go-golems/go-go-goja/pkg/xgoja/app` in the provider test and used `NewRuntimeFactory`. `GOWORK=off go test ./pkg/xgoja/providers/researchctl -count=1` failed with:
+
+```text
+go: updates to go.mod needed; to update it:
+	go mod tidy
+```
+
+- Running `GOWORK=off go mod tidy` showed many extra indirect dependencies that were not appropriate for this small provider test, including xgoja app/runtime transitive dependencies. I replaced the test with a direct Goja `require.Registry` check and reverted the `go.mod`/`go.sum` changes.
+
+### What I learned
+
+- The provider factory can be validated directly at the CommonJS loader boundary: create the loader from `NewModuleFactory`, register it under the selected alias, enable `require`, and run JS that imports the module.
+- This is a good middle ground between a shallow factory nil-check and a heavyweight generated-runtime test.
+
+### What was tricky to build
+
+- The tricky part was choosing the correct test boundary. Using xgoja's app runtime factory would be closest to generated runtime behavior, but it changes module dependency hygiene. The direct Goja registry test still exercises the provider-owned factory output and the actual `require(...)` path while keeping dependencies stable.
+
+### What warrants a second pair of eyes
+
+- Review whether the direct Goja registry test is sufficient, or whether a heavier app-runtime integration test should live in a separate package/build tag later.
+- Review the generated binary artifact path (`dist/researchctl-jsverbs`) and ensure it remains ignored.
+
+### What should be done in the future
+
+- If xgoja exposes a lighter test helper for provider runtime plans, consider switching to that helper.
+
+### Code review instructions
+
+- Review `pkg/xgoja/providers/researchctl/researchctl_test.go`, especially `TestProviderModuleFactoriesLoadThroughGojaRequire`.
+- Confirm `go.mod` and `go.sum` did not change.
+- Validate with the implementation script:
+  - `./ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/03-implementation-validation.sh`
+
+### Technical details
+
+The final test registers provider-created loaders directly:
+
+```go
+loader, err := mod.NewModuleFactory(providerapi.ModuleSetupContext{Context: context.Background(), Name: name, As: name})
+requireRegistry.RegisterNativeModule(name, loader)
+requireRegistry.Enable(vm)
+_, err = vm.RunString(`const researchctl = require("researchctl"); const codesign = require("codesign");`)
+```

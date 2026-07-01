@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/dop251/goja"
+	"github.com/dop251/goja_nodejs/require"
 	"github.com/go-go-golems/go-go-goja/pkg/xgoja/providerapi"
 )
 
@@ -53,5 +55,43 @@ func TestRegisterResearchctlProvider(t *testing.T) {
 	}
 	if _, err := helpSource.FS.Open("codesign-js-api-reference.md"); err != nil {
 		t.Fatalf("help source missing codesign reference: %v", err)
+	}
+}
+
+func TestProviderModuleFactoriesLoadThroughGojaRequire(t *testing.T) {
+	providerRegistry := providerapi.NewProviderRegistry()
+	if err := Register(providerRegistry); err != nil {
+		t.Fatalf("register provider: %v", err)
+	}
+	requireRegistry := require.NewRegistry()
+	for _, name := range []string{"researchctl", "codesign"} {
+		mod, ok := providerRegistry.ResolveModule(PackageID, name)
+		if !ok {
+			t.Fatalf("missing module %q", name)
+		}
+		loader, err := mod.NewModuleFactory(providerapi.ModuleSetupContext{Context: context.Background(), Name: name, As: name})
+		if err != nil {
+			t.Fatalf("module %q factory: %v", name, err)
+		}
+		requireRegistry.RegisterNativeModule(name, loader)
+	}
+	vm := goja.New()
+	requireRegistry.Enable(vm)
+	out, err := vm.RunString(`
+		const researchctl = require("researchctl");
+		const codesign = require("codesign");
+		JSON.stringify({
+			researchProject: typeof researchctl.project,
+			researchValidate: typeof researchctl.validate,
+			codesignRunSpec: typeof codesign.runSpec,
+			codesignRun: typeof codesign.run,
+		});
+	`)
+	if err != nil {
+		t.Fatalf("require provider modules: %v", err)
+	}
+	want := `{"researchProject":"function","researchValidate":"function","codesignRunSpec":"function","codesignRun":"function"}`
+	if got := out.String(); got != want {
+		t.Fatalf("exports = %s, want %s", got, want)
 	}
 }
