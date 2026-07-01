@@ -143,6 +143,34 @@ button,textarea,select{font:inherit;}
 .bar-blue{color:var(--blue);}
 .bar-value{color:var(--text); text-align:right;}
 
+.json-inspector{border:1px solid var(--border); border-radius:5px; background:var(--bg-well); overflow:hidden;}
+.json-toolbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 9px; border-bottom:1px solid var(--border); background:var(--bg-inset);}
+.json-toolbar-left{display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;}
+.json-label{font-family:var(--mono); font-size:10px; color:var(--text-dim); letter-spacing:0.08em; text-transform:uppercase; margin-right:4px;}
+.json-mode,.copy-icon-btn{font-family:var(--mono); font-size:10px; color:var(--text-muted); background:transparent; border:1px solid var(--border); border-radius:3px; padding:4px 7px; cursor:pointer; text-transform:uppercase; letter-spacing:0.05em;}
+.json-mode.active{color:var(--accent); border-color:var(--accent); background:rgba(79,227,161,0.08);}
+.json-mode:hover,.copy-icon-btn:hover{color:var(--text); border-color:var(--accent);}
+.copy-icon-btn{display:flex; align-items:center; gap:5px; flex:0 0 auto;}
+.copy-icon-btn span[aria-hidden="true"]{font-size:14px; line-height:1; color:var(--accent);}
+.copy-status{font-size:9px;}
+.json-raw,.json-tree{margin:0; max-height:420px; overflow:auto; padding:10px 12px; font-family:var(--mono); font-size:12px; line-height:1.55; color:var(--text-muted);}
+.json-raw{white-space:pre; tab-size:2;}
+.json-tree{white-space:nowrap;}
+.json-node{margin:1px 0;}
+.json-node > summary{cursor:pointer; list-style:none; user-select:none;}
+.json-node > summary::-webkit-details-marker{display:none;}
+.json-node > summary::before{content:"▸"; display:inline-block; width:14px; color:var(--text-dim);}
+.json-node[open] > summary::before{content:"▾"; color:var(--accent);}
+.json-children{margin-left:14px; padding-left:10px; border-left:1px solid rgba(124,134,150,0.22);}
+.json-leaf{padding-left:14px; min-height:18px;}
+.json-key{color:#4FD7E3;}
+.json-punct,.json-dim{color:var(--text-dim);}
+.json-kind{color:var(--text);}
+.json-string{color:#E3D34F;}
+.json-number{color:#4F9FE3;}
+.json-boolean{color:#C792E6;}
+.json-null{color:var(--warn);}
+
 @media (max-width:860px){
   .workspace{flex-direction:column;}
   .editor-pane{flex:1 1 50%; border-right:none; border-bottom:1px solid var(--border);}

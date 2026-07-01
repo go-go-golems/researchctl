@@ -58,6 +58,7 @@ RelatedFiles:
       Note: |-
         Phase 4 React workbench shell and session picker
         Default REPL preset and CodeMirror integration
+        Runtime result card now renders JsonInspector
     - Path: web/workbench/src/api/replapi.ts
       Note: Schema-first replapi frontend client
     - Path: web/workbench/src/codesign.test.ts
@@ -66,6 +67,8 @@ RelatedFiles:
       Note: Phase 5A codesign result guards and transforms
     - Path: web/workbench/src/components/CodesignVisualizers.tsx
       Note: Phase 5A visualizer cards/tables/charts
+    - Path: web/workbench/src/components/JsonInspector.tsx
+      Note: Runtime JSON inspector with raw/tree modes and copy button
     - Path: web/workbench/src/components/WorkbenchCodeEditor.tsx
       Note: CodeMirror editor wrapper
     - Path: web/workbench/src/components/WorkbenchWidgets.tsx
@@ -74,12 +77,14 @@ RelatedFiles:
       Note: |-
         Legacy bench IDE styling reused for React workbench
         CodeMirror and visualizer styling
+        JSON inspector dark devtools-like styling
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -920,3 +925,87 @@ New frontend dependencies:
 - `@codemirror/lang-javascript`
 - `@codemirror/theme-one-dark`
 - `@codemirror/view`
+
+## Step 9: Add Runtime JSON Inspector with Raw/Tree Toggle and Copy
+
+This step replaced the runtime result table with a devtools-style JSON inspector. REPL results, including the `runResult` bundle from the deterministic codesign preset, can now be viewed either as pretty raw JSON or as an expandable parsed tree.
+
+The inspector also includes a clipboard copy button so users can quickly copy the exact JSON payload for debugging, sharing, or pasting into docs/tests.
+
+### Prompt Context
+
+**User prompt (verbatim):** "render runResult JSON as toggle between raw json / parsed json in tree structure (like in devtools), and add "copy to clipboard" icon to it."
+
+**Assistant interpretation:** Add a JSON viewer for REPL runtime results with raw and parsed-tree modes, and include a copy control.
+
+**Inferred user intent:** The user wants better inspection/debugging of codesign `runResult` JSON than a flat table or visualizer-only rendering.
+
+**Commit (code):** N/A — pending commit for JSON inspector at time of diary entry.
+
+### What I did
+
+- Added `web/workbench/src/components/JsonInspector.tsx`.
+- Added raw JSON and parsed-tree toggle modes.
+- Added a copy-to-clipboard icon button with clipboard API and textarea fallback.
+- Rendered the inspector in the Runtime result card, unwrapping protobuf REPL `{ result: ... }` payloads so `runResult` appears in the tree.
+- Added CSS for devtools-like tree nodes, disclosure triangles, primitive colors, and the copy toolbar.
+
+### Why
+
+- Codesign visualizers summarize the run, but users still need to inspect/copy exact JSON.
+- A tree view is easier to navigate than a flat `key/value` table for nested `runResult.events`, metrics, sweep cases, and comparisons.
+
+### What worked
+
+Validation passed:
+
+```bash
+make frontend-check
+```
+
+Browser smoke confirmed:
+
+```js
+{
+  parsed: true,
+  raw: true,
+  copy: true,
+  treeText: 'Object(3)runResult: Object(3)runId: "workbench-demo"events: Array(102)...'
+}
+```
+
+The Raw JSON toggle and copy button were clicked successfully in Playwright.
+
+### What didn't work
+
+- N/A.
+
+### What I learned
+
+- The existing REPL protobuf JSON wrapper is easiest to inspect after unwrapping the top-level `result` field.
+- A dedicated inspector is preferable to overloading the generic table component for nested runtime data.
+
+### What was tricky to build
+
+- The tree needs to handle arrays, objects, primitives, `null`, and `undefined` while keeping nested values readable in the existing dark theme.
+- Clipboard writes need a fallback path for browsers or contexts where `navigator.clipboard.writeText` is unavailable.
+
+### What warrants a second pair of eyes
+
+- Review whether the Runtime result card should default to the whole returned bundle or specifically focus the `runResult` sub-object when present.
+- Review whether large event arrays need lazy rendering/virtualization in the JSON tree.
+
+### What should be done in the future
+
+- Add search/filter inside the JSON tree for large runs.
+- Consider a one-click "copy runResult only" action if users frequently return `{ runResult, sweepResult, comparison }` bundles.
+
+### Code review instructions
+
+- Review `web/workbench/src/components/JsonInspector.tsx` and the JSON inspector styles in `web/workbench/src/styles/workbench.css`.
+- Validate with `make frontend-check`.
+- Smoke by running the default REPL preset, checking Parsed tree/Raw JSON toggles, and clicking the copy button.
+
+### Technical details
+
+The inspector uses native `<details>/<summary>` for expandable nodes, which keeps the implementation lightweight and accessible without adding another dependency.

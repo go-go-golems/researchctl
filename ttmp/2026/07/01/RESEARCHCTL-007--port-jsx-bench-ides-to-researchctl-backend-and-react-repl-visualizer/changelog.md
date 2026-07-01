@@ -96,3 +96,14 @@ Phase 5A implementation: added shape-driven codesign visualizers for REPL result
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/CodesignVisualizers.tsx — Codesign visualizer UI
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/WorkbenchCodeEditor.tsx — CodeMirror editor integration
 
+
+## 2026-07-01
+
+Added runtime JSON inspector for REPL runResult payloads with raw JSON/tree toggle and copy-to-clipboard button.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — Runtime result integration
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/JsonInspector.tsx — JSON inspector component
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/styles/workbench.css — JSON inspector styling
+

@@ -3,8 +3,9 @@ import type { EvaluateResponse, SessionRecord } from "replapi-types";
 import { createSession, evaluateSource, listSessions } from "./api/replapi";
 import { getHealth, getProjectStatus, validateProject, type HealthResponse, type StatusSummary } from "./api/workbench";
 import { parseJsonResult, statusTone, type StatusTone } from "./resultGuards";
-import { Card, DataTable, GraphPreview, MetricRow, StatusPill } from "./components/WorkbenchWidgets";
+import { Card, GraphPreview, MetricRow, StatusPill } from "./components/WorkbenchWidgets";
 import { CodesignResultVisualizers } from "./components/CodesignVisualizers";
+import { JsonInspector } from "./components/JsonInspector";
 import { WorkbenchCodeEditor } from "./components/WorkbenchCodeEditor";
 import "./styles/workbench.css";
 
@@ -85,21 +86,15 @@ function parsedEvaluationResult(response: EvaluateResponse | undefined): unknown
   return parseJsonResult(response.cell.execution.resultJson);
 }
 
-function resultRows(response: EvaluateResponse | undefined): Array<Record<string, string | number>> {
+function displayEvaluationValue(response: EvaluateResponse | undefined): unknown {
   if (!response?.cell?.execution) {
-    return [];
+    return undefined;
   }
   const parsed = parsedEvaluationResult(response);
-  const display = parsed && typeof parsed === "object" && !Array.isArray(parsed) && "result" in parsed
-    ? (parsed as Record<string, unknown>).result
-    : parsed;
-  if (display && typeof display === "object" && !Array.isArray(display)) {
-    return Object.entries(display as Record<string, unknown>).map(([key, value]) => ({
-      key,
-      value: typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value),
-    }));
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && "result" in parsed) {
+    return (parsed as Record<string, unknown>).result;
   }
-  return [{ key: "result", value: String(display ?? response.cell.execution.result ?? "") }];
+  return parsed ?? response.cell.execution.error ?? response.cell.execution.result ?? null;
 }
 
 export default function App() {
@@ -278,7 +273,7 @@ export default function App() {
           {parsedResult ? <CodesignResultVisualizers value={parsedResult} /> : null}
 
           <Card title="Runtime result" meta={sessionId ? `session ${sessionId}` : "no session"}>
-            {lastEval ? <DataTable rows={resultRows(lastEval)} /> : <div className="empty-state">Run the REPL tab to render protobuf-decoded evaluation results here.</div>}
+            {lastEval ? <JsonInspector label="runResult" value={displayEvaluationValue(lastEval)} /> : <div className="empty-state">Run the REPL tab to render protobuf-decoded evaluation results here.</div>}
           </Card>
         </section>
       </main>
