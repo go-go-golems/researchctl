@@ -42,5 +42,7 @@ JavaScript project files are code. Do not run untrusted project files. `research
 
 ## See Also
 
+- `researchctl-js-user-guide`
+- `researchctl-js-api-reference`
 - `researchctl-project-yaml`
 - `researchctl-getting-started`

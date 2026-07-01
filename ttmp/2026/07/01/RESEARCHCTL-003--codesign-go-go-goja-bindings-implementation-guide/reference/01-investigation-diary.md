@@ -16,6 +16,14 @@ RelatedFiles:
       Note: Future workbench session facade for codesign-enabled REPL runtimes
     - Path: ../../../../../../../go-go-goja/pkg/replhttp/handler.go
       Note: JSON REPL HTTP API relevant to a future combined workbench
+    - Path: cmd/researchctl/doc/codesign-js-api-reference.md
+      Note: Glazed API reference for codesign JS module
+    - Path: cmd/researchctl/doc/codesign-js-user-guide.md
+      Note: Glazed user guide for codesign JS module
+    - Path: cmd/researchctl/doc/researchctl-js-api-reference.md
+      Note: Glazed API reference for researchctl JS module
+    - Path: cmd/researchctl/doc/researchctl-js-user-guide.md
+      Note: Glazed user guide for researchctl JS module
     - Path: examples/codesign/sweeps/offload-speed-sweep.yaml
       Note: Sweep example and smoke-test fixture
     - Path: pkg/codesign/compare/compare.go
@@ -48,6 +56,7 @@ LastUpdated: 2026-07-01T09:42:08.773319165-07:00
 WhatFor: Read this before resuming RESEARCHCTL-003 or implementing `pkg/gojamodules/codesign`.
 WhenToUse: Use when reviewing why the module API is function-first, why project loading remains restricted, and how the old UI prototypes map to the Go runtime.
 ---
+
 
 
 
@@ -690,4 +699,95 @@ Validation commands run:
 ./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/10-phase6-js-callbacks.sh
 ./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/11-phase7-final-validation.sh
 GOWORK=off go run ./cmd/researchctl experiment run-sweep examples/codesign/sweeps/offload-speed-sweep.yaml --out "$TMP" --output json
+```
+
+## Step 8: Add Glazed Help API Guides for Both JavaScript Modules
+
+The implementation had working APIs and tests, but the help surface was still too thin for users. This step added Glazed-style help entries for both JavaScript modules, with separate user guides and API references for the project graph API and the side-effectful codesign experiment API.
+
+The new pages follow the Glazed help entry guidance: focused frontmatter, no duplicate top-level Markdown heading, strong section openings, runnable examples, explicit failure modes, troubleshooting tables, and cross-references.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Did you write solid documentation for all the APIs ? glazed help entry writing style (see skill), write API reference and user guide for each of the two JS APIs"
+
+**Assistant interpretation:** Add proper Glazed help documentation for `require("researchctl")` and `require("codesign")`, with both a user guide and an API reference for each module.
+
+**Inferred user intent:** The user wants the newly built JavaScript APIs to be discoverable and usable through CLI help, not only through tests or source code.
+
+**Commit (code):** 1a821009d05a3f95b95dc65dc6313bbcae4c2cf5 — "Docs: add JavaScript API help guides"
+
+### What I did
+
+- Loaded the `glazed-help-page-authoring` skill and refreshed the authoritative style topics with:
+  - `glaze help how-to-write-good-documentation-pages`
+  - `glaze help writing-help-entries`
+- Added `cmd/researchctl/doc/researchctl-js-user-guide.md`.
+- Added `cmd/researchctl/doc/researchctl-js-api-reference.md`.
+- Added `cmd/researchctl/doc/codesign-js-user-guide.md`.
+- Added `cmd/researchctl/doc/codesign-js-api-reference.md`.
+- Updated `cmd/researchctl/doc/javascript-grammar.md` to link to the new researchctl JavaScript guide and reference.
+- Verified each new slug renders through the embedded Glazed help system.
+
+### Why
+
+- `require("researchctl")` and `require("codesign")` have different safety boundaries and usage contexts, so they need separate user-facing explanations.
+- The codesign API is larger and side-effectful; users need clear guidance on sweeps, artifacts, callback extension points, and why project loaders do not expose it.
+- API references reduce the need to inspect Go source or TypeScript golden files.
+
+### What worked
+
+- All four new help slugs rendered successfully:
+  - `researchctl-js-user-guide`
+  - `researchctl-js-api-reference`
+  - `codesign-js-user-guide`
+  - `codesign-js-api-reference`
+- `GOWORK=off go test ./cmd/researchctl/doc ./cmd/researchctl/cmds -count=1` passed.
+- `GOWORK=off go test ./... -count=1` passed.
+- `docmgr doctor --ticket RESEARCHCTL-003 --stale-after 30` passed.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The existing help integration already follows the canonical Glazed pattern: docs are embedded from `cmd/researchctl/doc`, loaded into a `help.HelpSystem`, and registered on the Cobra root.
+- The previous `javascript-grammar` page was useful as a quick overview, but it did not provide enough detail for all builder methods, safety boundaries, sweeps, artifacts, and callbacks.
+
+### What was tricky to build
+
+- The two JS APIs are intentionally asymmetric: `researchctl` is safe for project loading and graph construction, while `codesign` is an explicit execution API. The docs needed to repeat that boundary in multiple places without becoming redundant.
+- The API reference needed to describe current behavior rather than future aspirations, especially for sweep paths and callback semantics.
+
+### What warrants a second pair of eyes
+
+- Review the callback API documentation before external users depend on those callback signatures.
+- Review whether the existing `researchctl-javascript-grammar` page should eventually be folded into the new user guide or kept as a shorter compatibility overview.
+
+### What should be done in the future
+
+- Add executable examples or jsverbs scripts that mirror the examples from the help pages.
+- Consider a generated TypeScript declaration export command if users want editor integration outside the Go tests.
+
+### Code review instructions
+
+- Start with the four new files in `cmd/researchctl/doc/`.
+- Check that frontmatter slugs are unique and that examples match the actual builders in `pkg/gojamodules/researchctl` and `pkg/gojamodules/codesign`.
+- Validate with:
+  - `GOWORK=off go run ./cmd/researchctl help researchctl-js-user-guide`
+  - `GOWORK=off go run ./cmd/researchctl help researchctl-js-api-reference`
+  - `GOWORK=off go run ./cmd/researchctl help codesign-js-user-guide`
+  - `GOWORK=off go run ./cmd/researchctl help codesign-js-api-reference`
+  - `GOWORK=off go test ./... -count=1`
+
+### Technical details
+
+The rendered help page line counts during validation were:
+
+```text
+366 /tmp/help-codesign-js-api-reference.txt
+262 /tmp/help-codesign-js-user-guide.txt
+297 /tmp/help-researchctl-js-api-reference.txt
+217 /tmp/help-researchctl-js-user-guide.txt
 ```

@@ -113,3 +113,15 @@ Remaining RESEARCHCTL-003 phases committed as e625ff0eb5384fbfd85ad15494d0ffd88e
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module.go — Final codesign module exports
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/reference/01-investigation-diary.md — Final implementation diary
 
+
+## 2026-07-01
+
+Added Glazed help user guides and API references for both JavaScript APIs: researchctl module and codesign module.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/codesign-js-api-reference.md — Codesign JS API reference
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/codesign-js-user-guide.md — Codesign JS user guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/researchctl-js-api-reference.md — Researchctl JS API reference
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/researchctl-js-user-guide.md — Researchctl JS user guide
+
