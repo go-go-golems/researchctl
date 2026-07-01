@@ -65,45 +65,45 @@
 
 ### B.1 Registry
 
-- [ ] Create `pkg/codesign/registry` package.
-- [ ] Define `Device`, `Policy`, and `Metric` interfaces.
-- [ ] Define `DeviceFactory`, `PolicyFactory`, and `MetricFactory` types.
-- [ ] Implement duplicate-safe registration for devices, policies, and metrics.
-- [ ] Implement `CreateDevice`, `CreatePolicy`, and `CreateMetric`.
-- [ ] Add duplicate/missing-factory tests.
+- [x] Create `pkg/codesign/registry` package.
+- [x] Define `Device`, `Policy`, and `Metric` interfaces.
+- [x] Define `DeviceFactory`, `PolicyFactory`, and `MetricFactory` types.
+- [x] Implement duplicate-safe registration for devices, policies, and metrics.
+- [x] Implement `CreateDevice`, `CreatePolicy`, and `CreateMetric`.
+- [x] Add duplicate/missing-factory tests.
 
 ### B.2 Devices
 
-- [ ] Create `pkg/codesign/devices` package.
-- [ ] Implement `simple_device` using speed/setup cost.
-- [ ] Implement `bandwidth_device` using speed/setup cost plus transfer bytes and bandwidth.
-- [ ] Ensure `Estimate` does not mutate device state.
-- [ ] Ensure `Run` mutates only the selected device state.
-- [ ] Add unit tests for estimates and state mutation.
+- [x] Create `pkg/codesign/devices` package.
+- [x] Implement `simple_device` using speed/setup cost.
+- [x] Implement `bandwidth_device` using speed/setup cost plus transfer bytes and bandwidth.
+- [x] Ensure `Estimate` does not mutate device state.
+- [x] Ensure `Run` mutates only the selected device state.
+- [x] Add unit tests for estimates and state mutation.
 
 ### B.3 Policies
 
-- [ ] Create `pkg/codesign/policies` package.
-- [ ] Implement `first_available`.
-- [ ] Implement `min_finish_time`.
-- [ ] Implement `round_robin`.
-- [ ] Implement `prefer_accel_unless_small` as a demonstration policy.
-- [ ] Add tests for each policy.
+- [x] Create `pkg/codesign/policies` package.
+- [x] Implement `first_available`.
+- [x] Implement `min_finish_time`.
+- [x] Implement `round_robin`.
+- [x] Implement `prefer_accel_unless_small` as a demonstration policy.
+- [x] Add tests for each policy.
 
 ### B.4 Metrics
 
-- [ ] Create `pkg/codesign/metrics` package.
-- [ ] Implement `request_count`.
-- [ ] Implement `latency_p95`.
-- [ ] Implement `tasks_by_device`.
-- [ ] Add metric reducer tests using hand-built events.
+- [x] Create `pkg/codesign/metrics` package.
+- [x] Implement `request_count`.
+- [x] Implement `latency_p95`.
+- [x] Implement `tasks_by_device`.
+- [x] Add metric reducer tests using hand-built events.
 
 ### B.5 Phase B validation and bookkeeping
 
-- [ ] Run focused package tests.
+- [x] Run focused package tests.
 - [x] Run `GOWORK=off go test ./... -count=1`.
-- [ ] Update diary/changelog/doc relations.
-- [ ] Commit Phase B.
+- [x] Update diary/changelog/doc relations.
+- [x] Commit Phase B.
 
 ## Implementation Phase C — CPU simulator interpreter
 
