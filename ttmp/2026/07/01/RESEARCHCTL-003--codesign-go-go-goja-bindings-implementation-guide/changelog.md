@@ -60,3 +60,13 @@ Expanded RESEARCHCTL-003 tasks into detailed implementation phases for the codes
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/tasks.md — Detailed implementation tracking checklist
 
+
+## 2026-07-01
+
+Added retroactive ticket-local scripts for RESEARCHCTL-003 source review, docmgr bookkeeping/upload, and Phase 1 implementation validation provenance.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/02-source-review-commands.sh — Source review command provenance
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/05-phase1-validation.sh — Reusable Phase 1 validation script
+

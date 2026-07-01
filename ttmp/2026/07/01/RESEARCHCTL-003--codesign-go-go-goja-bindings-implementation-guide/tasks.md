@@ -39,6 +39,12 @@
 - [x] Commit ticket docs.
 - [x] Push branch.
 
+
+## Script provenance
+
+- [x] Add retroactive ticket scripts for ticket creation, source review, docmgr upload, Phase 1 file creation provenance, and Phase 1 validation.
+- [x] Store scripts under the RESEARCHCTL-003 `scripts/` directory.
+
 ## Implementation Phase 1 — Base `codesign` native module and single-run fluent grammar
 
 ### 1.1 Module skeleton

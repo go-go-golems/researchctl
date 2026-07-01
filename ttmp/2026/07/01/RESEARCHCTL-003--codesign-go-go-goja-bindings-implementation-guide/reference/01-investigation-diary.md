@@ -404,3 +404,71 @@ registerDevice(type, callbacks): void
 registerPolicy(type, callbacks): void
 registerMetric(type, callbacks): void
 ```
+
+## Step 5: Add Retroactive Script Provenance
+
+I added ticket-local scripts under the RESEARCHCTL-003 `scripts/` directory so the investigation, docmgr, upload, and Phase 1 implementation workflow is trackable from the ticket workspace. This was done retroactively because the first design and implementation steps used inline shell/Python commands rather than persisted scripts.
+
+The scripts are not all meant to be replayed blindly. Some record one-time creation commands for an already-existing ticket; others are reusable validation or source-review scripts. The important point is that future reviewers can see which command shapes were used and where to continue.
+
+### Prompt Context
+
+**User prompt (verbatim):** "store scripts in the scripts/ folder of the ticket so that we can track your steps."
+
+**User prompt (verbatim):** "(retroactively too)"
+
+**Assistant interpretation:** Persist the ad-hoc command sequences and implementation workflow scripts inside the ticket's `scripts/` directory, including scripts representing earlier steps that were originally executed inline.
+
+**Inferred user intent:** The user wants implementation work to be auditable and resumable through tracked ticket scripts rather than only terminal history.
+
+**Commit (code):** N/A — ticket workflow/script provenance step.
+
+### What I did
+
+- Added `scripts/01-create-ticket-and-docs.sh` for the original docmgr ticket/doc creation commands.
+- Added `scripts/02-source-review-commands.sh` for the source inspection commands used to examine the current Go runtime, old prototype bundle, and go-go-goja REPL APIs.
+- Added `scripts/03-docmgr-bookkeeping-and-upload.sh` for the doctor/upload pattern used after design updates.
+- Added `scripts/04-phase1-create-codesign-module-files.sh` to record the Phase 1 file set and validation commands for the current module implementation step.
+- Added `scripts/05-phase1-validation.sh` as the focused Phase 1 validation runner.
+
+### Why
+
+- The ticket should contain executable or inspectable traces of non-trivial workflow steps.
+- Persisted scripts make it easier to review and continue the work after context compaction.
+
+### What worked
+
+- The scripts directory now captures both retroactive design/bookkeeping steps and the current Phase 1 implementation validation path.
+
+### What didn't work
+
+- The earliest commands were not originally authored as standalone scripts, so the retroactive scripts record command patterns and provenance rather than being a perfect replay log of every prior tool call.
+
+### What I learned
+
+- For the remaining implementation phases, scripts should be created before or during the work, not reconstructed afterward.
+
+### What was tricky to build
+
+- Some commands are intentionally one-time operations, such as `docmgr ticket create-ticket`. I kept them as provenance scripts and added comments warning that they are not normal implementation scripts to rerun.
+
+### What warrants a second pair of eyes
+
+- Review whether future phase scripts should be fully replayable generators or lightweight provenance/validation scripts.
+
+### What should be done in the future
+
+- Add a numbered script for each future non-trivial phase before implementing that phase.
+
+### Code review instructions
+
+- Review `scripts/01-*` through `scripts/05-*` in the RESEARCHCTL-003 ticket.
+- Ensure future commits include scripts alongside implementation changes.
+
+### Technical details
+
+Script directory:
+
+```text
+ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/
+```
