@@ -125,3 +125,14 @@ Added Glazed help user guides and API references for both JavaScript APIs: resea
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/researchctl-js-api-reference.md — Researchctl JS API reference
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/researchctl-js-user-guide.md — Researchctl JS user guide
 
+
+## 2026-07-01
+
+Added exhaustive executable jsverbs examples for the researchctl and codesign JavaScript APIs, with scan and runtime invocation tests.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/jsverbs/codesign.js — Codesign JS examples
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/jsverbs/research.js — Researchctl JS examples
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/jsverbs_test.go — Executable example validation
+

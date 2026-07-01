@@ -26,6 +26,12 @@ RelatedFiles:
       Note: Glazed user guide for researchctl JS module
     - Path: examples/codesign/sweeps/offload-speed-sweep.yaml
       Note: Sweep example and smoke-test fixture
+    - Path: examples/jsverbs/README.md
+      Note: Runnable command catalog for both JavaScript APIs
+    - Path: examples/jsverbs/codesign.js
+      Note: Executable jsverbs examples for the codesign JavaScript API
+    - Path: examples/jsverbs/research.js
+      Note: Executable jsverbs examples for the researchctl JavaScript API
     - Path: pkg/codesign/compare/compare.go
       Note: Sweep comparison and reduction helpers
     - Path: pkg/codesign/devicefamilies/families.go
@@ -46,6 +52,8 @@ RelatedFiles:
       Note: Phase 1 native module registration and exports
     - Path: pkg/gojamodules/codesign/module_test.go
       Note: Phase 1 go-go-goja runtime integration tests
+    - Path: pkg/gojamodules/researchctl/jsverbs_test.go
+      Note: Scan and runtime coverage for the executable jsverbs examples
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/codesign-researchctl-bundle/00-readme.md
       Note: Original bundle overview describing the two IDE prototypes and combined workflow
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/codesign-researchctl-bundle/03-combined-codesign-researchctl/lib/codesign-bridge.js
@@ -56,6 +64,7 @@ LastUpdated: 2026-07-01T09:42:08.773319165-07:00
 WhatFor: Read this before resuming RESEARCHCTL-003 or implementing `pkg/gojamodules/codesign`.
 WhenToUse: Use when reviewing why the module API is function-first, why project loading remains restricted, and how the old UI prototypes map to the Go runtime.
 ---
+
 
 
 
@@ -790,4 +799,109 @@ The rendered help page line counts during validation were:
 262 /tmp/help-codesign-js-user-guide.txt
 297 /tmp/help-researchctl-js-api-reference.txt
 217 /tmp/help-researchctl-js-user-guide.txt
+```
+
+## Step 9: Add Executable jsverbs Examples for Both JavaScript APIs
+
+This step turned the new JavaScript API documentation into executable examples. The example tree now exercises both modules: `research.js` covers trusted project-graph construction through `require("researchctl")`, and `codesign.js` covers explicit runtime/workbench execution through `require("codesign")`.
+
+The examples are intentionally broad. They include minimal usage, reusable fragments, lifecycle graph modeling, reports and review rules, validation failures, `fromSpec`, canonical codesign runs, workload families, sweeps, comparisons, device-family metrics, JavaScript callbacks, manifests, and artifact-writing verbs.
+
+### Prompt Context
+
+**User prompt (verbatim):** "add executable jsverbs examples matching the doc, don't heesitate to be exhaustive in the number of examples"
+
+**Assistant interpretation:** Add runnable jsverbs examples corresponding to the user guides and API references for both JS modules, and include enough examples to cover the full documented API surface.
+
+**Inferred user intent:** The user wants documentation backed by executable examples so future readers can smoke-test and learn the APIs from working scripts.
+
+**Commit (code):** pending at time of diary entry — examples ready for commit after bookkeeping.
+
+### What I did
+
+- Expanded `examples/jsverbs/research.js` with research project graph verbs:
+  - `buildMinimalProject`
+  - `validateFixtureProject`
+  - `renderStatusSummary`
+  - `buildFragmentedProject`
+  - `buildLifecycleProject`
+  - `buildReportAndRulesProject`
+  - `validateBrokenProject`
+  - `wrapPlainSpecWithFromSpec`
+  - `summarizeResearchApiSurface`
+- Added `examples/jsverbs/codesign.js` with codesign runtime verbs:
+  - `buildRunSpec`
+  - `validateRunSpec`
+  - `runCanonical`
+  - `summarizeCanonical`
+  - `buildWorkloadVariants`
+  - `expandSpeedSweep`
+  - `runSpeedSweep`
+  - `compareSpeedSweep`
+  - `deviceFamilyRun`
+  - `callbackRun`
+  - `buildManifestOnly`
+  - `writeCanonicalArtifacts`
+  - `summarizeCodesignApiSurface`
+- Rewrote `examples/jsverbs/README.md` with command lines grouped by API and notes about the host module boundary.
+- Updated `pkg/gojamodules/researchctl/jsverbs_test.go` to scan all new verbs and invoke representative examples through a runtime exposing both `researchctl` and `codesign`.
+
+### Why
+
+- Help docs are more trustworthy when their main patterns are represented by executable examples.
+- The two JavaScript modules have different safety boundaries, and the examples make that distinction concrete.
+- Runtime tests catch drift between docs, jsverbs examples, and actual Goja module behavior.
+
+### What worked
+
+- `GOWORK=off go test ./pkg/gojamodules/researchctl -run Jsverb -count=1` passed.
+- `GOWORK=off go test ./pkg/gojamodules/... -count=1` passed.
+- `GOWORK=off go test ./... -count=1` passed.
+- `make logcopter-check` passed.
+- `make lint` passed.
+- `docmgr doctor --ticket RESEARCHCTL-003 --stale-after 30` passed.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The existing jsverbs tests are a good place to enforce example discoverability. Extending the scan list catches missing or renamed verbs immediately.
+- The runtime invocation test needs both modules whitelisted with `engine.MiddlewareOnly("researchctl", "codesign")` because the example directory now includes scripts for both APIs.
+
+### What was tricky to build
+
+- Some codesign examples write artifacts by design. The README and jsverb fields now make output directories explicit, and the automated tests invoke representative non-writing examples to avoid polluting the repository.
+- The examples need to be exhaustive without becoming fragile. I kept each verb focused on one documented API pattern and added one aggregate summary verb for each module.
+
+### What warrants a second pair of eyes
+
+- Review whether the artifact-writing defaults should remain under `artifacts/jsverbs/...` or require explicit `--out` in a future stricter host.
+- Review whether `compareSpeedSweep` should write to a temporary directory by convention once the host supports richer default value interpolation.
+
+### What should be done in the future
+
+- Add a dedicated researchctl-hosted jsverbs command or documented host invocation that imports the researchctl modules, since the upstream generic `go-go-goja/cmd/jsverbs-example` does not automatically import repository-local modules.
+
+### Code review instructions
+
+- Start with `examples/jsverbs/README.md` to see the intended command surface.
+- Review `examples/jsverbs/research.js` against `cmd/researchctl/doc/researchctl-js-user-guide.md` and `cmd/researchctl/doc/researchctl-js-api-reference.md`.
+- Review `examples/jsverbs/codesign.js` against `cmd/researchctl/doc/codesign-js-user-guide.md` and `cmd/researchctl/doc/codesign-js-api-reference.md`.
+- Validate with:
+  - `GOWORK=off go test ./pkg/gojamodules/... -count=1`
+  - `GOWORK=off go test ./... -count=1`
+
+### Technical details
+
+The representative runtime test invokes:
+
+```text
+research validate-fixture-project
+research validate-broken-project
+codesign run-canonical
+codesign expand-speed-sweep
+codesign callback-run
+codesign summarize-codesign-api-surface
 ```
