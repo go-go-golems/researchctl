@@ -241,7 +241,7 @@ The provider is intentionally configuration-free. Both modules already accept ru
 
 **Inferred user intent:** The user wants execution, not only design: provider code, examples, validation, and documentation should land in reviewable commits.
 
-**Commit (code):** pending at time of diary entry — provider package ready for commit after bookkeeping.
+**Commit (code):** ad3bbcb590365e630eccb4f88bde6afd0040e396 — "Implement xgoja provider package"
 
 ### What I did
 
