@@ -456,3 +456,75 @@ New glossary path:
 ```text
 ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/04-glossary-for-implementation-language.md
 ```
+
+## Step 4: Expand Implementation Phases and Tasks
+
+I converted the implementation guide's PR plan into an explicit task checklist in the RESEARCHCTL-002 ticket. The checklist now breaks the work into seven implementation phases: codesign run spec/events, registry/devices/policies/metrics, simulator interpreter, artifacts/manifests, experiment CLI, manifest-to-research bridge, and final report/completion/docs integration.
+
+This turns the design guide into an execution plan that can be checked off phase by phase. It also gives each commit a natural boundary: one phase should be implemented, validated, documented, and committed before the next phase begins.
+
+### Prompt Context
+
+**User prompt (verbatim):** "adddetailed phases and then tasks per phase to the ticket and then implemment them one by one, committing at a ppropriate intervals and keeping a detailed diary."
+
+**Assistant interpretation:** Expand the ticket tasks into detailed implementation phases, then start implementing those phases sequentially with commits and diary updates.
+
+**Inferred user intent:** The user wants to move from design documentation into disciplined implementation work, while preserving the docmgr/diary workflow.
+
+**Commit (code):** N/A — task planning only.
+
+### What I did
+
+- Rewrote `tasks.md` with implementation phases A through G.
+- Added detailed subtask checklists for:
+  - `pkg/codesign/spec`
+  - `pkg/codesign/events`
+  - registry/devices/policies/metrics
+  - simulator interpreter
+  - artifacts and manifests
+  - experiment CLI commands
+  - research manifest bridge
+  - reports/completion/docs integration
+- Added per-phase validation/bookkeeping tasks.
+
+### Why
+
+- The design guide was comprehensive but not directly checkable.
+- Detailed task phases make it clear when to commit and what validation belongs to each phase.
+
+### What worked
+
+- The phases map directly to the guide's proposed PR breakdown and the JavaScript reference implementation layers.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Phase A should be implemented first because every later simulator, registry, artifact, and CLI package needs the run spec and event stream vocabulary.
+
+### What was tricky to build
+
+- The task list needed to be detailed enough for execution without turning into a second design document. I kept architecture rationale in the guide and made `tasks.md` action-oriented.
+
+### What warrants a second pair of eyes
+
+- Review whether Phase E (`experiment scaffold-run`) should wait until after manifest import, or whether it belongs before `experiment run` UX stabilizes.
+
+### What should be done in the future
+
+- Implement Phase A next and check off its tasks only after tests pass.
+
+### Code review instructions
+
+- Review `tasks.md` in the RESEARCHCTL-002 ticket.
+- Compare the phases against `design-doc/01-cpu-gpu-codesign-experiment-implementation-guide.md`.
+
+### Technical details
+
+Task file:
+
+```text
+ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/tasks.md
+```
