@@ -1,0 +1,27 @@
+{
+  "name": "researchctl-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx src/resultGuards.test.ts",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.12.1",
+    "@vitejs/plugin-react": "latest",
+    "vite": "latest",
+    "typescript": "~6.0.2",
+    "tsx": "^4.21.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "replapi-types": "file:../../../go-go-goja/web/packages/replapi-types"
+  },
+  "devDependencies": {
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/node": "^24.10.1"
+  }
+}

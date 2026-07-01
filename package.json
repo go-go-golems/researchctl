@@ -1,0 +1,10 @@
+{
+  "name": "researchctl-workspace",
+  "private": true,
+  "scripts": {
+    "workbench:dev": "pnpm --dir web/workbench dev",
+    "workbench:typecheck": "pnpm --dir web/workbench typecheck",
+    "workbench:test": "pnpm --dir web/workbench test",
+    "workbench:build": "pnpm --dir web/workbench build"
+  }
+}

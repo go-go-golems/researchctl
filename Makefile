@@ -1,4 +1,4 @@
-.PHONY: gifs logcopter-generate logcopter-check
+.PHONY: gifs logcopter-generate logcopter-check frontend-install frontend-typecheck frontend-test frontend-build frontend-check
 
 all: gifs
 
@@ -33,6 +33,20 @@ test:
 build:
 	GOWORK=off go generate ./...
 	GOWORK=off go build ./...
+
+frontend-install:
+	pnpm install
+
+frontend-typecheck:
+	pnpm workbench:typecheck
+
+frontend-test:
+	pnpm workbench:test
+
+frontend-build:
+	pnpm workbench:build
+
+frontend-check: frontend-typecheck frontend-test frontend-build
 
 logcopter-generate:
 	GOWORK=off go generate ./...

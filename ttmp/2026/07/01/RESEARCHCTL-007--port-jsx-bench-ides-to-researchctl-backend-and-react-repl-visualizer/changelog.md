@@ -61,3 +61,15 @@ Phase 3 implementation: added experiment scaffold-run, import-manifest-plan, and
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/workbench.go — Experiment/artifact endpoint implementation
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md — Phase 3 checklist completion
 
+
+## 2026-07-01
+
+Phase 4 implementation: added a Vite/React/TypeScript workbench foundation with protobuf replapi client, workbench endpoint client, legacy bench IDE styling/widgets, session picker, and Makefile frontend validation.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/Makefile — frontend-check target
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — React workbench shell
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/api/replapi.ts — Typed replapi client
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/styles/workbench.css — Legacy styling reuse
+

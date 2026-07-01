@@ -12,6 +12,8 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: Makefile
+      Note: Frontend validation targets
     - Path: cmd/researchctl/cmds/commands_test.go
       Note: Serve command help registration test
     - Path: cmd/researchctl/cmds/root.go
@@ -44,12 +46,22 @@ RelatedFiles:
         Detailed phase/task tracking
         Phase 2 tasks marked complete
         Phase 3 tasks marked complete
+        Phase 4 checklist completion
+    - Path: web/workbench/src/App.tsx
+      Note: Phase 4 React workbench shell and session picker
+    - Path: web/workbench/src/api/replapi.ts
+      Note: Schema-first replapi frontend client
+    - Path: web/workbench/src/components/WorkbenchWidgets.tsx
+      Note: Reusable metric/timeline/graph/table widgets
+    - Path: web/workbench/src/styles/workbench.css
+      Note: Legacy bench IDE styling reused for React workbench
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -558,3 +570,119 @@ curl -X POST /api/workbench/experiments/import-manifest-plan \
 
 curl '/api/workbench/artifacts/events?path=artifacts/events.jsonl'
 ```
+
+## Step 6: Build Phase 4 React Workbench Foundation with Legacy Styling
+
+This step added the first React/Vite frontend for the workbench and intentionally reused the visual language from the legacy bench IDE prototypes. The new shell keeps the old dark palette, green accent, monospace-heavy tabs/editor/console, status pills, metric cards, graph preview, table styling, and device timeline widget rather than introducing a fresh application style.
+
+The frontend is still a foundation slice: it wires real API clients for protobuf `replapi` sessions and workbench project endpoints, but the richer codesign visualizers and graph editing workflows remain later phases. The important outcome is that the app now has a typed, validated frontend skeleton that visually resembles the prototype the user wanted preserved.
+
+### Prompt Context
+
+**User prompt (verbatim):** "reuse the styling of the existing JSX and its widgets and such as much as possible."
+
+**Assistant interpretation:** When building the React workbench, carry over the legacy bench IDE's visual design and widgets instead of creating an unrelated UI.
+
+**Inferred user intent:** The user wants continuity with the earlier prototype so the new backend-backed workbench feels like a port/evolution of the JSX/HTML IDE rather than a redesign.
+
+**Commit (code):** N/A — pending commit for Phase 4 at time of diary entry.
+
+### What I did
+
+- Added a pnpm workspace and root workbench scripts.
+- Added `web/workbench` with Vite, React, TypeScript, and local `replapi-types` dependency.
+- Added protobuf-backed frontend API helpers for:
+  - listing sessions;
+  - creating sessions;
+  - evaluating source through `/api/sessions/{id}/evaluate`.
+- Added workbench API helpers for health, project validation, and project status.
+- Added a React app shell with:
+  - topbar, status pill, health/run actions;
+  - tabbed editor pane;
+  - preset row and session picker;
+  - console log area;
+  - visualization cards for metrics, graph preview, artifact timeline, and runtime result table fallback.
+- Adapted legacy prototype CSS tokens/widgets into `web/workbench/src/styles/workbench.css`.
+- Added IBM Plex Sans/Mono font links to match the old HTML prototype.
+- Added Makefile frontend targets and validated with `make frontend-check`.
+- Captured a visual smoke screenshot: `researchctl-workbench-phase4-updated.png`.
+
+### Why
+
+- The backend now exposes enough workbench and REPL endpoints for a frontend foundation.
+- Reusing the old styling reduces design risk and preserves recognizable affordances from the prototype: tabs, console, metrics, timeline, graph lanes/nodes, and status pills.
+- Local `replapi-types` keeps frontend transport schema-first instead of treating REPL responses as untyped JSON.
+
+### What worked
+
+Frontend validation passed:
+
+```bash
+make frontend-check
+```
+
+This runs:
+
+```bash
+pnpm workbench:typecheck
+pnpm workbench:test
+pnpm workbench:build
+```
+
+The Vite dev app loaded at `http://127.0.0.1:5173/`. The only initial browser console issue was a missing `/favicon.ico`, fixed with an inline SVG favicon.
+
+### What didn't work
+
+Initial typecheck failed with:
+
+```text
+src/App.tsx(7,8): error TS2882: Cannot find module or type declarations for side-effect import of './styles/workbench.css'.
+src/api/replapi.ts(40,48): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'JsonValue'.
+src/api/replapi.ts(51,43): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'JsonValue'.
+src/resultGuards.test.ts(1,20): error TS2591: Cannot find name 'node:assert/strict'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node` and then add 'node' to the types field in your tsconfig.
+```
+
+Fixes:
+
+- Added `"types": ["node", "vite/client"]` to the workbench `tsconfig.json`.
+- Cast decoded response bodies to `JsonValue` before `fromJson(...)`.
+
+### What I learned
+
+- The published/local `replapi-types` package exports compiled `dist/`, and the sibling checkout already has that built, so a local `file:` dependency works for Phase 4.
+- Vite/React can preserve the old prototype styling cleanly by treating the HTML prototype CSS as the source design system and moving widgets into small React components.
+
+### What was tricky to build
+
+- The frontend must use typed protobuf JSON decoding while still working with `fetch`, whose `response.json()` returns `unknown`. The solution was to keep the transport helper strict and cast only at the protobuf JSON boundary.
+- The first screenshot did not show the timeline in the initial viewport, so the card order was changed to surface the legacy device timeline earlier.
+- The old prototype used font links directly in the HTML; the new Vite app needed those links copied into `index.html` to better match the visual weight and spacing.
+
+### What warrants a second pair of eyes
+
+- Review whether the local `file:../../../go-go-goja/web/packages/replapi-types` dependency is acceptable long-term or should become a versioned npm dependency once the PR/package version is published.
+- Review the visual fidelity against the old `codesign-bench.html`, especially as Phase 5 replaces placeholder timeline/graph data with real event streams.
+- Review whether the session picker should grow into a richer session history panel in Phase 5/6.
+
+### What should be done in the future
+
+- Phase 5 should replace placeholder visual data with real codesign events and metrics.
+- Phase 6 should turn project validation/status into a real graph editor and manifest import review UI.
+- Phase 7 should add production embedding so `researchctl serve` can serve the built SPA from the Go binary.
+
+### Code review instructions
+
+- Start at `web/workbench/src/App.tsx` for the shell and API wiring.
+- Review `web/workbench/src/styles/workbench.css` against the legacy prototype styling.
+- Review `web/workbench/src/api/replapi.ts` for schema-first protobuf JSON decoding.
+- Validate with `make frontend-check`.
+
+### Technical details
+
+Key files:
+
+- `web/workbench/package.json`: frontend scripts and dependencies.
+- `web/workbench/src/api/replapi.ts`: protobuf REPL API client.
+- `web/workbench/src/api/workbench.ts`: researchctl workbench endpoint client.
+- `web/workbench/src/components/WorkbenchWidgets.tsx`: reusable cards, metric row, timeline, graph preview, status pill, data table.
+- `web/workbench/src/styles/workbench.css`: legacy bench-inspired design system.

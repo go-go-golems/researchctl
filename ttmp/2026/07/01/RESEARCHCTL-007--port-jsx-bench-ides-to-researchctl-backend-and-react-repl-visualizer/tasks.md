@@ -43,12 +43,13 @@
 
 ## Phase 4 — React workbench foundation
 
-- [ ] Add `web/workbench` Vite + React + TypeScript scaffold.
-- [ ] Add package scripts for dev, typecheck, test, and build.
-- [ ] Add frontend API client for replapi sessions using generated `replapi-types` when the dependency version is available.
-- [ ] Add frontend API client for researchctl workbench endpoints.
-- [ ] Add session picker, editor shell, output panel, and JSON/table fallback renderer.
-- [ ] Add frontend typecheck/test validation to Makefile or CI.
+- [x] Add `web/workbench` Vite + React + TypeScript scaffold.
+- [x] Add package scripts for dev, typecheck, test, and build.
+- [x] Add frontend API client for replapi sessions using generated `replapi-types` when the dependency version is available.
+- [x] Add frontend API client for researchctl workbench endpoints.
+- [x] Reuse the legacy bench IDE visual language for tokens, topbar, tabs, editor wells, console, cards, metric widgets, timelines, graph previews, status pills, and tables.
+- [x] Add session picker, editor shell, output panel, and JSON/table fallback renderer.
+- [x] Add frontend typecheck/test validation to Makefile or CI.
 
 ## Phase 5 — Codesign visualizers
 
