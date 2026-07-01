@@ -136,3 +136,12 @@ Added exhaustive executable jsverbs examples for the researchctl and codesign Ja
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/jsverbs/research.js — Researchctl JS examples
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/jsverbs_test.go — Executable example validation
 
+
+## 2026-07-01
+
+Added intern guide (doc 04): synthesizes the implemented JS/Go APIs into an onboarding doc explaining the simulator execution model, device cost formulas, workload/policy/metric registries, sweep+comparison layer, the JS callback bridge for novel cost formulas, and a sequenced first-pass experiment plan. States honestly which RESEARCHCTL-003 wants are implemented vs stub. Verified worked-example sweep runs and shows the roofline regime flip.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/devices/devices.go — Documents the two built-in cost formulas and their single-slot/serial limits
+
