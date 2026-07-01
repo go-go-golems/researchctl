@@ -66,11 +66,16 @@
  * reject device has near-zero latency), goodput > 0 (accepted requests meet
  * the SLO).
  *
- * NOTE: The p95 metric is computed over ALL request_completed events, including
- * rejected ones (which complete near-instantly). So admission's overall p95
- * will be low *because* rejected requests pull it down. To isolate the effect,
- * we also report task_time_by_device to see how much time the primary device
- * spent vs the reject device.
+ * METRICS (fixed): Two inline callback metrics are used for both runs:
+ *   - servedGoodputMetric: counts only request_completed events whose
+ *     task_completed fired on the "primary" device. Rejected requests
+ *     (completed on "reject" with near-zero latency) are EXCLUDED so they
+ *     do not inflate goodput.
+ *   - servedLatencyP95Metric: p95 of only requests served by the primary
+ *     device, so rejected requests do not pull the percentile down.
+ * Both runs also report the built-in latency_p95 ("lat_all") over ALL
+ * requests for comparison; the admission run's lat_all is low because
+ * rejected requests pull it down — this confirms the metric fix is needed.
  *
  * ----------------------------------------------------------------------------
  * USE OF THE RESULT
@@ -88,16 +93,73 @@
  */
 
 const codesign = require("codesign");
-const { goodputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH18-A3-ADMISSION";
 const OUT = "/tmp/researchctl-js-first/ch18-kv-cache/a3-admission-control";
 const SLO_NS = 80000;
 const BUSY_THRESHOLD_NS = 5000; // reject if device busy beyond this
+const PRIMARY_ID = "primary";
 
 function metric(result, id) {
   const m = result.metrics.find(x => x.id === id);
   return m ? m.value : null;
+}
+
+// --- Fixed metrics: count only requests served by the PRIMARY device ---
+
+/**
+ * servedGoodputMetric — count requests served by primaryDeviceId that meet the
+ * SLO. Rejected requests (completed on the reject device with near-zero
+ * latency) are EXCLUDED so they do not inflate goodput.
+ */
+function servedGoodputMetric(cfg) {
+  const sloNs = cfg.sloNs;
+  const primaryDeviceId = cfg.primaryDeviceId;
+  return events => {
+    // Collect requestIds whose task_completed fired on the primary device.
+    const primaryReqs = {};
+    for (const e of events) {
+      if (e.eventType === "task_completed" && e.deviceId === primaryDeviceId && e.requestId) {
+        primaryReqs[e.requestId] = true;
+      }
+    }
+    // Count request_completed for those requestIds that meet the SLO.
+    let meeting = 0;
+    for (const e of events) {
+      if (e.eventType === "request_completed" && primaryReqs[e.requestId]) {
+        const lat = (e.metadata && e.metadata.latencyNs) != null ? e.metadata.latencyNs : Infinity;
+        if (lat <= sloNs) meeting++;
+      }
+    }
+    return { value: meeting, unit: "requests" };
+  };
+}
+
+/**
+ * servedLatencyP95Metric — p95 latency of ONLY requests served by the primary
+ * device. Rejected requests (near-zero latency) are excluded so they do not
+ * pull the percentile down.
+ */
+function servedLatencyP95Metric(cfg) {
+  const primaryDeviceId = cfg.primaryDeviceId;
+  return events => {
+    const primaryReqs = {};
+    for (const e of events) {
+      if (e.eventType === "task_completed" && e.deviceId === primaryDeviceId && e.requestId) {
+        primaryReqs[e.requestId] = true;
+      }
+    }
+    const lats = [];
+    for (const e of events) {
+      if (e.eventType === "request_completed" && primaryReqs[e.requestId]) {
+        lats.push((e.metadata && e.metadata.latencyNs) || 0);
+      }
+    }
+    if (lats.length === 0) return { value: 0, unit: "ns" };
+    lats.sort((a, b) => a - b);
+    const idx = Math.min(lats.length - 1, Math.floor(0.95 * lats.length));
+    return { value: lats[idx], unit: "ns" };
+  };
 }
 
 function buildAcceptAllRun() {
@@ -115,8 +177,9 @@ function buildAcceptAllRun() {
       }))
     .policy("first_available")
     .metrics(m => m
-      .latencyP95("lat")
-      .callback("goodput", goodputMetric({ sloNs: SLO_NS }))
+      .latencyP95("lat_all")
+      .callback("lat_primary", servedLatencyP95Metric({ primaryDeviceId: PRIMARY_ID }))
+      .callback("goodput_primary", servedGoodputMetric({ sloNs: SLO_NS, primaryDeviceId: PRIMARY_ID }))
       .requestCount("rc")
       .tasksByDevice("tbd"));
 }
@@ -150,8 +213,9 @@ function buildAdmissionRun() {
       return "primary";
     })
     .metrics(m => m
-      .latencyP95("lat")
-      .callback("goodput", goodputMetric({ sloNs: SLO_NS }))
+      .latencyP95("lat_all")
+      .callback("lat_primary", servedLatencyP95Metric({ primaryDeviceId: PRIMARY_ID }))
+      .callback("goodput_primary", servedGoodputMetric({ sloNs: SLO_NS, primaryDeviceId: PRIMARY_ID }))
       .requestCount("rc")
       .tasksByDevice("tbd"));
 }
@@ -163,11 +227,16 @@ function main() {
   const acceptRes = acceptAllRun.run({ runId: "accept-all" });
   const admissionRes = admissionRun.run({ runId: "admission" });
 
-  const acceptLat = metric(acceptRes, "lat");
-  const admissionLat = metric(admissionRes, "lat");
-  const acceptGoodput = metric(acceptRes, "goodput");
-  const admissionGoodput = metric(admissionRes, "goodput");
+  // Use primary-served metrics for both runs (for accept-all, all requests
+  // are on the primary device, so these match the standard metrics).
+  const acceptLatAll = metric(acceptRes, "lat_all");
+  const acceptLatPrimary = metric(acceptRes, "lat_primary");
+  const acceptGoodput = metric(acceptRes, "goodput_primary");
   const acceptTbd = metric(acceptRes, "tbd");
+
+  const admissionLatAll = metric(admissionRes, "lat_all");
+  const admissionLatPrimary = metric(admissionRes, "lat_primary");
+  const admissionGoodput = metric(admissionRes, "goodput_primary");
   const admissionTbd = metric(admissionRes, "tbd");
 
   codesign.writeArtifacts(acceptAllRun, acceptRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
@@ -180,20 +249,30 @@ function main() {
     sloNs: SLO_NS,
     busyThresholdNs: BUSY_THRESHOLD_NS,
     acceptAll: {
-      latencyP95: acceptLat,
-      goodput: acceptGoodput,
+      latencyP95_all: acceptLatAll,
+      latencyP95_primary: acceptLatPrimary,
+      goodput_primary: acceptGoodput,
       requestCount: metric(acceptRes, "rc"),
       tasksByDevice: acceptTbd,
     },
     admissionControl: {
-      latencyP95: admissionLat,
-      goodput: admissionGoodput,
+      latencyP95_all: admissionLatAll,
+      latencyP95_primary: admissionLatPrimary,
+      goodput_primary: admissionGoodput,
       requestCount: metric(admissionRes, "rc"),
       tasksByDevice: admissionTbd,
     },
     conclusion: {
-      admissionGoodputPreserved: admissionGoodput > 0 && (acceptGoodput === 0 || admissionGoodput > acceptGoodput),
-      admissionLatencyBounded: admissionLat < acceptLat,
+      // Goodput for accepted requests should be preserved (> 0) even though
+      // many requests were rejected.
+      admissionGoodputPreserved: admissionGoodput > 0,
+      admissionGoodputVsAcceptAll: admissionGoodput >= acceptGoodput,
+      // Accepted-request latency (primary-only p95) should be bounded — much
+      // lower than accept-all's primary-only p95 (which includes queueing).
+      admissionLatencyBounded: admissionLatPrimary < acceptLatPrimary,
+      // The all-request p95 for admission is low because rejected requests
+      // pull it down — this is expected and is why we report lat_primary.
+      admissionAllP95PulledDownByRejects: admissionLatAll < admissionLatPrimary,
       rejectedCount: admissionTbd && admissionTbd["reject"] ? admissionTbd["reject"] : 0,
       acceptedCount: admissionTbd && admissionTbd["primary"] ? admissionTbd["primary"] : 0,
     },
