@@ -108,3 +108,54 @@ func TestRenderCommand(t *testing.T) {
 		t.Fatalf("bad render: %s", out)
 	}
 }
+
+func TestExperimentRunCommand(t *testing.T) {
+	root := t.TempDir()
+	out, err := execute("experiment", "run", "../../../testdata/codesign/valid_two_device/run.yaml", "--out", root, "--run-id", "run-test", "--events", "--output", "json")
+	if err != nil {
+		t.Fatalf("experiment run failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"manifestPath"`) || !strings.Contains(out, `"runId": "run-test"`) {
+		t.Fatalf("bad experiment run output: %s", out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "experiments", "EXP-001", "runs", "run-test_cpu-sim", "run_manifest.json")); err != nil {
+		t.Fatalf("expected manifest: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "experiments", "EXP-001", "runs", "run-test_cpu-sim", "events.jsonl")); err != nil {
+		t.Fatalf("expected events: %v", err)
+	}
+}
+
+func TestExperimentRunCommandInvalidSpec(t *testing.T) {
+	out, err := execute("experiment", "run", "../../../testdata/codesign/invalid_missing_root/run.yaml", "--out", t.TempDir(), "--output", "json")
+	if err == nil {
+		t.Fatalf("expected invalid run spec error")
+	}
+	if !strings.Contains(out, "unsupported_schema_version") {
+		t.Fatalf("expected validation output, got %s", out)
+	}
+}
+
+func TestExperimentScaffoldRunCommand(t *testing.T) {
+	root := t.TempDir()
+	out, err := execute("experiment", "scaffold-run", "../../../testdata/fixtures/valid_simulation_sprint/project.yaml", "EXP-001", "--out", root, "--output", "json")
+	if err != nil {
+		t.Fatalf("scaffold run failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"experimentId": "EXP-001"`) {
+		t.Fatalf("bad scaffold output: %s", out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "experiments", "EXP-001", "run.yaml")); err != nil {
+		t.Fatalf("expected scaffolded run spec: %v", err)
+	}
+}
+
+func TestExperimentImportManifestCommand(t *testing.T) {
+	out, err := execute("experiment", "import-manifest", "../../../testdata/fixtures/codesign_manifest_project/project.yaml", "../../../pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.json", "--dry-run", "--output", "json")
+	if err != nil {
+		t.Fatalf("import manifest failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"operation": "add-evidence"`) || !strings.Contains(out, `"operation": "update-experiment-status"`) {
+		t.Fatalf("bad import manifest output: %s", out)
+	}
+}

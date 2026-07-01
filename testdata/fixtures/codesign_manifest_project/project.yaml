@@ -1,0 +1,34 @@
+schemaVersion: 1
+kind: ResearchProject
+name: Codesign manifest project
+hypotheses:
+  - id: H-001
+    claim: Accelerator wins for compute-heavy inference.
+    status: open
+    priority: P1
+    testedBy: [EXP-001]
+    confidence: unknown
+experiments:
+  - id: EXP-001
+    title: Two-device break-even
+    status: planned
+    priority: P1
+    hypotheses: [H-001]
+    expectedArtifacts:
+      - type: run_manifest
+        required: true
+    metrics:
+      - name: latency_p95
+        unit: ns
+        required: true
+      - name: tasks_by_device
+        unit: tasks
+        required: true
+    successCriteria:
+      - Accelerator handles a majority of tasks.
+reviewRules:
+  - id: RULE-EXP-DONE
+    name: Done experiment gate
+    type: done-experiment
+    appliesTo: [experiment]
+    targetState: done

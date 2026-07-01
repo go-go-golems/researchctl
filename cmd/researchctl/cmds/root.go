@@ -31,6 +31,7 @@ func NewRootCommand() *cobra.Command {
 	root.AddCommand(NewApplyCommand())
 	root.AddCommand(NewCheckDoneCommand())
 	root.AddCommand(NewRenderCommand())
+	root.AddCommand(NewExperimentCommand())
 	helpSystem := help.NewHelpSystem()
 	if err := doc.AddDocToHelpSystem(helpSystem); err != nil {
 		fmt.Fprintf(os.Stderr, "warning: failed to load help docs: %v\n", err)
