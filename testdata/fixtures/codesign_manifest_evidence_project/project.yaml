@@ -1,0 +1,76 @@
+schemaVersion: 1
+kind: ResearchProject
+name: Codesign manifest evidence project
+hypotheses:
+  - id: H-001
+    claim: Accelerator wins for compute-heavy inference.
+    status: supported
+    priority: P1
+    testedBy: [EXP-001]
+    evidence: [EVD-EXP-001-run-test]
+    confidence: high
+experiments:
+  - id: EXP-001
+    title: Two-device break-even
+    status: done
+    priority: P1
+    hypotheses: [H-001]
+    expectedArtifacts:
+      - type: run_manifest
+        required: true
+    metrics:
+      - name: latency_p95
+        unit: ns
+        required: true
+      - name: tasks_by_device
+        unit: tasks
+        required: true
+    successCriteria:
+      - Accelerator handles a majority of tasks.
+evidence:
+  - id: EVD-EXP-001-run-test
+    summary: Codesign cpu-sim run run-test for Two-device break-even
+    kind: codesign_run_manifest
+    status: processed
+    supports: [H-001]
+    artifactRefs:
+      - experiments/EXP-001/runs/run-test_cpu-sim/run_manifest.json
+    metadata:
+      backend: cpu-sim
+      runId: run-test
+      eventCount: 502
+      metrics:
+        - id: latency_p95
+          value: 115100
+          unit: ns
+        - id: tasks_by_device
+          value:
+            accel0: 87
+            cpu0: 13
+          unit: tasks
+decisions:
+  - id: DEC-001
+    title: Prefer accelerator for compute-heavy inference
+    status: accepted
+    conclusion: Use min_finish_time scheduling for the compute-heavy inference stage.
+    evidence: [EVD-EXP-001-run-test]
+    confidence: medium
+reports:
+  - id: RPT-CODESIGN
+    title: Codesign metrics report
+    status: done
+    includes: [EXP-001, EVD-EXP-001-run-test, DEC-001]
+    blocks:
+      - type: summary
+      - type: experiments
+        refs: [EXP-001]
+      - type: codesign-metrics
+        refs: [EVD-EXP-001-run-test]
+      - type: decisions
+        refs: [DEC-001]
+reviewRules:
+  - id: RULE-EXP-DONE
+    name: Done experiment gate
+    type: done-experiment
+    appliesTo: [experiment]
+    targetState: done

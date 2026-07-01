@@ -1,6 +1,7 @@
 package render
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -13,7 +14,7 @@ import (
 
 func DefaultRegistry() *plugin.Registry {
 	r := plugin.NewRegistry()
-	for _, rr := range []plugin.ReportBlockRenderer{summaryBlock{}, hypothesesBlock{}, experimentsBlock{}, evidenceBlock{}, decisionsBlock{}, sourceCardsBlock{}, risksBlock{}} {
+	for _, rr := range []plugin.ReportBlockRenderer{summaryBlock{}, hypothesesBlock{}, experimentsBlock{}, evidenceBlock{}, decisionsBlock{}, sourceCardsBlock{}, codesignMetricsBlock{}, risksBlock{}} {
 		if err := r.RegisterReportBlock(rr); err != nil {
 			panic(err)
 		}
@@ -226,6 +227,77 @@ func (sourceCardsBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string
 		b.WriteString("- No sources selected.\n")
 	}
 	return b.String(), nil
+}
+
+type codesignMetricsBlock struct{}
+
+func (codesignMetricsBlock) Type() string { return "codesign-metrics" }
+func (codesignMetricsBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string, error) {
+	var b strings.Builder
+	b.WriteString("## Codesign Metrics\n\n")
+	b.WriteString("| Evidence | Backend | Metric | Value | Unit |\n")
+	b.WriteString("| --- | --- | --- | --- | --- |\n")
+	count := 0
+	for _, n := range nodesFor(ctx, graph.KindEvidence) {
+		e := n.Source.(*spec.EvidenceSpec)
+		if e.Kind != "codesign_run_manifest" {
+			continue
+		}
+		backend, _ := e.Metadata["backend"].(string)
+		for _, metric := range metadataMetrics(e.Metadata["metrics"]) {
+			b.WriteString(fmt.Sprintf("| %s | %s | %s | %s | %s |\n", e.ID, backend, metric.ID, formatMetricValue(metric.Value), metric.Unit))
+			count++
+		}
+	}
+	if count == 0 {
+		return "## Codesign Metrics\n\n- No codesign metric evidence selected.\n", nil
+	}
+	return b.String(), nil
+}
+
+type metricRow struct {
+	ID    string
+	Value any
+	Unit  string
+}
+
+func metadataMetrics(v any) []metricRow {
+	items, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := []metricRow{}
+	for _, item := range items {
+		var m map[string]any
+		switch x := item.(type) {
+		case map[string]any:
+			m = x
+		case spec.JsonObject:
+			m = map[string]any(x)
+		default:
+			continue
+		}
+		id, _ := m["id"].(string)
+		unit, _ := m["unit"].(string)
+		out = append(out, metricRow{ID: id, Value: m["value"], Unit: unit})
+	}
+	return out
+}
+
+func formatMetricValue(v any) string {
+	switch x := v.(type) {
+	case spec.JsonObject:
+		b, err := json.Marshal(map[string]any(x))
+		if err == nil {
+			return string(b)
+		}
+	case map[string]any:
+		b, err := json.Marshal(x)
+		if err == nil {
+			return string(b)
+		}
+	}
+	return fmt.Sprint(v)
 }
 
 type risksBlock struct{}

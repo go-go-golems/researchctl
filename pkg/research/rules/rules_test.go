@@ -60,3 +60,13 @@ func TestResolvedHypothesisRule(t *testing.T) {
 		t.Fatalf("expected unresolved hypothesis failure: %#v", fail)
 	}
 }
+
+func TestDoneExperimentRuleAcceptsManifestMetrics(t *testing.T) {
+	result, err := rules.CheckEntity(readFixture(t, "codesign_manifest_evidence_project"), "EXP-001", nil)
+	if err != nil {
+		t.Fatalf("manifest experiment check: %v", err)
+	}
+	if !result.OK {
+		t.Fatalf("expected manifest-backed experiment to pass: %#v", result.Findings)
+	}
+}

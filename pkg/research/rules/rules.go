@@ -108,6 +108,9 @@ func (doneExperimentRule) Check(ctx plugin.ReviewContext, rule spec.ReviewRuleSp
 			out = append(out, finding(rule, ctx.Entity, "required metric has no name", "Name each required metric."))
 		}
 	}
+	if hasManifestEvidence(ctx.Project, e) && !manifestCoversRequiredMetrics(ctx.Project, e) {
+		out = append(out, finding(rule, ctx.Entity, "manifest-backed evidence does not cover all required metrics", "Ensure the run manifest includes every metric marked required on the experiment."))
+	}
 	return out
 }
 
@@ -152,6 +155,80 @@ func (resolvedHypothesisRule) Check(ctx plugin.ReviewContext, rule spec.ReviewRu
 		out = append(out, finding(rule, ctx.Entity, "resolved hypothesis confidence is unknown", "Set confidence to low, medium, or high."))
 	}
 	return out
+}
+
+func hasManifestEvidence(project *spec.ResearchProjectSpec, experiment *spec.ExperimentSpec) bool {
+	for _, evidence := range project.Evidence {
+		if evidence.Kind == "codesign_run_manifest" && overlaps(evidence.Supports, experiment.Hypotheses) {
+			return true
+		}
+	}
+	return false
+}
+
+func manifestCoversRequiredMetrics(project *spec.ResearchProjectSpec, experiment *spec.ExperimentSpec) bool {
+	required := map[string]bool{}
+	for _, metric := range experiment.Metrics {
+		if metric.Required && strings.TrimSpace(metric.Name) != "" {
+			required[metric.Name] = false
+		}
+	}
+	if len(required) == 0 {
+		return true
+	}
+	for _, evidence := range project.Evidence {
+		if evidence.Kind != "codesign_run_manifest" || !overlaps(evidence.Supports, experiment.Hypotheses) {
+			continue
+		}
+		for _, metric := range metadataMetrics(evidence.Metadata["metrics"]) {
+			if _, ok := required[metric]; ok {
+				required[metric] = true
+			}
+		}
+	}
+	for _, ok := range required {
+		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func metadataMetrics(v any) []string {
+	items, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := []string{}
+	for _, item := range items {
+		var m map[string]any
+		switch x := item.(type) {
+		case map[string]any:
+			m = x
+		case spec.JsonObject:
+			m = map[string]any(x)
+		default:
+			continue
+		}
+		id, _ := m["id"].(string)
+		if id != "" {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func overlaps(a, b []spec.ID) bool {
+	set := map[spec.ID]bool{}
+	for _, id := range a {
+		set[id] = true
+	}
+	for _, id := range b {
+		if set[id] {
+			return true
+		}
+	}
+	return false
 }
 
 func finding(rule spec.ReviewRuleSpec, node graph.Node, msg, hint string) plugin.ReviewFinding {

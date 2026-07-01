@@ -72,8 +72,11 @@ researchctl export <project> --format yaml  # normalize YAML/JSON/JS to YAML or 
 researchctl status --project <project>      # count graph entities
 researchctl apply <project> --dry-run       # preview generated files
 researchctl apply <project> --out ./out     # write generated files safely
-researchctl check-done <id> --project <p>   # run completion rules for one entity
-researchctl render <report-id> --project <p> # render a Markdown report
+researchctl check-done <id> --project <p>    # run completion rules for one entity
+researchctl render <report-id> --project <p>  # render a Markdown report
+researchctl experiment scaffold-run <project> <experiment-id> --out .
+researchctl experiment run <run.yaml> --out artifacts --events
+researchctl experiment import-manifest <project> <manifest.json> --dry-run
 ```
 
 ## Safe filesystem writer
@@ -96,7 +99,17 @@ Built-in review rules cover common “done” gates:
 - `accepted-decision` requires an accepted decision with a conclusion and evidence.
 - `resolved-hypothesis` requires a supported or rejected hypothesis with evidence and non-unknown confidence.
 
-Reports render Markdown from report blocks such as `summary`, `hypotheses`, `experiments`, `evidence`, `decisions`, `source-cards`, and `risks`.
+Reports render Markdown from report blocks such as `summary`, `hypotheses`, `experiments`, `evidence`, `decisions`, `source-cards`, `codesign-metrics`, and `risks`.
+
+## CPU/GPU codesign experiments
+
+`researchctl experiment` provides a deterministic first backend for CPU/GPU offload research. A `CodesignRun` YAML file describes devices, workload stages, a scheduling policy, and metrics. `experiment run` executes it with the in-process `cpu-sim` backend, then writes:
+
+- the normalized run spec,
+- `run_manifest.json` with metrics and provenance,
+- optional `events.jsonl` for full scheduler/task traces.
+
+`experiment import-manifest --dry-run` bridges those run artifacts back to the research graph as reviewable patch plans that add processed evidence and, when required metrics are present, move the linked experiment toward review.
 
 ## jsverbs and plugins
 
