@@ -1,0 +1,56 @@
+# CodesignRun — Chapter 6 roofline / arithmetic-intensity experiment
+#
+# Demonstrates the roofline concept from Chapter 6 (compute-bound vs
+# memory-bound) using a bandwidth_device for the accelerator. A
+# bandwidth_device separates transfer time (bytesIn+bytesOut)/bandwidthBytesPerNs
+# from compute time computeUnits/computeUnitsPerNs. By sweeping the stage's
+# arithmetic intensity (computeUnits per byte transferred) we reproduce the
+# "ridge point": below a threshold the device is transfer-dominated
+# (memory-bound), above it the device is compute-dominated (compute-bound).
+#
+# The run is intentionally small and deterministic (run-id is fixed) so it can
+# be re-run and diffed.
+schemaVersion: 1
+kind: CodesignRun
+name: roofline arithmetic-intensity sweep (ch6)
+experimentId: EXP-ROOFLINE-CH6
+backend: cpu-sim
+topology:
+  devices:
+    # CPU: pure compute device, no bandwidth model.
+    - id: cpu0
+      type: simple_device
+      config:
+        speed: 1
+    # Accelerator modeled as a bandwidth_device: it has BOTH a compute rate
+    # (computeUnitsPerNs) and a memory rate (bandwidthBytesPerNs). This is the
+    # minimal primitive needed to express arithmetic intensity on a roofline.
+    - id: gpu0
+      type: bandwidth_device
+      config:
+        speed: 20              # computeUnitsPerNs
+        bandwidthBytesPerNs: 8 # memory bytes per ns
+        setupNs: 1000          # per-task launch overhead
+workload:
+  type: fixed
+  count: 64
+  interarrivalNs: 50
+  stages:
+    # One stage whose computeUnits >> bytes => high arithmetic intensity
+    # (compute-bound). Sweep the driver script to move this left/right of the
+    # ridge point.
+    - id: infer
+      computeUnits: 8000
+      bytesIn: 1024
+      bytesOut: 128
+      supportedDevices: [gpu0]
+policy:
+  id: only_gpu
+  type: first_available
+metrics:
+  - id: latency_p95
+    type: latency_p95
+  - id: tasks_by_device
+    type: tasks_by_device
+  - id: request_count
+    type: request_count

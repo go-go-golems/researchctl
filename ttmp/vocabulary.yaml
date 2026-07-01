@@ -23,6 +23,14 @@ topics:
       description: Intern-facing implementation guides and plans
     - slug: javascript-bindings
       description: JavaScript-facing native module bindings and API contracts
+    - slug: roofline
+      description: 'Roofline analysis: compute-bound vs memory-bound, arithmetic intensity'
+    - slug: occupancy
+      description: GPU occupancy, warps, latency hiding
+    - slug: memory-access
+      description: Coalesced vs uncoalesced/strided/random memory access
+    - slug: simulation
+      description: Discrete-event / analytical simulation of hardware scheduling
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
