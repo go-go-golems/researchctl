@@ -12,6 +12,10 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: ../../../../../../../../../../Downloads/repl-ide(2).jsx
+      Note: Prototype that shaped the design
+    - Path: ../../../../../../../go-go-goja/proto/goja/replapi/v1/replapi.proto
+      Note: Schema gap analysis for live widgets
     - Path: Makefile
       Note: Frontend validation targets
     - Path: cmd/researchctl/cmds/commands_test.go
@@ -37,6 +41,8 @@ RelatedFiles:
       Note: |-
         Primary design study produced from this investigation
         Primary design study created in Step 1
+    - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/02-repl-live-widgets-and-codesign-visualizer-integration-design.md
+      Note: New REPL live-widget and codesign visualizer integration design
     - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/reference/02-legacy-ide-and-api-evidence-inventory.md
       Note: |-
         Evidence inventory for current APIs and legacy IDE behavior
@@ -61,6 +67,7 @@ LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -686,3 +693,84 @@ Key files:
 - `web/workbench/src/api/workbench.ts`: researchctl workbench endpoint client.
 - `web/workbench/src/components/WorkbenchWidgets.tsx`: reusable cards, metric row, timeline, graph preview, status pill, data table.
 - `web/workbench/src/styles/workbench.css`: legacy bench-inspired design system.
+
+## Step 7: Design REPL Live Widgets and Codesign Visualizer Integration
+
+This step paused the Phase 5 implementation work to incorporate the additional REPL prototype the user pointed to at `~/Downloads/repl-ide(2).jsx`. The new design document captures how to borrow the prototype's session/sidebar/cell/live-widget model while preserving the existing dark codesign bench shell built in Phase 4.
+
+The most important outcome is a two-stage plan: render codesign `RunResult`, `SweepResult`, `MetricComparison`, and artifact event streams immediately from `ExecutionReport.resultJson`, then add schema-first `replapi` widget/event support later for true server-side live widgets like `interactive({ a: slider(...) }, fn)`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Look at ~/Downloads/repl-ide(2).jsx as well for inspiration on how to do the REPL part with live widgets if appropriate.
+
+Create a new design document on how to incorporate all these new features."
+
+**Assistant interpretation:** Inspect the downloaded REPL IDE prototype, extract relevant live-widget and notebook UX ideas, and write a new docmgr design doc for incorporating them into RESEARCHCTL-007.
+
+**Inferred user intent:** The user wants implementation to be guided by a fuller design before continuing Phase 5, especially for REPL live widgets and notebook-style interaction.
+
+**Commit (code):** N/A — documentation-only step pending commit at time of diary entry.
+
+### What I did
+
+- Read `~/Downloads/repl-ide(2).jsx`, focusing on:
+  - mock backend session/evaluate/history/bindings/docs/export/restore shape;
+  - widget helpers (`widget`, `table`, `chart`, `html`, `slider`, `interactive`);
+  - `sendWidgetEvent` live-control flow;
+  - cell cards and five-tab details;
+  - sessions/bindings/reference/sidebar layout.
+- Cross-checked current go-go-goja `replapi` support and confirmed current schema covers sessions, cell reports, console, bindings, docs, history, export, and restore, but not first-class widget payloads/events.
+- Created `design-doc/02-repl-live-widgets-and-codesign-visualizer-integration-design.md`.
+- Related the new design doc to the downloaded JSX prototype, current React shell, frontend REPL client, workbench widgets, go-go-goja proto/handler, and codesign API reference.
+
+### Why
+
+- The downloaded prototype contains a richer REPL UX than the current Phase 4 shell.
+- True live widgets require an explicit transport design; adding ad hoc frontend/backend JSON would undermine the schema-first `replapi` direction.
+- The design lets Phase 5 continue with immediate codesign visualizers while keeping server-side live widget callbacks as a deliberate GOJA follow-up.
+
+### What worked
+
+- The prototype's five-tab cell model maps cleanly onto current go-go-goja `CellReport` fields.
+- The current `ExecutionReport.resultJson` field is enough for first-pass codesign run/sweep visualizers.
+- The design doc now distinguishes frontend-only live controls from server-side Goja widget callbacks.
+
+### What didn't work
+
+- Current `replapi` has no widget envelope or widget event route, so arbitrary `interactive(...)` callbacks cannot be faithfully implemented yet without a schema extension.
+
+### What I learned
+
+- `repl-ide(2).jsx` is not only a style reference; it is a strong interaction reference for notebook-like REPL sessions.
+- The current protobuf schema already supports more of the prototype than the Phase 4 UI exposes: bindings, docs, history, export, restore, runtime/provenance details.
+
+### What was tricky to build
+
+- The styling direction needs reconciliation. The downloaded REPL prototype uses a cream/retro palette, while the existing workbench intentionally uses the dark codesign bench palette. The design resolves this by preserving the current dark shell and borrowing the prototype's semantics/widgets rather than its full palette.
+- Live widgets need a lifetime/persistence model. In-memory handler references are fine in a mock but need explicit expiry/restore semantics in production.
+
+### What warrants a second pair of eyes
+
+- Review the proposed protobuf widget messages before implementing them in go-go-goja.
+- Review whether widget helpers should be globals (`table`, `chart`, `interactive`) or namespaced under a `workbench` module.
+- Review HTML widget security constraints before enabling any raw HTML rendering.
+
+### What should be done in the future
+
+- Implement Phase 5A codesign visualizers from existing `resultJson` shapes.
+- Implement Phase 5B notebook/session panels using current `replapi` routes.
+- Open a GOJA follow-up for schema-first live widget support if server-side `interactive(...)` is still desired.
+
+### Code review instructions
+
+- Start with `design-doc/02-repl-live-widgets-and-codesign-visualizer-integration-design.md`.
+- Compare the evidence against `~/Downloads/repl-ide(2).jsx` and current `go-go-goja/proto/goja/replapi/v1/replapi.proto`.
+- Validate documentation with `docmgr --root ttmp doctor --ticket RESEARCHCTL-007 --stale-after 30`.
+
+### Technical details
+
+The design proposes two implementation tracks:
+
+1. shape-driven frontend visualizers now (`RunResult`, `SweepResult`, `MetricComparison`, event streams);
+2. protobuf `WidgetPayload`/`WidgetView`/`WidgetEvent` support later for true server-side live widgets.

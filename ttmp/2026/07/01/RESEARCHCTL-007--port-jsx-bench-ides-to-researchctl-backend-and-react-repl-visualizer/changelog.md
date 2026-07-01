@@ -73,3 +73,14 @@ Phase 4 implementation: added a Vite/React/TypeScript workbench foundation with 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/api/replapi.ts — Typed replapi client
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/styles/workbench.css — Legacy styling reuse
 
+
+## 2026-07-01
+
+Added design doc for incorporating repl-ide(2).jsx REPL notebook/live-widget concepts into the researchctl workbench while preserving schema-first replapi and the current dark bench shell.
+
+### Related Files
+
+- /home/manuel/Downloads/repl-ide(2).jsx — Design source prototype
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/go-go-goja/proto/goja/replapi/v1/replapi.proto — Current replapi schema boundary
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/02-repl-live-widgets-and-codesign-visualizer-integration-design.md — New live-widget integration design
+
