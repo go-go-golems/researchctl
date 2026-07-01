@@ -40,7 +40,7 @@ WhenToUse: Read before exposing codesign simulation, manifest, or artifact APIs 
 
 This guide describes how to implement a go-go-goja native module named `codesign` for `researchctl`. The module will let trusted JavaScript scripts call the Go CPU/GPU codesign runtime through `require("codesign")`. The binding should expose a JavaScript fluent builder grammar, run-spec validation, deterministic in-memory simulation, manifest construction, and artifact writing. It should reuse the Go packages that already exist under `pkg/codesign/*`; it should not port the browser prototype simulator back into JavaScript.
 
-Update: the exact original prototype API is not a compatibility requirement. The preferred design is now a cleaner composable builder grammar centered on `codesign.runSpec(name)`, scoped lambdas, and `.use(fragment)` composition. See `design-doc/02-composable-fluent-builder-api-examples.md` for the revised API target and examples.
+Update: the exact original prototype API is not a compatibility requirement. The preferred design is now a cleaner composable builder grammar centered on `codesign.runSpec(name)`, scoped lambdas, and `.use(fragment)` composition. See `design-doc/02-composable-fluent-builder-api-examples.md` for the revised API target and examples. The requested extension set in `design-doc/03-requested-codesign-api-extensions.md` is now integrated into that grammar: workload registries, sweeps, comparison metrics, richer device families, JavaScript callback devices/policies/metrics, and aggregate artifacts should fit the same builder/service model.
 
 The work is the next natural step after RESEARCHCTL-002. That ticket implemented the actual Go runtime: typed `CodesignRun` specs, event streams, device/policy/metric registries, a deterministic `cpu-sim` interpreter, durable run manifests, a CLI workflow, a manifest-to-research patch planner, completion rules, and codesign report rendering. RESEARCHCTL-003 should make that runtime available to go-go-goja, so a future workbench or REPL session can combine `require("researchctl")` and `require("codesign")` in one JavaScript environment.
 
@@ -829,6 +829,7 @@ Tasks:
 - Add a short design note for `researchctl workbench serve` if not implemented in the same PR.
 - Document runtime profile setup with `engine.MiddlewareOnly("researchctl", "codesign")`.
 - Confirm REPL session evaluation works with `require("codesign")` in a test or small example.
+- Keep the extension backlog from `03-requested-codesign-api-extensions.md` visible in the workbench plan: workload registry, sweeps, aggregate manifests, comparison metrics, device families, JavaScript callbacks, and applied experiment lifecycle updates.
 
 ## Pseudocode for tests
 
@@ -965,3 +966,5 @@ If jsverbs examples are added, also run the jsverbs scan/invoke tests already us
 - `go-go-goja/pkg/replapi/app.go`
 - `go-go-goja/pkg/replhttp/handler.go`
 - `go-go-goja/pkg/replsession/types.go`
+- `ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/02-composable-fluent-builder-api-examples.md`
+- `ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/03-requested-codesign-api-extensions.md`

@@ -461,6 +461,386 @@ const run = codesign.runSpec("custom metric selector")
 
 A later phase can add JavaScript-defined metric callbacks, but that is a distinct runtime design because callbacks require holding JS functions and invoking them safely from Go.
 
+
+## Integrated extension requirements from `03-requested-codesign-api-extensions.md`
+
+The composable builder grammar is now the base grammar for a larger research API. `03-requested-codesign-api-extensions.md` adds requirements that should be reflected in the JavaScript surface even when the Go implementation lands in phases. The binding should be designed so the small two-device examples do not become a dead end. Workload generators, sweeps, comparison metrics, richer device families, JavaScript callback models, and aggregate artifacts should all fit the same grammar.
+
+The design rule is: **builders describe specs and experiment families; service functions execute or materialize them explicitly**. A user should be able to author a single run, a sweep, or a callback-extended model with the same style of scoped lambdas and fragments.
+
+### Workload generators
+
+`WorkloadBuilder` should grow from the current `fixed(...)` shape into a registry-backed workload grammar. The JavaScript API should expose the built-in workload families directly and still allow generic `type(...)` construction for registered future types.
+
+```typescript
+export interface WorkloadBuilder {
+  fixed(config: { count: number; interarrivalNs?: number }): this;
+  poisson(config: { count: number; meanInterarrivalNs: number; seed?: number }): this;
+  bursty(config: { bursts: number; burstSize: number; intraBurstInterarrivalNs?: number; gapNs: number }): this;
+  trace(config: { arrivalsNs: number[] } | { path: string; column?: string }): this;
+  openLoop(config: { count: number; interarrivalNs: number }): this;
+  closedLoop(config: { clients: number; requestsPerClient: number; thinkNs?: number }): this;
+  type(kind: string, config?: JsonObject): this;
+  stage(id: string, config: StageConfig): this;
+  use(fragment: Fragment | FragmentFn): this;
+}
+```
+
+The current Go simulator only implements fixed arrivals. The binding design should nevertheless reserve these names now because arrival behavior is one of the main experiment variables. The Go side should eventually mirror the device registry with a workload registry.
+
+#### Example: poisson arrival process
+
+```javascript
+const poissonServing = ({ count = 1000, meanInterarrivalNs = 500, seed = 1 } = {}) => w => w
+  .poisson({ count, meanInterarrivalNs, seed })
+  .stage("infer", {
+    computeUnits: 10000,
+    supportedDevices: ["cpu0", "gpu0"],
+  });
+
+const run = codesign.runSpec("poisson serving load")
+  .experiment("EXP-POISSON")
+  .backend("cpu-sim")
+  .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("gpu0", { speed: 20, setupNs: 1000 }))
+  .workload(poissonServing({ count: 1000, meanInterarrivalNs: 250, seed: 42 }))
+  .policy("min_finish_time")
+  .metrics(m => m.latencyP95().requestCount().tasksByDevice());
+```
+
+#### Example: bursty request stream
+
+```javascript
+const burstyChatTraffic = w => w
+  .bursty({ bursts: 20, burstSize: 32, intraBurstInterarrivalNs: 5, gapNs: 50_000 })
+  .stage("prefill", { computeUnits: 50000, supportedDevices: ["gpu0"] })
+  .stage("decode", { computeUnits: 8000, supportedDevices: ["cpu0", "gpu0"] });
+```
+
+#### Example: replayed trace
+
+```javascript
+const traceReplay = arrivalsNs => w => w
+  .trace({ arrivalsNs })
+  .stage("infer", { computeUnits: 12000, bytesIn: 4096, bytesOut: 512 });
+
+const run = codesign.runSpec("measured traffic replay")
+  .experiment("EXP-TRACE")
+  .backend("cpu-sim")
+  .topology(twoDeviceTopology)
+  .workload(traceReplay([0, 100, 130, 500, 10_000]))
+  .policy("min_finish_time")
+  .metrics(standardMetrics);
+```
+
+### Sweep and experiment-family grammar
+
+Sweeps should be first-class. A sweep is not just a JavaScript loop; it is an experiment artifact with axes, deterministic child run IDs, child manifests, and an aggregate manifest.
+
+```typescript
+export function sweepSpec(name: string): SweepBuilder;
+export function sweep(input: SweepLike, options?: SweepRunOptions): SweepResult;
+
+export interface SweepBuilder {
+  experiment(id: string): this;
+  base(run: RunSpecLike | ((r: RunSpecBuilder) => void | RunSpecBuilder)): this;
+  vary(field: string, values: unknown[], options?: { label?: string }): this;
+  matrix(fn: (m: SweepMatrixBuilder) => void | SweepMatrixBuilder): this;
+  comparisonMetrics(fn: (m: ComparisonMetricsBuilder) => void | ComparisonMetricsBuilder): this;
+  toSpec(): SweepSpec;
+  run(options?: SweepRunOptions): SweepResult;
+}
+
+export interface ComparisonMetricsBuilder {
+  deltaVsBaseline(id: string, config: { baseline: string; metric: string }): this;
+  crossoverPoint(id: string, config: { axis: string; condition: string }): this;
+  regime(id: string, config: { computeMetric?: string; transferMetric?: string }): this;
+  ratio(id: string, config: { numerator: string; denominator: string }): this;
+}
+```
+
+The string `field` paths should support both positional paths and ID selectors:
+
+```text
+workload.stages[0].computeUnits
+topology.devices[id=gpu0].config.bandwidthBytesPerNs
+policy.config.threshold
+workload.count
+```
+
+#### Example: compute-size offload sweep
+
+```javascript
+const base = codesign.runSpec("offload base")
+  .experiment("EXP-OFFLOAD-SWEEP")
+  .backend("cpu-sim")
+  .topology(twoDeviceTopology)
+  .workload(inferenceWorkload({ count: 100, computeUnits: 1000 }))
+  .policy("min_finish_time")
+  .metrics(standardMetrics);
+
+const sweep = codesign.sweepSpec("offload break-even sweep")
+  .experiment("EXP-OFFLOAD-SWEEP")
+  .base(base)
+  .vary("workload.stages[id=infer].computeUnits", [200, 500, 1000, 2000, 4000, 8000, 16000])
+  .comparisonMetrics(m => m
+    .crossoverPoint("gpu_majority_point", {
+      axis: "workload.stages[id=infer].computeUnits",
+      condition: "tasks_by_device.gpu0 > tasks_by_device.cpu0",
+    }));
+
+const result = codesign.sweep(sweep, { out: "/tmp/codesign-sweep", events: false });
+console.log(result.sweepManifestPath);
+console.log(result.comparisonMetrics);
+```
+
+#### Example: bandwidth and compute cross-product
+
+```javascript
+const sweep = codesign.sweepSpec("bandwidth ridge")
+  .experiment("EXP-RIDGE")
+  .base(r => r
+    .backend("cpu-sim")
+    .topology(t => t
+      .cpu("cpu0", { speed: 1 })
+      .bandwidthDevice("gpu0", { speed: 25, bandwidthBytesPerNs: 8, setupNs: 5000 }))
+    .workload(w => w
+      .fixed({ count: 100, interarrivalNs: 100 })
+      .stage("infer", { id: "infer", computeUnits: 10000, bytesIn: 4096, bytesOut: 512 }))
+    .policy("min_finish_time")
+    .metrics(m => m.latencyP95().tasksByDevice()))
+  .vary("workload.stages[id=infer].computeUnits", [1000, 5000, 10000, 50000])
+  .vary("topology.devices[id=gpu0].config.bandwidthBytesPerNs", [4, 8, 16, 32])
+  .comparisonMetrics(m => m.regime("memory_or_compute_bound", {
+    computeMetric: "compute_ns",
+    transferMetric: "transfer_ns",
+  }));
+```
+
+### Device family grammar
+
+The builder should expose convenient names for high-value built-in device families while keeping `device(id, type, config)` as the generic escape hatch.
+
+```typescript
+export interface TopologyBuilder {
+  multiSlot(id: string, config: { speed: number; slots: number; setupNs?: number }): this;
+  accessPatternDevice(id: string, config: { speed: number; bandwidthBytesPerNs: number; pattern?: string; setupNs?: number }): this;
+  divergenceDevice(id: string, config: { speed: number; divergenceFactor?: number; setupNs?: number }): this;
+  pipelinedDevice(id: string, config: { mathUnitsPerNs: number; bandwidthBytesPerNs: number; setupNs?: number }): this;
+}
+```
+
+Stage config should reserve fields needed by these devices:
+
+```typescript
+export interface StageConfig {
+  computeUnits: number;
+  bytesIn?: number;
+  bytesOut?: number;
+  supportedDevices?: string[];
+  accessPattern?: "coalesced" | "strided" | "random";
+  stride?: number;
+  divergenceFactor?: number;
+  branchCount?: number;
+  mathCycles?: number;
+  memoryBytes?: number;
+}
+```
+
+#### Example: occupancy / latency hiding
+
+```javascript
+const occupancyRun = codesign.runSpec("occupancy latency hiding")
+  .experiment("EXP-OCCUPANCY")
+  .backend("cpu-sim")
+  .topology(t => t.multiSlot("gpu0", { speed: 20, slots: 8, setupNs: 500 }))
+  .workload(w => w
+    .fixed({ count: 1000, interarrivalNs: 10 })
+    .stage("infer", { computeUnits: 10000, supportedDevices: ["gpu0"] }))
+  .policy("first_available")
+  .metrics(m => m
+    .latencyP95()
+    .metric("occupancy", "occupancy")
+    .metric("idle_fraction", "idle_fraction"));
+```
+
+#### Example: coalesced vs strided memory access
+
+```javascript
+const memoryAccess = pattern => codesign.runSpec(`memory ${pattern}`)
+  .experiment(`EXP-MEM-${pattern}`)
+  .backend("cpu-sim")
+  .topology(t => t.accessPatternDevice("gpu0", {
+    speed: 25,
+    bandwidthBytesPerNs: 16,
+    pattern,
+  }))
+  .workload(w => w
+    .fixed({ count: 100, interarrivalNs: 100 })
+    .stage("load", {
+      computeUnits: 1000,
+      bytesIn: 8_000_000,
+      accessPattern: pattern,
+      stride: pattern === "strided" ? 8 : undefined,
+      supportedDevices: ["gpu0"],
+    }))
+  .policy("first_available")
+  .metrics(m => m.latencyP95());
+```
+
+#### Example: warp divergence
+
+```javascript
+const divergent = codesign.runSpec("warp divergence")
+  .experiment("EXP-DIVERGENCE")
+  .backend("cpu-sim")
+  .topology(t => t.divergenceDevice("gpu0", { speed: 50, setupNs: 500 }))
+  .workload(w => w
+    .fixed({ count: 100, interarrivalNs: 100 })
+    .stage("branchy-kernel", {
+      computeUnits: 20000,
+      divergenceFactor: 2.0,
+      supportedDevices: ["gpu0"],
+    }))
+  .policy("first_available")
+  .metrics(m => m.latencyP95());
+```
+
+#### Example: transfer/compute overlap with a pipelined device
+
+```javascript
+const overlap = codesign.runSpec("async overlap")
+  .experiment("EXP-OVERLAP")
+  .backend("cpu-sim")
+  .topology(t => t.pipelinedDevice("gpu0", {
+    mathUnitsPerNs: 40,
+    bandwidthBytesPerNs: 16,
+    setupNs: 1000,
+  }))
+  .workload(w => w
+    .fixed({ count: 100, interarrivalNs: 100 })
+    .stage("gds-prefetch-infer", {
+      computeUnits: 50000,
+      bytesIn: 16_000_000,
+      bytesOut: 512,
+      supportedDevices: ["gpu0"],
+    }))
+  .policy("first_available")
+  .metrics(m => m.latencyP95().metric("overlap_efficiency", "overlap_efficiency"));
+```
+
+### JavaScript callback registrations
+
+Fragments compose specs. Callback registrations extend runtime behavior. They should be per goja runtime/session and should not affect project loading by default.
+
+```typescript
+export function registerDevice(type: string, callbacks: JSDeviceCallbacks): void;
+export function registerPolicy(type: string, callbacks: JSPolicyCallbacks): void;
+export function registerMetric(type: string, callbacks: JSMetricCallbacks): void;
+
+export interface JSDeviceCallbacks {
+  canRun?: (task: TaskView, state: StateView) => boolean;
+  estimate: (task: TaskView, state: StateView, config: JsonObject) => EstimateView;
+  run?: (task: TaskView, state: StateView, config: JsonObject) => TaskResultView;
+}
+
+export interface JSPolicyCallbacks {
+  choose: (task: TaskView, candidates: DeviceCandidateView[], state: StateView, config: JsonObject) => DecisionView;
+}
+
+export interface JSMetricCallbacks {
+  compute: (events: Event[], config: JsonObject) => MetricResult;
+}
+```
+
+The implementation must respect goja runtime ownership. The simulator has no goja dependency today. The callback layer will need an adapter that owns the goja callbacks and invokes them safely from the simulator loop.
+
+#### Example: callback device
+
+```javascript
+codesign.registerDevice("notebook_divergence", {
+  estimate(task, state, config) {
+    const speed = config.speed ?? 50;
+    const setupNs = config.setupNs ?? 0;
+    const factor = task.divergenceFactor ?? task.config?.divergenceFactor ?? 1;
+    return { durationNs: Math.ceil((task.computeUnits * factor) / speed) + setupNs };
+  },
+});
+
+const run = codesign.runSpec("notebook divergence")
+  .experiment("EXP-JS-DEVICE")
+  .backend("cpu-sim")
+  .topology(t => t.device("gpu0", "notebook_divergence", { speed: 50, setupNs: 500 }))
+  .workload(w => w.fixed({ count: 100 }).stage("branchy", { computeUnits: 10000, divergenceFactor: 2 }))
+  .policy("first_available")
+  .metrics(m => m.latencyP95());
+```
+
+#### Example: callback policy
+
+```javascript
+codesign.registerPolicy("least_loaded_then_fastest", {
+  choose(task, candidates, state) {
+    const ranked = candidates
+      .map(c => ({ id: c.id, finish: c.estimate.finishNs, queue: state.deviceStates[c.id]?.queueDepth ?? 0 }))
+      .sort((a, b) => (a.queue - b.queue) || (a.finish - b.finish));
+    return { chosenDeviceId: ranked[0].id, reason: "least queue depth, then finish time" };
+  },
+});
+```
+
+#### Example: callback metric
+
+```javascript
+codesign.registerMetric("gpu_idle_fraction_js", {
+  compute(events) {
+    const finished = events.filter(e => e.eventType === "task_completed" && e.deviceId === "gpu0");
+    const totalDuration = finished.reduce((sum, e) => sum + (e.metadata?.durationNs ?? 0), 0);
+    const end = Math.max(...events.map(e => e.tsNs));
+    return { id: "gpu_idle_fraction_js", value: 1 - totalDuration / end, unit: "fraction" };
+  },
+});
+```
+
+### Artifact and provenance extensions
+
+The JavaScript API should expose sweep artifacts and richer provenance without hiding the underlying manifest shapes.
+
+```typescript
+export interface SweepManifest {
+  schemaVersion: number;
+  kind: "CodesignSweepManifest";
+  sweepId: string;
+  experimentId: string;
+  axes: SweepAxis[];
+  rows: SweepRow[];
+  comparisonMetrics?: MetricResult[];
+}
+
+export interface SweepRow {
+  runId: string;
+  configHash: string;
+  sweptValues: JsonObject;
+  manifestPath: string;
+  metrics: MetricResult[];
+}
+```
+
+Per-run manifests should record device types, workload type, swept values, and parent sweep ID when applicable. `configHash` should become the visible content address used for deterministic child run IDs and caching.
+
+## Revised implementation phasing
+
+The requested extensions are larger than a single binding adapter. The design should separate first implementation from extension-ready API shape:
+
+1. **Phase 1 — Builder and single-run binding:** `runSpec`, fixed workload, built-in device helpers, built-in metrics, `run`, `manifest`, `writeArtifacts`.
+2. **Phase 2 — Workload registry:** Go workload registry plus `poisson`, `bursty`, `trace`, `openLoop`, `closedLoop` builder methods.
+3. **Phase 3 — Sweeps and aggregate manifests:** `sweepSpec`, matrix expansion, deterministic child run IDs, sweep manifest, CLI/API support.
+4. **Phase 4 — Comparison metrics:** reductions over sweep manifests.
+5. **Phase 5 — Device families:** `multi_slot_device`, `access_pattern_device`, `divergence_device`, `pipelined_device`, and related metrics.
+6. **Phase 6 — JS callback registry:** per-runtime/session JS devices, policies, and metrics, with explicit runtime ownership and error propagation design.
+7. **Phase 7 — Research lifecycle integration:** applied manifest import, machine-evaluable success criteria, verdict recording, and status updates.
+
+This phasing is not meant to weaken the requested capabilities. It makes the dependency order visible so the binding can be implemented without mixing a Go simulator redesign, a JavaScript callback runtime, and a sweep artifact system into one unreviewable patch.
+
 ## Implementation notes
 
 ### Builder objects should be thin

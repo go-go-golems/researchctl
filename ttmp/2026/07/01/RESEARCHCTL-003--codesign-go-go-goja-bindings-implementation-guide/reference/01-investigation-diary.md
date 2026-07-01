@@ -319,3 +319,88 @@ const run = codesign.runSpec("two-device break-even")
 
 const result = codesign.run(run, { runId: "run-test" });
 ```
+
+## Step 4: Integrate Requested Codesign API Extensions
+
+I integrated the requested extension document into the current composable builder design. The important change is that the fluent grammar is no longer only a single-run authoring API. It now has explicit design space for workload generators, sweep specifications, comparison metrics, richer device families, JavaScript callback registrations, aggregate artifacts, and research lifecycle updates.
+
+The integration keeps the same principle as the previous design: builders describe specifications and experiment families; service functions execute or materialize those specifications explicitly. The new extension examples show how `runSpec(name)` and `.use(fragment)` can scale from a small two-device run to sweeps, hardware-ladder families, notebook-defined callback devices, and aggregate manifests.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Integrate /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/03-requested-codesign-api-extensions.md"
+
+**User prompt (verbatim):** "into your design"
+
+**Assistant interpretation:** Merge the requirements from the requested extension document into the current RESEARCHCTL-003 builder/API design rather than leaving it as a standalone list.
+
+**Inferred user intent:** The user wants the implementation guide to reflect the full desired API surface: not just the current fixed workload simulator binding, but the broader research API for sweeps, device models, JS callbacks, and artifact aggregation.
+
+**Commit (code):** N/A — documentation integration step.
+
+### What I did
+
+- Read `design-doc/03-requested-codesign-api-extensions.md` completely.
+- Added an integrated extension section to `design-doc/02-composable-fluent-builder-api-examples.md`.
+- Updated `design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md` to reference the integrated extension set.
+- Added API sketches and examples for:
+  - pluggable workload generators: `fixed`, `poisson`, `bursty`, `trace`, `openLoop`, `closedLoop`, and generic `type`.
+  - `sweepSpec(name)` and aggregate sweep manifests.
+  - comparison metrics: `deltaVsBaseline`, `crossoverPoint`, `regime`, and `ratio`.
+  - device family builder helpers: `multiSlot`, `accessPatternDevice`, `divergenceDevice`, and `pipelinedDevice`.
+  - JavaScript callback registrations: `registerDevice`, `registerPolicy`, and `registerMetric`.
+  - sweep artifact and provenance shapes.
+- Added revised implementation phasing so the extension dependencies are visible.
+
+### Why
+
+- The requested extension document defines the research capabilities that the builder grammar must grow into. If those requirements remain separate, implementers may build a narrow single-run binding that is hard to extend.
+- Integrating them now keeps the initial API names and structure extension-ready.
+
+### What worked
+
+- The existing composable grammar adapts well to the extension set. Workload generators fit under `WorkloadBuilder`; sweeps fit as a separate `SweepBuilder`; device families fit under `TopologyBuilder`; JavaScript callbacks fit as runtime registration functions.
+
+### What didn't work
+
+- Nothing failed technically. The main design correction is conceptual: the single-run grammar is only phase 1, not the final API boundary.
+
+### What I learned
+
+- Sweeps are the key abstraction that turns shell loops into research artifacts. They need their own spec and aggregate manifest rather than being modeled only as arrays of runs in user JavaScript.
+- JavaScript callback devices/policies/metrics are qualitatively different from builder fragments. Fragments compose specs; callbacks extend runtime behavior and require goja runtime ownership design.
+
+### What was tricky to build
+
+- The extension list mixes immediate binding concerns with simulator-core changes. I kept the JavaScript surface visible while making the implementation phases explicit so the first PR does not have to solve workloads, sweeps, device families, callbacks, and graph lifecycle updates all at once.
+
+### What warrants a second pair of eyes
+
+- Review the exact names for workload methods (`openLoop` vs `open-loop`, `closedLoop` vs `closed-loop`) before TypeScript declarations are generated.
+- Review whether `sweepSpec(name)` belongs in the `codesign` module root or under an `experiments` namespace.
+- Review callback registration safety before implementing JS-defined devices or policies.
+
+### What should be done in the future
+
+- Implement the phase 1 single-run builder first, but keep the TypeScript/API design compatible with future workload and sweep builders.
+- Create follow-up implementation tickets for workload registry, sweep manifests, device families, and JS callback runtime once the base binding is merged.
+
+### Code review instructions
+
+- Start with `design-doc/03-requested-codesign-api-extensions.md` to understand the raw requested capabilities.
+- Then read the integrated section in `design-doc/02-composable-fluent-builder-api-examples.md` to see how those capabilities map onto the builder grammar.
+- Finally read the updated executive summary and implementation phasing in `design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md`.
+
+### Technical details
+
+The revised extension-ready top-level API includes:
+
+```typescript
+runSpec(name): RunSpecBuilder
+sweepSpec(name): SweepBuilder
+run(input, options?): RunResult
+sweep(input, options?): SweepResult
+registerDevice(type, callbacks): void
+registerPolicy(type, callbacks): void
+registerMetric(type, callbacks): void
+```

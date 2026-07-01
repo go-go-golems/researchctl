@@ -41,3 +41,13 @@ Added revised no-compatibility composable fluent builder grammar with examples, 
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/02-composable-fluent-builder-api-examples.md — Revised API target and examples
 
+
+## 2026-07-01
+
+Integrated requested codesign API extensions into the composable builder design: workload generators, sweeps, comparison metrics, device families, JS callbacks, artifacts, and lifecycle updates.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/02-composable-fluent-builder-api-examples.md — Integrated extension section and examples
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/03-requested-codesign-api-extensions.md — Raw requested extension list integrated into the design
+

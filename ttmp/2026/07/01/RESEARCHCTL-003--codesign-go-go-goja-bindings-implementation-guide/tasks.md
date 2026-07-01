@@ -26,6 +26,8 @@
 
 - [x] Add revised no-compatibility composable fluent builder API examples.
 - [x] Update primary guide to point to `runSpec(name)` plus `.use(fragment)` grammar.
+- [x] Integrate requested API extensions from `03-requested-codesign-api-extensions.md` into the composable grammar design.
+- [x] Add examples for workload generators, sweeps, comparison metrics, device families, JS callbacks, and aggregate artifacts.
 
 ## Bookkeeping and delivery
 
