@@ -23,14 +23,14 @@
 
 ## Phase 2 — Workspace file and project graph endpoints
 
-- [ ] Add safe relative-path validation that rejects absolute paths, parent traversal, and symlink escapes.
-- [ ] Add `POST /api/workbench/files/read` for safe workspace file reads.
-- [ ] Add `POST /api/workbench/files/write` for safe workspace file writes.
-- [ ] Add `POST /api/workbench/projects/validate` for project path or inline source validation.
-- [ ] Add `POST /api/workbench/projects/status` for graph counts and status summary.
-- [ ] Add `POST /api/workbench/projects/render` for report preview.
-- [ ] Add `POST /api/workbench/projects/apply-plan` for deterministic file plan preview without writing.
-- [ ] Add tests for unsafe paths and project-loader safety (`codesign` unavailable during project validation).
+- [x] Add safe relative-path validation that rejects absolute paths, parent traversal, and symlink escapes.
+- [x] Add `POST /api/workbench/files/read` for safe workspace file reads.
+- [x] Add `POST /api/workbench/files/write` for safe workspace file writes.
+- [x] Add `POST /api/workbench/projects/validate` for project path or inline source validation.
+- [x] Add `POST /api/workbench/projects/status` for graph counts and status summary.
+- [x] Add `POST /api/workbench/projects/render` for report preview.
+- [x] Add `POST /api/workbench/projects/apply-plan` for deterministic file plan preview without writing.
+- [x] Add tests for unsafe paths and project-loader safety (`codesign` unavailable during project validation).
 
 ## Phase 3 — Experiment/artifact workbench endpoints
 

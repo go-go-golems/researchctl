@@ -38,3 +38,15 @@ Phase 1 implementation: added researchctl serve backend skeleton, mounted local 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server_test.go — Protobuf REPL and module availability tests
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md — Phase 1 tasks marked complete
 
+
+## 2026-07-01
+
+Phase 2 implementation: added workspace path guard, file read/write endpoints, project validate/status/render/apply-plan endpoints, inline project source loading, unsafe path tests, and project-loader safety coverage.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/paths.go — Workspace path safety
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server_test.go — Endpoint validation tests
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/workbench.go — Workbench file/project endpoints
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md — Phase 2 checklist completion
+

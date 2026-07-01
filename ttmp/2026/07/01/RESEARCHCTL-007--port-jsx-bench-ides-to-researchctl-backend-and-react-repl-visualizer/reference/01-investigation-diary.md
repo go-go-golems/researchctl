@@ -18,10 +18,16 @@ RelatedFiles:
       Note: Serve command registration
     - Path: cmd/researchctl/cmds/serve.go
       Note: Phase 1 serve command
+    - Path: pkg/workbench/server/paths.go
+      Note: Phase 2 workspace path guard
     - Path: pkg/workbench/server/server.go
       Note: Phase 1 backend server skeleton and replapi mounting
     - Path: pkg/workbench/server/server_test.go
-      Note: Phase 1 health/session/protobuf REPL tests
+      Note: |-
+        Phase 1 health/session/protobuf REPL tests
+        Phase 2 endpoint and project-loader safety tests
+    - Path: pkg/workbench/server/workbench.go
+      Note: Phase 2 file and project graph endpoint handlers
     - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/01-backend-server-and-react-repl-visualizer-port-study.md
       Note: |-
         Primary design study produced from this investigation
@@ -31,13 +37,16 @@ RelatedFiles:
         Evidence inventory for current APIs and legacy IDE behavior
         Evidence inventory created in Step 1
     - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md
-      Note: Detailed phase/task tracking
+      Note: |-
+        Detailed phase/task tracking
+        Phase 2 tasks marked complete
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -357,4 +366,101 @@ use (
 WORK
 GOWORK="$tmp/go.work" go test ./pkg/workbench/server ./cmd/researchctl/cmds -count=1
 GOWORK="$tmp/go.work" go test ./... -count=1
+```
+
+## Step 4: Implement Phase 2 Workspace Files and Project Graph Endpoints
+
+This step added the first non-REPL workbench APIs. The backend can now safely read and write files under the configured workspace, validate project files or inline project source, summarize project graph counts/statuses, render reports, and build deterministic apply plans without writing generated files.
+
+The important behavioral check is that project validation still uses the safe project-loader boundary. A workbench REPL session can require `codesign`, but `/api/workbench/projects/validate` cannot; the test intentionally tries to require `codesign` from an inline project and expects the loader to reject it.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Continue the detailed phased implementation by completing the next backend slice after the serve skeleton.
+
+**Inferred user intent:** The user wants implementation to proceed phase-by-phase with precise task status and enough diary context to resume or review.
+
+**Commit (code):** N/A — pending commit for Phase 2 at time of diary entry.
+
+### What I did
+
+- Added `pkg/workbench/server/paths.go`:
+  - rejects empty paths, absolute paths, and parent traversal;
+  - resolves workspace symlinks;
+  - checks existing ancestors for write paths to avoid symlink escapes.
+- Added `pkg/workbench/server/workbench.go` endpoints:
+  - `POST /api/workbench/files/read`
+  - `POST /api/workbench/files/write`
+  - `POST /api/workbench/projects/validate`
+  - `POST /api/workbench/projects/status`
+  - `POST /api/workbench/projects/render`
+  - `POST /api/workbench/projects/apply-plan`
+- Added request/response DTOs for file, project, render, apply-plan, and status responses.
+- Added inline project-source support by writing temporary project files under the workspace and loading them through `projectio.LoadProject`.
+- Extended `pkg/workbench/server/server_test.go` with:
+  - file write/read smoke test;
+  - `../` path rejection test;
+  - project validate/status/render/apply-plan tests;
+  - project-loader safety test proving `codesign` is unavailable during project validation.
+
+### Why
+
+- The React frontend needs structured operations for project files and graph views that are not naturally REPL evaluations.
+- File endpoints must be guarded before any editor can write to the workspace.
+- Project endpoints should reuse existing Go packages rather than shell out to CLI commands.
+
+### What worked
+
+Validation passed with the local go-go-goja temporary workfile:
+
+```bash
+GOWORK="$tmp/go.work" go test ./pkg/workbench/server ./cmd/researchctl/cmds -count=1
+GOWORK="$tmp/go.work" go test ./... -count=1
+```
+
+The endpoint tests cover both the happy path and the key boundary condition: `codesign` is available in explicit REPL sessions but unavailable in project validation.
+
+### What didn't work
+
+- The project validation response encoded empty issues as `null`, not `[]`, in this path. I adjusted the test to accept both shapes, matching existing CLI test behavior.
+- The `codesign` blocked-module error from go-go-goja currently reports `GoError: Invalid module ...` rather than including the requested module name. The test therefore asserts rejection and `Invalid module`, not a precise `codesign` string.
+
+### What I learned
+
+- Inline project source is easiest to keep semantically identical to path-based loading by writing a temporary file and calling `projectio.LoadProject`; this preserves the same JavaScript loader/middleware path.
+- Apply-plan responses include absolute `rootDir` when the workbench resolves the output root. That is useful for backend correctness but the frontend may want to display a workspace-relative label.
+
+### What was tricky to build
+
+- Safe write path handling must allow missing leaf files while still rejecting symlink escapes. The implementation resolves the nearest existing ancestor for writes and checks it remains under the real workspace root.
+- The project endpoint loader must support both saved project files and inline editor contents without accidentally widening module access.
+
+### What warrants a second pair of eyes
+
+- Review `resolveWorkspacePath` carefully for symlink edge cases, especially if nested writable directories are symlinks.
+- Decide whether `files/write` should support optimistic concurrency or refuse overwriting existing files unless the caller supplies an expected hash.
+- Decide whether inline project temp files should use a dedicated `.researchctl/tmp` directory rather than `os.MkdirTemp` directly under the workspace.
+
+### What should be done in the future
+
+- Phase 3 should add experiment/artifact endpoints using the same path guard.
+- Add response schemas/protobuf/OpenAPI once endpoint shapes stabilize.
+
+### Code review instructions
+
+- Start in `pkg/workbench/server/paths.go` for path safety.
+- Review `pkg/workbench/server/workbench.go` endpoint handlers and ensure each project operation delegates to the existing Go packages.
+- Review `pkg/workbench/server/server_test.go` for the safety and project endpoint coverage.
+
+### Technical details
+
+Current Phase 2 endpoint examples:
+
+```bash
+curl -X POST /api/workbench/files/read -d '{"path":"project.js"}'
+curl -X POST /api/workbench/projects/validate -d '{"path":"project.js"}'
+curl -X POST /api/workbench/projects/render -d '{"path":"project.js","reportId":"RPT-1"}'
+curl -X POST /api/workbench/projects/apply-plan -d '{"path":"project.js","out":"generated"}'
 ```

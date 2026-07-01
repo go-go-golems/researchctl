@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -94,6 +95,81 @@ func TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules(t *testing.T
 	if !strings.Contains(evalRec.Body.String(), "function:function") {
 		t.Fatalf("expected both workbench modules to be available, got %s", evalRec.Body.String())
 	}
+}
+
+func TestFileReadWriteAndUnsafePathRejection(t *testing.T) {
+	workbench := newTestServer(t)
+
+	writeRec := httptest.NewRecorder()
+	writeReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/write", strings.NewReader(`{"path":"notes/example.txt","content":"hello"}`))
+	workbench.ServeHTTP(writeRec, writeReq)
+	if writeRec.Code != http.StatusOK {
+		t.Fatalf("write file: status %d body %s", writeRec.Code, writeRec.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(workbench.Config().Workspace, "notes", "example.txt")); err != nil {
+		t.Fatalf("expected written file: %v", err)
+	}
+
+	readRec := httptest.NewRecorder()
+	readReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/read", strings.NewReader(`{"path":"notes/example.txt"}`))
+	workbench.ServeHTTP(readRec, readReq)
+	if readRec.Code != http.StatusOK || !strings.Contains(readRec.Body.String(), "hello") {
+		t.Fatalf("read file: status %d body %s", readRec.Code, readRec.Body.String())
+	}
+
+	unsafeRec := httptest.NewRecorder()
+	unsafeReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/read", strings.NewReader(`{"path":"../outside.txt"}`))
+	workbench.ServeHTTP(unsafeRec, unsafeReq)
+	if unsafeRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected unsafe path rejection, got %d body %s", unsafeRec.Code, unsafeRec.Body.String())
+	}
+}
+
+func TestProjectEndpointsAndLoaderSafety(t *testing.T) {
+	workbench := newTestServer(t)
+	projectSource := `const { project } = require("researchctl");
+module.exports = project("Workbench project")
+  .goal("Keep the workbench observable", g => g.id("GOAL-1"))
+  .report("Workbench report", r => r.id("RPT-1").includes("GOAL-1").block("summary"));`
+	projectPath := filepath.Join(workbench.Config().Workspace, "project.js")
+	if err := os.WriteFile(projectPath, []byte(projectSource), 0o644); err != nil {
+		t.Fatalf("write project fixture: %v", err)
+	}
+
+	validateRec := postJSON(workbench, "/api/workbench/projects/validate", `{"path":"project.js"}`)
+	if validateRec.Code != http.StatusOK || (!strings.Contains(validateRec.Body.String(), `"issues":[]`) && !strings.Contains(validateRec.Body.String(), `"issues":null`)) {
+		t.Fatalf("validate project: status %d body %s", validateRec.Code, validateRec.Body.String())
+	}
+
+	statusRec := postJSON(workbench, "/api/workbench/projects/status", `{"path":"project.js"}`)
+	if statusRec.Code != http.StatusOK || !strings.Contains(statusRec.Body.String(), `"goals":1`) {
+		t.Fatalf("status project: status %d body %s", statusRec.Code, statusRec.Body.String())
+	}
+
+	renderRec := postJSON(workbench, "/api/workbench/projects/render", `{"path":"project.js","reportId":"RPT-1"}`)
+	if renderRec.Code != http.StatusOK || !strings.Contains(renderRec.Body.String(), "# Workbench report") {
+		t.Fatalf("render project: status %d body %s", renderRec.Code, renderRec.Body.String())
+	}
+
+	planRec := postJSON(workbench, "/api/workbench/projects/apply-plan", `{"path":"project.js","out":"generated"}`)
+	if planRec.Code != http.StatusOK || !strings.Contains(planRec.Body.String(), `"path":"research/project.yaml"`) {
+		t.Fatalf("apply plan: status %d body %s", planRec.Code, planRec.Body.String())
+	}
+
+	blockedSource := `const codesign = require("codesign"); module.exports = {};`
+	blockedBody := `{"source":` + strconvQuote(blockedSource) + `,"sourceKind":"js"}`
+	blockedRec := postJSON(workbench, "/api/workbench/projects/validate", blockedBody)
+	if blockedRec.Code != http.StatusBadRequest || !strings.Contains(blockedRec.Body.String(), "Invalid module") {
+		t.Fatalf("expected codesign to be unavailable during project validation, got status %d body %s", blockedRec.Code, blockedRec.Body.String())
+	}
+}
+
+func postJSON(handler http.Handler, path string, body string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	handler.ServeHTTP(rec, req)
+	return rec
 }
 
 func strconvQuote(s string) string {
