@@ -8,7 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
+	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
+	"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
 	"github.com/go-go-golems/researchctl/pkg/research/filesystem"
+	"github.com/go-go-golems/researchctl/pkg/research/graph"
 	"github.com/go-go-golems/researchctl/pkg/research/projectio"
 	"github.com/go-go-golems/researchctl/pkg/research/render"
 	"github.com/go-go-golems/researchctl/pkg/research/spec"
@@ -66,6 +70,31 @@ type renderResponse struct {
 	Markdown string `json:"markdown"`
 }
 
+type scaffoldRunRequest struct {
+	Path         string `json:"path"`
+	Source       string `json:"source"`
+	SourceKind   string `json:"sourceKind"`
+	ExperimentID string `json:"experimentId"`
+	Out          string `json:"out"`
+}
+
+type scaffoldRunResponse struct {
+	Path string                `json:"path"`
+	Run  *codesignspec.RunSpec `json:"run"`
+}
+
+type importManifestRequest struct {
+	Path         string `json:"path"`
+	Source       string `json:"source"`
+	SourceKind   string `json:"sourceKind"`
+	ManifestPath string `json:"manifestPath"`
+}
+
+type eventsResponse struct {
+	Path   string `json:"path"`
+	Events any    `json:"events"`
+}
+
 func mountWorkbench(mux *http.ServeMux, config Config) {
 	mux.HandleFunc("GET /api/workbench/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, HealthResponse{OK: true, Workspace: config.Workspace, ArtifactsDir: config.ArtifactsDir, SessionDBPath: config.SessionDBPath})
@@ -76,6 +105,9 @@ func mountWorkbench(mux *http.ServeMux, config Config) {
 	mux.HandleFunc("POST /api/workbench/projects/status", handleProjectStatus(config))
 	mux.HandleFunc("POST /api/workbench/projects/render", handleProjectRender(config))
 	mux.HandleFunc("POST /api/workbench/projects/apply-plan", handleProjectApplyPlan(config))
+	mux.HandleFunc("POST /api/workbench/experiments/scaffold-run", handleExperimentScaffoldRun(config))
+	mux.HandleFunc("POST /api/workbench/experiments/import-manifest-plan", handleExperimentImportManifestPlan(config))
+	mux.HandleFunc("GET /api/workbench/artifacts/events", handleArtifactEvents(config))
 }
 
 func handleFileRead(config Config) http.HandlerFunc {
@@ -214,6 +246,158 @@ func handleProjectApplyPlan(config Config) http.HandlerFunc {
 		}
 		writeJSON(w, http.StatusOK, plan)
 	}
+}
+
+func handleExperimentScaffoldRun(config Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req scaffoldRunRequest
+		if !decodeJSON(w, r, &req) {
+			return
+		}
+		project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
+		if cleanup != nil {
+			defer cleanup()
+		}
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		experiment, err := findExperiment(project, spec.ID(req.ExperimentID))
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		runSpec := scaffoldRunSpec(experiment)
+		out := req.Out
+		if out == "" {
+			out = "."
+		}
+		outPath, err := resolveWorkspacePath(config.Workspace, out, true)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		rel := filepath.ToSlash(filepath.Join("experiments", safeSegment(string(experiment.ID)), "run.yaml"))
+		path := filepath.Join(outPath, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, err)
+			return
+		}
+		f, err := os.Create(path)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, err)
+			return
+		}
+		writeErr := codesignspec.WriteRunYAML(f, runSpec)
+		closeErr := f.Close()
+		if writeErr != nil {
+			writeJSONError(w, http.StatusInternalServerError, writeErr)
+			return
+		}
+		if closeErr != nil {
+			writeJSONError(w, http.StatusInternalServerError, closeErr)
+			return
+		}
+		writeJSON(w, http.StatusOK, scaffoldRunResponse{Path: filepath.ToSlash(filepath.Join(out, rel)), Run: runSpec})
+	}
+}
+
+func handleExperimentImportManifestPlan(config Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req importManifestRequest
+		if !decodeJSON(w, r, &req) {
+			return
+		}
+		project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
+		if cleanup != nil {
+			defer cleanup()
+		}
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		manifestPath, err := resolveWorkspacePath(config.Workspace, req.ManifestPath, false)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		manifest, err := artifacts.ReadManifest(manifestPath)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: filepath.ToSlash(req.ManifestPath)})
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, plan)
+	}
+}
+
+func handleArtifactEvents(config Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		requested := r.URL.Query().Get("path")
+		path, err := resolveWorkspacePath(config.Workspace, requested, false)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		events, err := artifacts.ReadEventsJSONL(path)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, eventsResponse{Path: filepath.ToSlash(requested), Events: events})
+	}
+}
+
+func findExperiment(project *spec.ResearchProjectSpec, id spec.ID) (*spec.ExperimentSpec, error) {
+	idx := graph.NewIndex(project)
+	node, ok := idx.Find(id)
+	if !ok {
+		return nil, fmt.Errorf("experiment %q not found", id)
+	}
+	experiment, ok := node.Source.(*spec.ExperimentSpec)
+	if !ok {
+		return nil, fmt.Errorf("entity %q is a %s, not an experiment", id, node.Kind)
+	}
+	return experiment, nil
+}
+
+func scaffoldRunSpec(experiment *spec.ExperimentSpec) *codesignspec.RunSpec {
+	metrics := []codesignspec.MetricSpec{}
+	for _, metric := range experiment.Metrics {
+		if metric.Name == "" {
+			continue
+		}
+		metrics = append(metrics, codesignspec.MetricSpec{ID: metric.Name, Type: metric.Name})
+	}
+	if len(metrics) == 0 {
+		metrics = []codesignspec.MetricSpec{{ID: "latency_p95", Type: "latency_p95"}, {ID: "tasks_by_device", Type: "tasks_by_device"}}
+	}
+	return &codesignspec.RunSpec{
+		SchemaVersion: codesignspec.SupportedSchemaVersion,
+		Kind:          codesignspec.KindCodesignRun,
+		Name:          experiment.Title,
+		ExperimentID:  string(experiment.ID),
+		Backend:       "cpu-sim",
+		Topology: codesignspec.TopologySpec{Devices: []codesignspec.DeviceSpec{
+			{ID: "cpu0", Type: "simple_device", Config: codesignspec.JsonObject{"speed": 1}},
+			{ID: "accel0", Type: "simple_device", Config: codesignspec.JsonObject{"speed": 10, "setupNs": 500}},
+		}},
+		Workload: codesignspec.WorkloadSpec{Type: "fixed", Count: 100, InterarrivalNS: 100, Stages: []codesignspec.StageSpec{{ID: "infer", ComputeUnits: 10000, SupportedDevices: []string{"cpu0", "accel0"}}}},
+		Policy:   codesignspec.PolicySpec{ID: "min_finish_time", Type: "min_finish_time"},
+		Metrics:  metrics,
+	}
+}
+
+func safeSegment(s string) string {
+	s = strings.TrimSpace(strings.ReplaceAll(s, string(filepath.Separator), "-"))
+	if s == "" {
+		return "untitled"
+	}
+	return s
 }
 
 func loadProjectFromRequest(ctx context.Context, config Config, req projectRequest) (*spec.ResearchProjectSpec, func(), error) {

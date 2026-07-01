@@ -164,6 +164,52 @@ module.exports = project("Workbench project")
 	}
 }
 
+func TestExperimentAndArtifactEndpoints(t *testing.T) {
+	workbench := newTestServer(t)
+	projectSource := `const { project } = require("researchctl");
+module.exports = project("Experiment project")
+  .hypothesis("Simulator result supports the claim", h => h.id("H-1").testedBy("EXP-1"))
+  .experiment("Run the simulator", e => e.id("EXP-1").status("planned").tests("H-1").metric("latency_p95", { required: true }).metric("tasks_by_device", { required: true }));`
+	projectPath := filepath.Join(workbench.Config().Workspace, "experiment.project.js")
+	if err := os.WriteFile(projectPath, []byte(projectSource), 0o644); err != nil {
+		t.Fatalf("write project fixture: %v", err)
+	}
+
+	scaffoldRec := postJSON(workbench, "/api/workbench/experiments/scaffold-run", `{"path":"experiment.project.js","experimentId":"EXP-1","out":"generated"}`)
+	if scaffoldRec.Code != http.StatusOK || !strings.Contains(scaffoldRec.Body.String(), `"experimentId":"EXP-1"`) {
+		t.Fatalf("scaffold run: status %d body %s", scaffoldRec.Code, scaffoldRec.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(workbench.Config().Workspace, "generated", "experiments", "EXP-1", "run.yaml")); err != nil {
+		t.Fatalf("expected scaffolded run: %v", err)
+	}
+
+	manifestPath := filepath.Join(workbench.Config().Workspace, "artifacts", "manifest.json")
+	if err := os.MkdirAll(filepath.Dir(manifestPath), 0o755); err != nil {
+		t.Fatalf("mkdir manifest dir: %v", err)
+	}
+	manifest := `{"schemaVersion":1,"runId":"run-ui","experimentId":"EXP-1","backend":"cpu-sim","workloadType":"fixed","startedAt":"2026-07-01T00:00:00Z","eventCount":2,"metrics":[{"id":"latency_p95","value":10,"unit":"ns"},{"id":"tasks_by_device","value":{"cpu0":1},"unit":"tasks"}],"configHash":"abc"}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+		t.Fatalf("write manifest: %v", err)
+	}
+	importRec := postJSON(workbench, "/api/workbench/experiments/import-manifest-plan", `{"path":"experiment.project.js","manifestPath":"artifacts/manifest.json"}`)
+	if importRec.Code != http.StatusOK || !strings.Contains(importRec.Body.String(), `"operation":"add-evidence"`) {
+		t.Fatalf("import manifest plan: status %d body %s", importRec.Code, importRec.Body.String())
+	}
+
+	eventsPath := filepath.Join(workbench.Config().Workspace, "artifacts", "events.jsonl")
+	eventsJSONL := `{"runId":"run-ui","eventId":"evt-0","eventType":"run_started","tsNs":0}` + "\n" +
+		`{"runId":"run-ui","eventId":"evt-1","eventType":"run_finished","tsNs":10}` + "\n"
+	if err := os.WriteFile(eventsPath, []byte(eventsJSONL), 0o644); err != nil {
+		t.Fatalf("write events: %v", err)
+	}
+	eventsRec := httptest.NewRecorder()
+	eventsReq := httptest.NewRequest(http.MethodGet, "/api/workbench/artifacts/events?path=artifacts/events.jsonl", nil)
+	workbench.ServeHTTP(eventsRec, eventsReq)
+	if eventsRec.Code != http.StatusOK || !strings.Contains(eventsRec.Body.String(), "run_finished") {
+		t.Fatalf("events read: status %d body %s", eventsRec.Code, eventsRec.Body.String())
+	}
+}
+
 func postJSON(handler http.Handler, path string, body string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

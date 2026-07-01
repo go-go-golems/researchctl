@@ -50,3 +50,14 @@ Phase 2 implementation: added workspace path guard, file read/write endpoints, p
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/workbench.go — Workbench file/project endpoints
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md — Phase 2 checklist completion
 
+
+## 2026-07-01
+
+Phase 3 implementation: added experiment scaffold-run, import-manifest-plan, and artifact events endpoints with tests for scaffold output, add-evidence patch preview, and events JSONL reading.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server_test.go — Phase 3 endpoint tests
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/workbench.go — Experiment/artifact endpoint implementation
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md — Phase 3 checklist completion
+

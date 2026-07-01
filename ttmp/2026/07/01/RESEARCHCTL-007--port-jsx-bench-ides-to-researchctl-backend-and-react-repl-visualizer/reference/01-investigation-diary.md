@@ -26,8 +26,11 @@ RelatedFiles:
       Note: |-
         Phase 1 health/session/protobuf REPL tests
         Phase 2 endpoint and project-loader safety tests
+        Phase 3 scaffold/import/events endpoint tests
     - Path: pkg/workbench/server/workbench.go
-      Note: Phase 2 file and project graph endpoint handlers
+      Note: |-
+        Phase 2 file and project graph endpoint handlers
+        Phase 3 experiment and artifact endpoint handlers
     - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/01-backend-server-and-react-repl-visualizer-port-study.md
       Note: |-
         Primary design study produced from this investigation
@@ -40,12 +43,14 @@ RelatedFiles:
       Note: |-
         Detailed phase/task tracking
         Phase 2 tasks marked complete
+        Phase 3 tasks marked complete
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -463,4 +468,93 @@ curl -X POST /api/workbench/files/read -d '{"path":"project.js"}'
 curl -X POST /api/workbench/projects/validate -d '{"path":"project.js"}'
 curl -X POST /api/workbench/projects/render -d '{"path":"project.js","reportId":"RPT-1"}'
 curl -X POST /api/workbench/projects/apply-plan -d '{"path":"project.js","out":"generated"}'
+```
+
+## Step 5: Implement Phase 3 Experiment and Artifact Endpoints
+
+This step completed the backend endpoints needed to connect project experiments to codesign artifacts. The workbench can now scaffold a starter `CodesignRun` for a selected experiment, preview manifest import patches, and load event streams for visualization.
+
+I intentionally kept actual manifest mutation out of scope. The endpoint returns the same `ProjectPatchPlan` shape as the CLI dry-run import so the future React UI can present a review/approval step before any project graph changes are written.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Continue the next detailed implementation phase after file/project endpoints.
+
+**Inferred user intent:** The user wants the workbench backend to progress methodically toward the legacy IDE workflow: experiment scaffolding, artifact reading, and manifest-to-evidence preview.
+
+**Commit (code):** N/A — pending commit for Phase 3 at time of diary entry.
+
+### What I did
+
+- Added `POST /api/workbench/experiments/scaffold-run`.
+- Added `POST /api/workbench/experiments/import-manifest-plan`.
+- Added `GET /api/workbench/artifacts/events?path=...`.
+- Added helper functions in `pkg/workbench/server/workbench.go`:
+  - `findExperiment` using the research graph index;
+  - `scaffoldRunSpec` mirroring the CLI starter spec behavior;
+  - `safeSegment` for scaffold output paths.
+- Extended server tests with:
+  - scaffold-run endpoint fixture and filesystem assertion;
+  - manifest JSON fixture producing an `add-evidence` patch;
+  - events JSONL fixture read through the artifact endpoint.
+
+### Why
+
+- The original combined prototype separated expensive/special experiment runs from cheap project graph commands. These endpoints preserve that workflow in the Go backend.
+- Manifest import must remain preview-first because the current CLI import is also dry-run only.
+- Event streams are needed by the frontend timeline/table visualizers.
+
+### What worked
+
+Validation passed with the same local go-go-goja temporary workfile:
+
+```bash
+GOWORK="$tmp/go.work" go test ./pkg/workbench/server ./cmd/researchctl/cmds -count=1
+GOWORK="$tmp/go.work" go test ./... -count=1
+```
+
+### What didn't work
+
+- N/A.
+
+### What I learned
+
+- The server-side scaffold behavior can mirror the CLI without shelling out, but longer term the scaffold helper should probably move into a shared package to avoid drift between CLI and workbench.
+- The manifest import endpoint is mostly a thin composition of safe path resolution, `artifacts.ReadManifest`, and `experimentrun.PlanManifestImport`.
+
+### What was tricky to build
+
+- The endpoint needs to return paths useful to the UI while writing files under a safe absolute workspace path. It currently returns a workspace-relative-ish path composed from the requested `out` plus deterministic experiment subpath.
+- Event stream reading uses a GET query parameter, so path validation has to handle missing/empty query values clearly.
+
+### What warrants a second pair of eyes
+
+- Review the duplicated scaffold helper against `cmd/researchctl/cmds/experiment.go`; if the scaffold spec evolves, both paths need to stay aligned or move to a shared package.
+- Review artifact/event path policy before exposing this beyond localhost.
+
+### What should be done in the future
+
+- Add a reviewed mutation endpoint only after the React manifest import preview exists.
+- Consider adding pagination/filtering for large event streams before loading full traces into the browser.
+
+### Code review instructions
+
+- Review the new experiment/artifact handlers in `pkg/workbench/server/workbench.go`.
+- Review the Phase 3 portion of `pkg/workbench/server/server_test.go` for manifest and event fixtures.
+- Validate with the local go-go-goja temporary workfile commands above.
+
+### Technical details
+
+Endpoint sketches:
+
+```bash
+curl -X POST /api/workbench/experiments/scaffold-run \
+  -d '{"path":"project.js","experimentId":"EXP-1","out":"generated"}'
+
+curl -X POST /api/workbench/experiments/import-manifest-plan \
+  -d '{"path":"project.js","manifestPath":"artifacts/manifest.json"}'
+
+curl '/api/workbench/artifacts/events?path=artifacts/events.jsonl'
 ```

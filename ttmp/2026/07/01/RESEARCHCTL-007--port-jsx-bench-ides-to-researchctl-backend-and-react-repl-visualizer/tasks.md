@@ -34,12 +34,12 @@
 
 ## Phase 3 — Experiment/artifact workbench endpoints
 
-- [ ] Extract reusable scaffold/run helper logic from CLI-only experiment command code where needed.
-- [ ] Add `POST /api/workbench/experiments/scaffold-run`.
-- [ ] Add `POST /api/workbench/experiments/import-manifest-plan` around `experimentrun.PlanManifestImport`.
-- [ ] Add `GET /api/workbench/artifacts/events` for safe `events.jsonl` reads.
-- [ ] Add fixture tests for a manifest import preview producing `add-evidence` and optional status updates.
-- [ ] Keep actual manifest mutation out of scope until the dry-run plan has review UI.
+- [x] Extract reusable scaffold/run helper logic from CLI-only experiment command code where needed.
+- [x] Add `POST /api/workbench/experiments/scaffold-run`.
+- [x] Add `POST /api/workbench/experiments/import-manifest-plan` around `experimentrun.PlanManifestImport`.
+- [x] Add `GET /api/workbench/artifacts/events` for safe `events.jsonl` reads.
+- [x] Add fixture tests for a manifest import preview producing `add-evidence` and optional status updates.
+- [x] Keep actual manifest mutation out of scope until the dry-run plan has review UI.
 
 ## Phase 4 — React workbench foundation
 
