@@ -23,3 +23,14 @@ Uploaded the JS-first xgoja guide + investigation diary bundle to reMarkable at 
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/design-doc/01-intern-guide-js-first-xgoja-codesign-experiment-authoring.md — Uploaded primary guide to reMarkable
 
+
+## 2026-07-01
+
+Validated and staged JS-first experiments for ch17 disaggregation (D1-D3) and ch18 KV-cache/prefill-decode tuning (H1, H2, A3, KV1, C1/C2); corrected ch17 D4 to deferred and kept generated s/ outputs ignored.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/SHARED-BRIEF.md — Authoring constraints
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch17-disaggregation/DESIGN.md — ch17 design
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch18-kv-cache/DESIGN.md — ch18 design
+

@@ -14,16 +14,29 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: experiments-js/SHARED-BRIEF.md
+      Note: Shared JS-first experiment authoring constraints
+    - Path: experiments-js/ch17-disaggregation/DESIGN.md
+      Note: ch17 disaggregation experiment design and deferred D4 note
+    - Path: experiments-js/ch17-disaggregation/d1-disaggregated-pd.js
+      Note: Validated ch17 D1 experiment
+    - Path: experiments-js/ch18-kv-cache/DESIGN.md
+      Note: ch18 KV-cache experiment design
+    - Path: experiments-js/ch18-kv-cache/c1c2-kv-tiering-transfer.js
+      Note: Validated ch18 KV tiering experiment
     - Path: ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/design-doc/01-intern-guide-js-first-xgoja-codesign-experiment-authoring.md
       Note: Primary JS-first xgoja experiment-authoring guide
     - Path: ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/scripts/fixtures/02-pipelined-overlap.js
       Note: Executable proof fixture used during the design work
+    - Path: ttmp/2026/07/01/RESEARCHCTL-008--js-first-xgoja-codesign-experiment-authoring/tasks.md
+      Note: Checklist updated for ch17/ch18 experiment batch
 ExternalSources: []
-Summary: "Chronological diary for the JS-first xgoja codesign experiment-authoring redesign."
+Summary: Chronological diary for the JS-first xgoja codesign experiment-authoring redesign.
 LastUpdated: 2026-07-01T00:00:00Z
-WhatFor: "Read before resuming RESEARCHCTL-008 or implementing experiments-js helpers."
-WhenToUse: "Use when reviewing why the architecture moved from YAML-first specs to JS-first xgoja experiment programs."
+WhatFor: Read before resuming RESEARCHCTL-008 or implementing experiments-js helpers.
+WhenToUse: Use when reviewing why the architecture moved from YAML-first specs to JS-first xgoja experiment programs.
 ---
+
 
 # Diary
 
@@ -153,3 +166,88 @@ The smoke run writes artifacts under:
 ```text
 /tmp/researchctl-008-js-first-pipelined/experiments/EXP-JS-FIRST-PIPELINE/runs/
 ```
+
+## Step 2: Validate and Commit ch17/ch18 JS-First Experiment Batch
+
+This step reviewed the remaining untracked `experiments-js` source files and separated legitimate experiment source/design work from generated scratch output. The ch17 and ch18 experiment scripts run through `dist/researchctl-jsverbs`, while the generated `s/` run-output directory is intentionally ignored by the RESEARCHCTL-007 `.gitignore` update.
+
+The ch17 design originally marked D4 as complete without a matching script. Before committing, I corrected that document to state that D1–D3 are implemented and D4 remains a deferred design note.
+
+### Prompt Context
+
+**User prompt (verbatim):** "restart and test, commit everything that seems legit and useful to commit"
+
+**Assistant interpretation:** After testing the workbench, inspect the worktree and commit source/design assets that are useful and validated, but avoid committing generated scratch output.
+
+**Inferred user intent:** The user wants the repository to retain meaningful experiment work while keeping generated artifacts and noise out of git.
+
+**Commit (code):** N/A — pending commit for experiment batch at time of diary entry.
+
+### What I did
+
+- Inspected untracked files under `experiments-js` and `s/`.
+- Classified `s/experiments/.../run.yaml` and `run_manifest.json` as generated run output and left it ignored.
+- Validated the ch17/ch18 scripts with `./dist/researchctl-jsverbs run`:
+  - `experiments-js/ch17-disaggregation/d1-disaggregated-pd.js`;
+  - `experiments-js/ch17-disaggregation/d2-pool-sizing.js`;
+  - `experiments-js/ch17-disaggregation/d3-batching.js`;
+  - `experiments-js/ch18-kv-cache/h1-heterogeneous-hardware.js`;
+  - `experiments-js/ch18-kv-cache/h2-phase-specific-parallelism.js`;
+  - `experiments-js/ch18-kv-cache/a3-admission-control.js`;
+  - `experiments-js/ch18-kv-cache/kv1-kv-cache-sizing.js`;
+  - `experiments-js/ch18-kv-cache/c1c2-kv-tiering-transfer.js`.
+- Corrected `experiments-js/ch17-disaggregation/DESIGN.md` so D4 is clearly deferred rather than incorrectly marked complete.
+- Added task checklist entries for the shared brief and ch17/ch18 experiment batches.
+
+### Why
+
+- The experiment files are source/design deliverables, not generated output.
+- The generated `s/` tree is reproducible scratch output and should not be committed.
+- Design docs should not overclaim implementation status.
+
+### What worked
+
+All targeted ch17/ch18 scripts executed successfully through the JS-first host. Representative terminal tails included:
+
+```text
+"disaggregationLowersP95": true
+"bestConfig": "2P:1D"
+"heteroGoodputHigher": true
+"tpGoodputHigher": true
+"admissionLatencyBounded": true
+"gqa8RatioCorrect": true
+```
+
+### What didn't work
+
+- The ch17 design included a D4 complete marker without a D4 script. I corrected the design rather than committing a misleading status.
+
+### What I learned
+
+- The ch17/ch18 source batch is executable and follows the JS-first host constraints.
+- `s/` is an output destination used by some experiment runs and should remain outside version control.
+
+### What was tricky to build
+
+- The worktree mixed source files, design docs, and generated artifacts. The main risk was accidentally committing reproducible run outputs while leaving useful JS experiment source untracked.
+
+### What warrants a second pair of eyes
+
+- Review ch17 D4’s deferred design and decide whether to implement it as a follow-up or remove it from the current chapter scope.
+- Review the ch18 experiment metrics for whether the simplified simulator models are strong enough for the associated book claims.
+
+### What should be done in the future
+
+- Add a batch runner script for `experiments-js/ch17-disaggregation` and `experiments-js/ch18-kv-cache`.
+- Add a generated-artifact output convention that defaults outside the repo or under ignored paths.
+
+### Code review instructions
+
+- Start with `experiments-js/SHARED-BRIEF.md` for authoring constraints.
+- Review `experiments-js/ch17-disaggregation/DESIGN.md` and the D1-D3 scripts.
+- Review `experiments-js/ch18-kv-cache/DESIGN.md` and the five ch18 scripts.
+- Validate with the `./dist/researchctl-jsverbs run <file.js>` commands listed above.
+
+### Technical details
+
+The scripts were run from the repository root so their relative helper imports resolve against `experiments-js/lib`.

@@ -13,6 +13,9 @@
 - [x] Fix frontmatter validation issue found by `docmgr doctor`.
 - [x] Add ticket validation script (`scripts/03-validate-ticket.sh`).
 - [x] Run `scripts/03-validate-ticket.sh` and confirm `docmgr doctor` passes.
+- [x] Add shared JS-first experiment authoring brief under `experiments-js/SHARED-BRIEF.md`.
+- [x] Add ch17 disaggregation experiment designs and runnable D1-D3 JS scripts.
+- [x] Add ch18 KV-cache / prefill-decode experiment designs and runnable H1/H2/A3/KV1/C1-C2 JS scripts.
 
 ## Follow-up candidates
 
