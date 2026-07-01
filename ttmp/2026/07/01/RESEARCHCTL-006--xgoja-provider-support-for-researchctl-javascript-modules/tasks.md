@@ -23,18 +23,18 @@ WhenToUse: Use when implementing or reviewing RESEARCHCTL-006.
 
 ## Phase 1 — Provider package foundation
 
-- [ ] Create `pkg/xgoja/providers/researchctl/doc.go` or equivalent package documentation.
-- [ ] Create `pkg/xgoja/providers/researchctl/researchctl.go` with `const PackageID = "researchctl"`.
-- [ ] Blank-import `pkg/gojamodules/researchctl` and `pkg/gojamodules/codesign` so their `init()` registrations run.
-- [ ] Wrap both native modules as `providerapi.Module` entries using `modules.GetModule`.
-- [ ] Preserve `modules.TypeScriptDeclarer` descriptors in `providerapi.Module.TypeScript`.
-- [ ] Add clear errors if a module name is missing from the global module registry.
+- [x] Create `pkg/xgoja/providers/researchctl/doc.go` or equivalent package documentation.
+- [x] Create `pkg/xgoja/providers/researchctl/researchctl.go` with `const PackageID = "researchctl"`.
+- [x] Blank-import `pkg/gojamodules/researchctl` and `pkg/gojamodules/codesign` so their `init()` registrations run.
+- [x] Wrap both native modules as `providerapi.Module` entries using `modules.GetModule`.
+- [x] Preserve `modules.TypeScriptDeclarer` descriptors in `providerapi.Module.TypeScript`.
+- [x] Add clear errors if a module name is missing from the global module registry.
 
 ## Phase 2 — Provider help source and documentation packaging
 
-- [ ] Decide whether provider help docs live in `pkg/xgoja/providers/researchctl/doc` or a shared importable docs package.
-- [ ] Add provider-local Glazed help docs for the two runtime modules, or expose a safe shared FS from a non-`cmd` package.
-- [ ] Register a `providerapi.HelpSource` named `runtime-api`.
+- [x] Decide whether provider help docs live in `pkg/xgoja/providers/researchctl/doc` or a shared importable docs package.
+- [x] Add provider-local Glazed help docs for the two runtime modules, or expose a safe shared FS from a non-`cmd` package.
+- [x] Register a `providerapi.HelpSource` named `runtime-api`.
 - [ ] Ensure generated xgoja binaries can display the researchctl/codesign JS API docs when the help source is selected.
 
 ## Phase 3 — xgoja example spec and runnable source set
@@ -48,8 +48,8 @@ WhenToUse: Use when implementing or reviewing RESEARCHCTL-006.
 
 ## Phase 4 — Tests
 
-- [ ] Add provider registration tests verifying package ID, module resolution, descriptions, and TypeScript descriptors.
-- [ ] Add module factory tests that call `NewModuleFactory` and execute `require("researchctl")` and `require("codesign")` through goja.
+- [x] Add provider registration tests verifying package ID, module resolution, descriptions, and TypeScript descriptors.
+- [x] Add module factory tests that call `NewModuleFactory` and execute `require("researchctl")` and `require("codesign")` through goja.
 - [ ] Add example-spec tests or scripts for `xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`.
 - [ ] Add optional `xgoja gen-dts` validation if the local xgoja version is available in CI.
 

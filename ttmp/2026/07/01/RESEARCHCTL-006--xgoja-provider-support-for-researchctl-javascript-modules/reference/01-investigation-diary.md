@@ -14,6 +14,12 @@ Owners: []
 RelatedFiles:
     - Path: ../../../../../../../../../../.pi/agent/skills/go-go-goja-module-authoring/SKILL.md
       Note: Updated skill with xgoja provider guidance
+    - Path: pkg/xgoja/providers/researchctl/doc/doc.go
+      Note: Embedded provider help docs
+    - Path: pkg/xgoja/providers/researchctl/researchctl.go
+      Note: Implemented provider module registration
+    - Path: pkg/xgoja/providers/researchctl/researchctl_test.go
+      Note: Provider tests for registration and factories
     - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/design-doc/01-xgoja-provider-support-implementation-guide.md
       Note: Primary implementation guide
     - Path: ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/01-source-review-commands.sh
@@ -28,6 +34,7 @@ LastUpdated: 2026-07-01T12:39:16.384843705-07:00
 WhatFor: Record how the xgoja provider support guide was researched and written.
 WhenToUse: Read before implementing or resuming RESEARCHCTL-006.
 ---
+
 
 
 # Diary
@@ -218,4 +225,100 @@ remarquee upload bundle \
   --remote-dir "/ai/2026/07/01/RESEARCHCTL-006" \
   --toc-depth 2 \
   --non-interactive
+```
+
+## Step 3: Implement Provider Package Foundation
+
+This step implemented the first concrete xgoja provider package for the two JavaScript modules. The provider follows the go-go-goja core-provider and goja-text patterns: it blank-imports the native modules, resolves them from the global module registry, converts them into `providerapi.Module` descriptors, preserves TypeScript descriptors, and registers a provider-owned help source.
+
+The provider is intentionally configuration-free. Both modules already accept runtime options through JavaScript calls, and no host services are required to construct their CommonJS loaders.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead, add tasks, implement it task by task, commit at appropriate intervals, keep a detailed diary"
+
+**Assistant interpretation:** Start implementing RESEARCHCTL-006 according to the guide, update tasks as phases complete, commit focused chunks, and keep the ticket diary detailed.
+
+**Inferred user intent:** The user wants execution, not only design: provider code, examples, validation, and documentation should land in reviewable commits.
+
+**Commit (code):** pending at time of diary entry — provider package ready for commit after bookkeeping.
+
+### What I did
+
+- Added `pkg/xgoja/providers/researchctl`.
+- Added provider docs package `pkg/xgoja/providers/researchctl/doc`.
+- Copied the four JavaScript API help pages into the provider docs package for embedding:
+  - `researchctl-js-user-guide.md`
+  - `researchctl-js-api-reference.md`
+  - `codesign-js-user-guide.md`
+  - `codesign-js-api-reference.md`
+- Implemented `Register(registry *providerapi.ProviderRegistry) error` with `PackageID = "researchctl"`.
+- Blank-imported both native module packages so their `init()` registrations run.
+- Wrapped `researchctl` and `codesign` native modules as `providerapi.Module` entries.
+- Preserved TypeScript descriptors from `modules.TypeScriptDeclarer`.
+- Registered `providerapi.HelpSource{Name: "runtime-api"}`.
+- Added provider tests for package registration, module resolution, descriptions, TypeScript descriptors, module factories, and embedded help docs.
+- Marked completed Phase 1, Phase 2, and provider-test tasks in `tasks.md`.
+
+### Why
+
+- xgoja-generated binaries need provider modules; global `modules.Register` alone is insufficient because generated apps select provider packages and runtime modules from `xgoja.yaml`.
+- The provider should be small and boring first, so the generated-binary integration has a stable foundation before adding examples and CLI validation.
+
+### What worked
+
+- Focused validation passed:
+  - `GOWORK=off go test ./pkg/xgoja/providers/researchctl ./pkg/gojamodules/... -count=1`
+- Logcopter generation/check passed:
+  - `make logcopter-generate`
+  - `make logcopter-check`
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The existing native modules already expose all data xgoja needs for a first provider: module name, documentation string, loader, and TypeScript descriptor.
+- Provider-local help docs are the least risky first step because `pkg/xgoja/providers/researchctl` should not import command-package docs from `cmd/researchctl/doc`.
+
+### What was tricky to build
+
+- The dependency direction for documentation needed care. Importing `cmd/researchctl/doc` from a provider package would make a reusable `pkg` package depend on `cmd`, so the provider embeds its own docs for now.
+- The module factory test intentionally checks factory availability instead of duplicating all runtime behavior, because the gojamodule tests already exercise `require(...)` and runtime execution in depth.
+
+### What warrants a second pair of eyes
+
+- Review the provider package ID `researchctl` before external users depend on it.
+- Review whether provider-local help docs should remain copied or move to a shared non-`cmd` documentation package later.
+
+### What should be done in the future
+
+- Add the xgoja example spec and validate it with `xgoja doctor`.
+- Add README/help updates showing how to select this provider in generated binaries.
+
+### Code review instructions
+
+- Start with `pkg/xgoja/providers/researchctl/researchctl.go`.
+- Then review `pkg/xgoja/providers/researchctl/researchctl_test.go`.
+- Then inspect `pkg/xgoja/providers/researchctl/doc` for embedded help docs.
+- Validate with:
+  - `GOWORK=off go test ./pkg/xgoja/providers/researchctl ./pkg/gojamodules/... -count=1`
+  - `make logcopter-check`
+
+### Technical details
+
+The provider follows this pattern:
+
+```go
+mod := modules.GetModule(name)
+entries = append(entries, providerapi.Module{
+    Name: mod.Name(),
+    DefaultAs: mod.Name(),
+    Description: mod.Doc(),
+    TypeScript: nativeModuleTypeScript(mod),
+    NewModuleFactory: func(providerapi.ModuleSetupContext) (require.ModuleLoader, error) {
+        return mod.Loader, nil
+    },
+})
 ```
