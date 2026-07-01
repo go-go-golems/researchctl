@@ -522,3 +522,82 @@ requireRegistry.RegisterNativeModule(name, loader)
 requireRegistry.Enable(vm)
 _, err = vm.RunString(`const researchctl = require("researchctl"); const codesign = require("codesign");`)
 ```
+
+## Step 6: Upload Final Implementation Bundle
+
+This step delivered the completed RESEARCHCTL-006 implementation notes to reMarkable. I bundled the design guide, source map, investigation diary, tasks, and changelog so the uploaded PDF captures both the original plan and the final implementation/validation trail.
+
+The upload used the standard dry-run-first workflow. After the real upload, I listed the remote folder to verify that the final implementation bundle is present alongside the earlier design guide.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 5)
+
+**Assistant interpretation:** Complete the remaining delivery/bookkeeping after implementation and validation.
+
+**Inferred user intent:** The user wants the finished work packaged and reviewable outside the git repository as well as committed in the codebase.
+
+**Commit (code):** pending at time of diary entry — upload bookkeeping ready for docs commit.
+
+### What I did
+
+- Ran a dry-run bundle upload for the RESEARCHCTL-006 docs.
+- Uploaded `RESEARCHCTL-006 xgoja Provider Support Implementation.pdf` to `/ai/2026/07/01/RESEARCHCTL-006`.
+- Verified the reMarkable remote folder listing.
+- Marked the final upload task complete in `tasks.md`.
+
+### Why
+
+- The implementation changed code, examples, tests, and docs; the uploaded bundle keeps the design rationale, source evidence, diary, validation commands, and changelog together for review.
+
+### What worked
+
+- Dry-run succeeded and listed all intended source documents.
+- Upload succeeded:
+  - `OK: uploaded RESEARCHCTL-006 xgoja Provider Support Implementation.pdf -> /ai/2026/07/01/RESEARCHCTL-006`
+- Verification listing showed:
+  - `RESEARCHCTL-006 xgoja Provider Support Guide`
+  - `RESEARCHCTL-006 xgoja Provider Support Implementation`
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The implementation bundle is distinct from the earlier guide upload, which makes it clear which PDF is the pre-implementation design and which one includes the final validation diary and changelog.
+
+### What was tricky to build
+
+- The upload itself was straightforward; the main care point was including both planning and execution documents so the PDF is self-contained.
+
+### What warrants a second pair of eyes
+
+- Confirm whether the earlier design-only PDF should remain in the folder or be superseded operationally by the implementation bundle.
+
+### What should be done in the future
+
+- N/A
+
+### Code review instructions
+
+- Open the reMarkable folder `/ai/2026/07/01/RESEARCHCTL-006` and use `RESEARCHCTL-006 xgoja Provider Support Implementation` for final review.
+- Cross-check the uploaded bundle against the latest git commits if reviewing implementation details.
+
+### Technical details
+
+Upload commands used:
+
+```bash
+remarquee upload bundle --dry-run ... \
+  --name "RESEARCHCTL-006 xgoja Provider Support Implementation" \
+  --remote-dir "/ai/2026/07/01/RESEARCHCTL-006" \
+  --toc-depth 2
+
+remarquee upload bundle ... \
+  --name "RESEARCHCTL-006 xgoja Provider Support Implementation" \
+  --remote-dir "/ai/2026/07/01/RESEARCHCTL-006" \
+  --toc-depth 2
+
+remarquee cloud ls /ai/2026/07/01/RESEARCHCTL-006 --long --non-interactive
+```

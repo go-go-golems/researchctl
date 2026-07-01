@@ -57,3 +57,13 @@ Tightened provider module factory tests to load researchctl and codesign through
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/xgoja/providers/researchctl/researchctl_test.go — Provider factory require integration test
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/scripts/03-implementation-validation.sh — Validation script that passed
 
+
+## 2026-07-01
+
+Uploaded the final RESEARCHCTL-006 implementation bundle to reMarkable at /ai/2026/07/01/RESEARCHCTL-006.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/reference/01-investigation-diary.md — Records final upload verification
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-006--xgoja-provider-support-for-researchctl-javascript-modules/tasks.md — Marks final delivery complete
+

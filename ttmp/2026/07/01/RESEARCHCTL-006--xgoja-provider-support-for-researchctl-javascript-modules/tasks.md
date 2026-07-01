@@ -68,4 +68,4 @@ WhenToUse: Use when implementing or reviewing RESEARCHCTL-006.
 - [x] Run `xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml`.
 - [x] Run `xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-xgoja.d.ts` if supported.
 - [x] Update diary, changelog, and related files.
-- [ ] Upload final ticket bundle to reMarkable if requested.
+- [x] Upload final ticket bundle to reMarkable if requested.
