@@ -12,6 +12,16 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: cmd/researchctl/cmds/commands_test.go
+      Note: Serve command help registration test
+    - Path: cmd/researchctl/cmds/root.go
+      Note: Serve command registration
+    - Path: cmd/researchctl/cmds/serve.go
+      Note: Phase 1 serve command
+    - Path: pkg/workbench/server/server.go
+      Note: Phase 1 backend server skeleton and replapi mounting
+    - Path: pkg/workbench/server/server_test.go
+      Note: Phase 1 health/session/protobuf REPL tests
     - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/01-backend-server-and-react-repl-visualizer-port-study.md
       Note: |-
         Primary design study produced from this investigation
@@ -20,12 +30,15 @@ RelatedFiles:
       Note: |-
         Evidence inventory for current APIs and legacy IDE behavior
         Evidence inventory created in Step 1
+    - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md
+      Note: Detailed phase/task tracking
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 # Diary
@@ -216,3 +229,132 @@ OK: uploaded RESEARCHCTL-007 Web Workbench Port Study.pdf -> /ai/2026/07/01/RESE
 
 - Remote path: `/ai/2026/07/01/RESEARCHCTL-007`
 - Bundle name: `RESEARCHCTL-007 Web Workbench Port Study.pdf`
+
+## Step 3: Implement Phase 1 Serve Skeleton Against the Local go-go-goja REPL API
+
+This step started implementation rather than only planning. I added the first backend slice for the workbench: a `pkg/workbench/server` package that normalizes local paths, opens a persistent `repldb` store, constructs a `replapi.App`, mounts the REPL HTTP handler under `/api/sessions`, and exposes a small `/api/workbench/health` endpoint. I also added a `researchctl serve` command with local workspace/artifact/session-db flags.
+
+A key correction happened during this step: I initially inspected the published `github.com/go-go-golems/go-go-goja v0.10.1` module cache because that is what `researchctl/go.mod` currently requires. The user pointed out that the active workspace has `../go-go-goja`, which contains the newly implemented protobuf `replapi`. I corrected validation to use a temporary `go.work` containing only local `researchctl` and local `go-go-goja`, avoiding the stale module cache and avoiding the incompatible sibling `./goja` checkout.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Add detailed tasks and phases so that we can keep track of where you are precisely. Then work on them one by one, keeping a detailed diary as you go."
+
+**Follow-up user prompt (verbatim):** "there's ./go-go-goja/ right? why look at the old version?"
+
+**Assistant interpretation:** Expand RESEARCHCTL-007 into detailed task phases, start implementing Phase 1, and keep diary/changelog status precise; correct the dependency/source-of-truth mistake by using the local sibling go-go-goja checkout.
+
+**Inferred user intent:** The user wants granular implementation tracking and expects workbench implementation to integrate with the freshly implemented local protobuf replapi rather than an old released module.
+
+**Commit (code):** N/A — pending commit for Phase 1 at time of diary entry.
+
+### What I did
+
+- Rewrote `tasks.md` into detailed phases 0–7.
+- Added `pkg/workbench/server/server.go`:
+  - `Config`, `Server`, `HealthResponse`.
+  - path normalization for workspace, artifacts dir, and session DB.
+  - persistent `repldb.Open` setup.
+  - `replapi.New(..., replapi.WithStore(store))` setup.
+  - runtime factory restricted to explicit workbench modules: `researchctl` and `codesign`.
+  - REPL handler mounting under `/api/sessions` and `/api/sessions/`.
+  - `/api/workbench/health`.
+- Added `pkg/workbench/server/server_test.go`:
+  - verifies health returns absolute normalized paths.
+  - verifies session creation returns protobuf JSON with `schemaVersion`.
+  - verifies evaluating JavaScript can `require("researchctl")` and `require("codesign")` in an explicit workbench session.
+- Added `cmd/researchctl/cmds/serve.go` with `--addr`, `--workspace`, `--artifacts`, and `--session-db`.
+- Registered `serve` in `cmd/researchctl/cmds/root.go`.
+- Added a command registration/help test in `cmd/researchctl/cmds/commands_test.go`.
+
+### Why
+
+- Phase 1 establishes the backend seam the React app will use later.
+- Mounting `replapi` avoids inventing a second REPL transport.
+- Restricting the workbench runtime to `researchctl` and `codesign` keeps the explicit execution environment focused while preserving the separate safe project-loader path.
+- Using a temporary local `go.work` validates against the actual protobuf replapi implementation in `../go-go-goja` without introducing a local `replace` into `researchctl/go.mod`.
+
+### What worked
+
+- Targeted Phase 1 validation passed with a temporary two-module workfile:
+
+```bash
+GOWORK="$tmp/go.work" go test ./pkg/workbench/server ./cmd/researchctl/cmds -count=1
+```
+
+- Full repository validation also passed with the same temporary local workfile:
+
+```bash
+GOWORK="$tmp/go.work" go test ./... -count=1
+```
+
+- The server test confirms the local protobuf handler by asserting `schemaVersion` appears in create/evaluate responses.
+
+### What didn't work
+
+- I first looked at the module cache for `github.com/go-go-golems/go-go-goja@v0.10.1`, which still has the old JSON-only handler. That was the wrong source of truth for this workspace.
+- Updating and using the parent `go.work` directly exposed an unrelated sibling `./goja` mismatch:
+
+```text
+# github.com/dop251/goja_nodejs/goutil
+../../../../go/pkg/mod/github.com/dop251/goja_nodejs@v0.0.0-20260212111938-f56ff5bcf14/goutil/argtypes.go:14:10: undefined: goja.IsNumber
+../../../../go/pkg/mod/github.com/dop251/goja_nodejs@v0.0.0-20260212111938-f56ff5bcf14/goutil/argtypes.go:81:11: undefined: goja.IsBigInt
+../../../../go/pkg/mod/github.com/dop251/goja_nodejs@v0.0.0-20260212111938-f56ff5bcf14/goutil/argtypes.go:94:10: undefined: goja.IsString
+```
+
+- The fix was to use a temporary `go.work` with only:
+
+```text
+go 1.26.1
+
+use (
+  /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl
+  /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/go-go-goja
+)
+```
+
+### What I learned
+
+- `researchctl/go.mod` still points to `go-go-goja v0.10.1`, but the active integration target is the sibling checkout.
+- The parent workspace includes a local `goja` checkout that is not compatible with the goja_nodejs version used by the local go-go-goja module, so local validation should avoid that sibling until the workspace is reconciled.
+- The local protobuf `replhttp.NewHandler` shares the same function name as the old JSON handler, so tests need to assert response shape (`schemaVersion`) rather than only compile.
+
+### What was tricky to build
+
+- The same import path and handler name exist in both old and new go-go-goja versions. Without a local-workspace-aware validation command, the code can silently compile against the old behavior. The test now checks protobuf JSON shape so this mismatch is visible.
+- The runtime factory needs to expose `codesign` for workbench sessions without changing the existing project-loader boundary. I kept that separation by implementing server setup in a new package and leaving `pkg/research/projectio/load.go` untouched.
+
+### What warrants a second pair of eyes
+
+- Confirm whether `researchctl/go.mod` should temporarily use a local `replace`, wait for a go-go-goja release containing GOJA-067, or rely on workspace-only validation until the dependency is released.
+- Review whether the workbench runtime should allow only `researchctl`/`codesign`, or also a small safe module set for convenience.
+- Check `researchctl serve` default bind address and whether `127.0.0.1:8080` is acceptable before adding frontend serving.
+
+### What should be done in the future
+
+- Phase 2 should add workspace path validation before any file read/write endpoint.
+- Once GOJA-067 is merged/released, update `researchctl/go.mod` to a version that contains protobuf replapi so `GOWORK=off` validation exercises the same transport shape.
+
+### Code review instructions
+
+- Start with `pkg/workbench/server/server.go` and verify the runtime construction/mounting behavior.
+- Then inspect `pkg/workbench/server/server_test.go`, especially the `schemaVersion` assertions and module availability evaluation.
+- Finally inspect `cmd/researchctl/cmds/serve.go` and root command registration.
+
+### Technical details
+
+Validation command used:
+
+```bash
+tmp=$(mktemp -d)
+cat > "$tmp/go.work" <<'WORK'
+go 1.26.1
+
+use (
+  /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl
+  /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/go-go-goja
+)
+WORK
+GOWORK="$tmp/go.work" go test ./pkg/workbench/server ./cmd/researchctl/cmds -count=1
+GOWORK="$tmp/go.work" go test ./... -count=1
+```

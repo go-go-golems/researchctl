@@ -109,6 +109,16 @@ func TestRenderCommand(t *testing.T) {
 	}
 }
 
+func TestServeCommandIsRegistered(t *testing.T) {
+	out, err := execute("serve", "--help")
+	if err != nil {
+		t.Fatalf("serve help failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "Serve the local researchctl web workbench") || !strings.Contains(out, "--session-db") {
+		t.Fatalf("bad serve help: %s", out)
+	}
+}
+
 func TestExperimentRunCommand(t *testing.T) {
 	root := t.TempDir()
 	out, err := execute("experiment", "run", "../../../testdata/codesign/valid_two_device/run.yaml", "--out", root, "--run-id", "run-test", "--events", "--output", "json")

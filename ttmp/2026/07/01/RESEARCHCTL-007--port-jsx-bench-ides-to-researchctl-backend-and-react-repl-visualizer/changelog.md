@@ -26,3 +26,15 @@ Uploaded RESEARCHCTL-007 Web Workbench Port Study bundle to reMarkable at /ai/20
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/reference/01-investigation-diary.md — Recorded reMarkable upload handoff
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/reference/02-legacy-ide-and-api-evidence-inventory.md — Included in uploaded reMarkable bundle
 
+
+## 2026-07-01
+
+Phase 1 implementation: added researchctl serve backend skeleton, mounted local protobuf replapi sessions, exposed explicit researchctl/codesign workbench modules, added health endpoint and tests, and validated against local ../go-go-goja with a temporary two-module go.work.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/serve.go — Serve CLI command
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server.go — Workbench server skeleton
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server_test.go — Protobuf REPL and module availability tests
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/tasks.md — Phase 1 tasks marked complete
+
