@@ -30,4 +30,4 @@
 - [x] Run `docmgr doctor --ticket RESEARCHCTL-003 --stale-after 30`.
 - [x] Upload ticket bundle to reMarkable.
 - [x] Commit ticket docs.
-- [ ] Push branch.
+- [x] Push branch.
