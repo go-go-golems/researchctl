@@ -288,3 +288,90 @@ Glossary path:
 ```text
 ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/02-glossary.md
 ```
+
+## Step 3: Create Glossary Addendum for Ambiguous Terms
+
+I created a second glossary document rather than reading or modifying the existing glossary file. The addendum focuses on seven phrases from the implementation guide that could otherwise sound like unexplained jargon or accidental wording.
+
+The glossary records each term's meaning, where the wording came from, whether it was copied from the reference implementation or chosen as my own shorthand, and how future documents should use or avoid it. In particular, it clarifies that “hardware ladder” is grounded in `tier3-ladder.js`, while phrases such as “graduate a policy,” “product idea,” and “thin bridge” are my synthesis based on the reference implementation and the architecture source.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a glossary for the terms (explain what you mean by this term, and how you came to this definition / where you have it from)
+
+- hardware ladder
+- offload hypothesis
+- graduate a policy
+- bridge files
+- \"crucial\" (as in crucial product idea)
+- product idea
+- thin bridge
+
+(for exampe, explain how you came to chose the idea of the word \"ladder\", or if you heard it elsewhere / it had been used before. Is the word chosen in reference to something specific?)
+
+(there already is a glossary file, don't read it and create a second one ."
+
+**Assistant interpretation:** Add a new glossary/addendum document explaining selected terminology and its provenance, without reading or editing the existing glossary.
+
+**Inferred user intent:** The user wants the implementation guide's conceptual vocabulary to be auditable and not sound like unexplained metaphor or borrowed jargon.
+
+**Commit (code):** N/A — documentation-only glossary step.
+
+### What I did
+
+- Created `reference/03-glossary-addendum-experiment-implementation-terms.md`.
+- Defined and sourced the terms:
+  - hardware ladder,
+  - offload hypothesis,
+  - graduate a policy,
+  - bridge files,
+  - crucial,
+  - product idea,
+  - thin bridge.
+- Explicitly noted that I did not read or modify the existing glossary.
+- Explained which terms came from source files and which were my synthesis.
+
+### Why
+
+- The implementation guide uses metaphorical and product/architecture language. The glossary makes that language precise and reviewable.
+- The user specifically asked for provenance: where the terms came from and why those words were chosen.
+
+### What worked
+
+- `tier3-ladder.js` provided a direct provenance anchor for “hardware ladder.”
+- `bridge.js` and `codesign-bridge.js` provided direct provenance anchors for “bridge files” and “thin bridge.”
+- `offload-breakeven.project.js` provided a direct provenance anchor for “offload hypothesis.”
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Some of the guide's language was source-derived, while some was my own synthesis. Making that distinction explicit improves future review.
+
+### What was tricky to build
+
+- I needed to explain terms without consulting the existing glossary, because the user explicitly requested a second one. I used the implementation guide and already-curated source references instead.
+
+### What warrants a second pair of eyes
+
+- Review whether “graduate a policy” should be standardized as “promote a policy” in future, more formal docs.
+- Review whether “product idea” is too broad and should be replaced with “user-facing workflow” in future specs.
+
+### What should be done in the future
+
+- Link this addendum from future implementation docs when these phrases are reused.
+
+### Code review instructions
+
+- Review `reference/03-glossary-addendum-experiment-implementation-terms.md`.
+- Cross-check term provenance against `sources/02-reference-js-implementation/combined/tier3-ladder.js`, `bridge.js`, `lib/codesign-bridge.js`, and `projects/offload-breakeven.project.js`.
+
+### Technical details
+
+New glossary addendum:
+
+```text
+ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/03-glossary-addendum-experiment-implementation-terms.md
+```

@@ -52,3 +52,13 @@ Re-uploaded RESEARCHCTL-002 bundle to reMarkable with glossary included.
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/02-glossary.md — Included in updated reMarkable bundle
 
+
+## 2026-06-30
+
+Added glossary addendum explaining guide terminology and term provenance without reading/modifying the existing glossary.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/01-investigation-diary.md — Diary step 3
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/reference/03-glossary-addendum-experiment-implementation-terms.md — New glossary addendum
+
