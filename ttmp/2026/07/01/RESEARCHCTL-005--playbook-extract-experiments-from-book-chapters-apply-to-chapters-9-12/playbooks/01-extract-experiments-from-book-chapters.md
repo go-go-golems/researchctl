@@ -3,31 +3,31 @@ Title: Playbook — Extracting codesign experiments from book chapters
 Ticket: RESEARCHCTL-005
 Status: active
 Topics:
-  - cpu-gpu-codesign
-  - experiments
-  - implementation-guide
-  - researchctl
-  - simulation
-  - playbook
+    - cpu-gpu-codesign
+    - experiments
+    - implementation-guide
+    - researchctl
+    - simulation
+    - playbook
 DocType: playbook
 Intent: long-term
 Owners: []
 RelatedFiles:
-  - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/devices/devices.go:The device Estimate formula IS the cost model — map chapter concepts here
-  - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/policies/policies.go:Scheduling policies map offload/queueing decisions
-  - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/registry/types.go:Device/Policy/Metric interfaces — the extension point when built-ins are insufficient
-  - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/spec/types.go:RunSpec YAML — the experiment authoring surface
+    - Path: pkg/codesign/devices/devices.go:The device Estimate formula IS the cost model — map chapter concepts here
+    - Path: pkg/codesign/policies/policies.go:Scheduling policies map offload/queueing decisions
+    - Path: pkg/codesign/registry/types.go
+      Note: Device interface is the extension point the playbook's extension-class points to
+    - Path: pkg/codesign/registry/types.go:Device/Policy/Metric interfaces — the extension point when built-ins are insufficient
+    - Path: pkg/codesign/spec/types.go:RunSpec YAML — the experiment authoring surface
 ExternalSources:
-  - /home/manuel/code/wesen/2026-06-30--ai-systems-ocr/markdown:Extracted book chapters (the source of truth for concepts)
-Summary: >
-  A repeatable methodology for reading a GPU-performance book chapter and
-  turning its concepts into codesign simulation experiments: read for the
-  quantitative claim, map it to a device cost formula / policy / metric,
-  classify it (runnable today vs needs extension), state a falsifiable
-  hypothesis, run a one-parameter sweep, and verify the simulated result
-  against an analytic prediction before trusting it.
-LastUpdated: 2026-07-01
+    - /home/manuel/code/wesen/2026-06-30--ai-systems-ocr/markdown:Extracted book chapters (the source of truth for concepts)
+Summary: |
+    A repeatable methodology for reading a GPU-performance book chapter and turning its concepts into codesign simulation experiments: read for the quantitative claim, map it to a device cost formula / policy / metric, classify it (runnable today vs needs extension), state a falsifiable hypothesis, run a one-parameter sweep, and verify the simulated result against an analytic prediction before trusting it.
+LastUpdated: 2026-07-01T00:00:00Z
+WhatFor: ""
+WhenToUse: ""
 ---
+
 
 # Playbook — Extracting codesign experiments from book chapters
 

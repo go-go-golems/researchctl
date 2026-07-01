@@ -1,0 +1,53 @@
+# CodesignRun — Chapter 9 kernel fusion experiment
+#
+# Demonstrates the chapter-9 kernel-fusion concept: collapsing two sequential
+# stages (e.g. sin then sqrt) into one fused stage removes the intermediate
+# global-memory round-trip, which raises arithmetic intensity and lowers
+# latency. The simulator models the EFFECT of fusion (fewer transferred bytes),
+# not the mechanism of register reuse.
+#
+# Run A (naive, unfused): two serial stages on the gpu. Stage 1 reads bytesIn,
+# does half the compute, writes an intermediate (bytesOut). Stage 2 reads that
+# intermediate, does the other half of compute, writes bytesOut. Each element
+# therefore crosses the memory boundary 3 times.
+#
+# Run B (fused): one stage that reads bytesIn once, does ALL the compute, and
+# writes bytesOut once. Each element crosses the memory boundary 2 times.
+#
+# The playbook's analytic check: arithmetic intensity of the fused run should
+# be higher (computeUnits / bytes is larger because bytes is smaller), and the
+# fused run should have lower latency. Sweep driver compares the two.
+schemaVersion: 1
+kind: CodesignRun
+name: kernel fusion arithmetic intensity (ch9)
+experimentId: EXP-FUSION-CH9
+backend: cpu-sim
+topology:
+  devices:
+    - id: gpu0
+      type: bandwidth_device
+      config:
+        speed: 20              # computeUnitsPerNs
+        bandwidthBytesPerNs: 8 # memory bytes per ns
+        setupNs: 200           # per-task launch overhead (small, to isolate transfer/compute)
+workload:
+  type: fixed
+  count: 64
+  interarrivalNs: 0
+  stages:
+    # Fused variant: one stage, full compute, single read + single write.
+    # bytesIn+bytesOut = 1536 bytes; computeUnits = 4000.
+    # AI = 4000 / 1536 = 2.604
+    - id: fused
+      computeUnits: 4000
+      bytesIn: 1024
+      bytesOut: 512
+      supportedDevices: [gpu0]
+policy:
+  id: only_gpu
+  type: first_available
+metrics:
+  - id: latency_p95
+    type: latency_p95
+  - id: request_count
+    type: request_count
