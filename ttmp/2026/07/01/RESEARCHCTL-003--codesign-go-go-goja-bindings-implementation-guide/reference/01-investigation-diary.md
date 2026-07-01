@@ -607,7 +607,7 @@ The implementation keeps the important safety boundary intact: project loading s
 
 **Inferred user intent:** The user wants a complete implementation, not a phase-by-phase stop, with validation, docs, and tracking artifacts updated.
 
-**Commit (code):** pending at time of diary entry — remaining phases ready for commit after bookkeeping.
+**Commit (code):** e625ff0eb5384fbfd85ad15494d0ffd88e4b2c2d — "Implement remaining codesign goja phases"
 
 ### What I did
 

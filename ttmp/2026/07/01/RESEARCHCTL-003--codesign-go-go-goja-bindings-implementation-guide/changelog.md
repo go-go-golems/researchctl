@@ -103,3 +103,13 @@ Completed Phases 2-7: workload registry, sweeps, comparison metrics, device fami
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/workloads/workloads.go — Workload generators
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/callbacks.go — Callback bridge
 
+
+## 2026-07-01
+
+Remaining RESEARCHCTL-003 phases committed as e625ff0eb5384fbfd85ad15494d0ffd88e4b2c2d after full validation.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module.go — Final codesign module exports
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/reference/01-investigation-diary.md — Final implementation diary
+
