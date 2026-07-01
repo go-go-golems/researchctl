@@ -498,7 +498,7 @@ This step intentionally kept the runtime scope to single-run deterministic `cpu-
 
 **Inferred user intent:** The user wants Phase 1 implemented as a tracked, reviewable commit with validation and diary notes.
 
-**Commit (code):** pending at time of diary entry — Phase 1 code ready for commit after bookkeeping.
+**Commit (code):** 29f2d71628d346f11fb8a4d2e2a07f8756bd1bcb — "Implement codesign goja module phase 1"
 
 ### What I did
 
