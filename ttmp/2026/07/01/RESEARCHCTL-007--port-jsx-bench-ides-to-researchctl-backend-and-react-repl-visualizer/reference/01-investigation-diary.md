@@ -59,6 +59,9 @@ RelatedFiles:
         Phase 4 checklist completion
         Phase 5 checklist completion
         Phase 5B checklist additions
+        Preset task completion
+    - Path: web/workbench/package.json
+      Note: Preset test wired into frontend test script
     - Path: web/workbench/src/App.tsx
       Note: |-
         Phase 4 React workbench shell and session picker
@@ -66,6 +69,7 @@ RelatedFiles:
         Runtime result card now renders JsonInspector
         REPL notebook panel wiring
         Default project DSL and validation handling fix
+        Tab-aware preset selection and editor source loading
     - Path: web/workbench/src/api/replapi.ts
       Note: |-
         Schema-first replapi frontend client
@@ -88,18 +92,24 @@ RelatedFiles:
       Note: CodeMirror editor wrapper
     - Path: web/workbench/src/components/WorkbenchWidgets.tsx
       Note: Reusable metric/timeline/graph/table widgets
+    - Path: web/workbench/src/presets.test.ts
+      Note: Preset catalog invariant tests
+    - Path: web/workbench/src/presets.ts
+      Note: Typed startup preset catalog
     - Path: web/workbench/src/styles/workbench.css
       Note: |-
         Legacy bench IDE styling reused for React workbench
         CodeMirror and visualizer styling
         JSON inspector dark devtools-like styling
         REPL notebook panel styling
+        Preset description styling
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -1311,3 +1321,111 @@ The successful smoke used:
 GOWORK="$SMOKE_ROOT/go.work" go run ./cmd/researchctl serve --addr 127.0.0.1:8080 --workspace "$WORKDIR"
 pnpm --dir web/workbench dev
 ```
+
+## Step 13: Add Discoverable Startup Presets Across Workbench Tabs
+
+This step made the preset dropdown real and discoverable. Previously the UI showed a single hard-coded “CPU/GPU inference benchmark” option whose `onChange` did nothing, so users could not discover or load alternate examples from the interface.
+
+The workbench now has a tab-aware preset catalog: project graph presets, REPL visualizer presets, a manifest JSON preview, and an event-stream JSONL preview. Switching tabs changes the available preset list, selecting a preset loads its source into the editor, and the UI explains what the selected preset demonstrates.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Add all kinds of presets to the web UI when you start it (or present the already existing ones? I don't know how to make things appear in the UI)"
+
+**Assistant interpretation:** Make the preset selector visible and useful at startup by exposing multiple concrete presets in the UI and wiring selection to editor content.
+
+**Inferred user intent:** The user wants a discoverable workbench where they can choose examples without editing source manually or knowing hidden presets.
+
+**Commit (code):** N/A — pending commit for preset UI at time of diary entry.
+
+### What I did
+
+- Added `web/workbench/src/presets.ts` with a typed `WorkbenchPreset` catalog.
+- Added project presets:
+  - CPU/GPU inference benchmark;
+  - disaggregated prefill/decode graph;
+  - KV-cache tuning graph.
+- Added REPL presets:
+  - codesign visualizer demo;
+  - roofline arithmetic-intensity sweep;
+  - prefill/decode comparison.
+- Added preview presets:
+  - codesign run manifest JSON;
+  - events JSONL stream.
+- Updated `App.tsx` so the preset dropdown is tab-aware, selecting an option loads source, and manifest/streams tabs show a disabled “Preview Only” action instead of pretending to validate/run.
+- Added a preset description row and CSS.
+- Added `web/workbench/src/presets.test.ts` and wired it into `pnpm test`.
+
+### Why
+
+- The old dropdown looked like a preset UI but did not actually present choices or mutate editor content.
+- Users need examples for both project-graph authoring and REPL visualizer output shapes.
+- Manifest and stream tabs are not fully interactive yet, but preview presets make their intended data shapes visible.
+
+### What worked
+
+Validation passed:
+
+```bash
+make frontend-check
+```
+
+Browser smoke confirmed each tab exposes presets:
+
+```js
+project: 3 presets
+repl: 3 presets
+manifest: 1 preset
+streams: 1 preset
+```
+
+Browser smoke also validated all project presets:
+
+```text
+project-cpu-gpu: OK · project valid
+project-disaggregation: OK · project valid
+project-kv-cache: OK · project valid
+```
+
+All REPL presets evaluated successfully through the workbench session:
+
+```text
+repl-codesign-default: eval ok
+repl-roofline: eval ok
+repl-disaggregation: eval ok
+```
+
+### What didn't work
+
+- The first disaggregated project preset used unsupported builder calls (`question().relatesTo(...)` and `hypothesis().answers(...)`). The browser validation caught this as a Goja `TypeError`.
+- I fixed the preset to use the documented/tested builder methods: `question().hypothesize(...)` and `hypothesis().testedBy(...)`.
+
+### What I learned
+
+- The preset catalog should be tested as its own unit because presets are executable user-facing examples, not just labels.
+- A working UI preset needs three things: source, visible label/description, and an `onChange` path that actually updates the editor.
+
+### What was tricky to build
+
+- The manifest and stream tabs are not full workflows yet. The safest behavior is to show preview source and disable the run button with a clear “Preview Only” label, rather than accidentally validating stale project source from a non-project tab.
+
+### What warrants a second pair of eyes
+
+- Review whether the current preset scripts are the right default set, or whether chapter-specific JS experiments should be surfaced directly in the dropdown later.
+- Review the prefill/decode REPL preset’s simplified comparison logic before treating it as more than a visualization demo.
+
+### What should be done in the future
+
+- Add a formal Playwright test that asserts preset option counts, project validation, and REPL preset evaluation.
+- Add file-backed presets loaded from `experiments-js` or backend endpoints once the workbench has a project/file picker.
+
+### Code review instructions
+
+- Start with `web/workbench/src/presets.ts` for the catalog.
+- Review `web/workbench/src/App.tsx` for tab-aware selection and source loading.
+- Review `web/workbench/src/presets.test.ts` for catalog invariants.
+- Validate with `make frontend-check` and browser smoke on the preset dropdown.
+
+### Technical details
+
+The preset selector keeps one selected preset per tab so switching between Project, REPL, Manifest, and Streams preserves the user’s last choice for each tab.

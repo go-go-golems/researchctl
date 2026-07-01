@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/resultGuards.test.ts && tsx src/codesign.test.ts",
+    "test": "tsx src/resultGuards.test.ts && tsx src/codesign.test.ts && tsx src/presets.test.ts",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

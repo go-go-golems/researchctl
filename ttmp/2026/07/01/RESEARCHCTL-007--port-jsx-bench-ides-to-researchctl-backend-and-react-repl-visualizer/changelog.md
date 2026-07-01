@@ -140,3 +140,14 @@ Completed browser retest for opening-page Validate Graph: default source now use
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — Default source and validation status
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/api/workbench.ts — Validation issue model
 
+
+## 2026-07-01
+
+Added tab-aware startup presets for project graphs, REPL visualizer demos, manifest JSON, and event-stream JSONL; selecting presets now loads editor source and preset catalog tests run in frontend-check.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — Preset UI wiring
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/presets.test.ts — Preset coverage
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/presets.ts — Preset catalog
+

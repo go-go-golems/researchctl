@@ -62,6 +62,7 @@
 - [x] Add CodeMirror JavaScript syntax highlighting for the project and REPL editor.
 - [x] Add REPL notebook panel for history, bindings, docs, export, and restore using current `replapi` routes.
 - [x] Add export rendering through the runtime JSON inspector with raw-mode default and capped tree rendering for large values.
+- [x] Add tab-aware startup presets for project graphs, REPL visualizer examples, run manifests, and event streams.
 - [x] Add Playwright smoke covering a deterministic codesign REPL run.
 
 ## Phase 6 — Research graph editor and manifest import UI

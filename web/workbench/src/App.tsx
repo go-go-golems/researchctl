@@ -8,67 +8,8 @@ import { CodesignResultVisualizers } from "./components/CodesignVisualizers";
 import { JsonInspector } from "./components/JsonInspector";
 import { ReplNotebookPanel } from "./components/ReplNotebookPanel";
 import { WorkbenchCodeEditor } from "./components/WorkbenchCodeEditor";
+import { defaultProjectSource, defaultReplSource, firstPresetForTab, presetsForTab, type WorkbenchTab } from "./presets";
 import "./styles/workbench.css";
-
-const defaultProjectSource = `const { project } = require("researchctl");
-
-module.exports = project("CPU/GPU Inference Bench")
-  .goal("Map CPU/GPU scheduling tradeoffs", g => g.id("G-1"))
-  .experiment("Batch-size sweep", e => e
-    .id("EXP-1")
-    .status("planned")
-    .metric("latency_p95", { required: true })
-    .metric("tasks_by_device", { required: true }))
-  .report("Scheduling report", r => r
-    .id("R-1")
-    .includes("G-1")
-    .block("summary"));`;
-
-const defaultReplSource = `(() => {
-  const codesign = require("codesign");
-  const run = codesign.runSpec("two-device break-even")
-    .experiment("EXP-001")
-    .backend("cpu-sim")
-    .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 }))
-    .workload(w => w.fixed({ count: 20, interarrivalNs: 100 }).stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
-    .policy("min_finish_time")
-    .metrics(m => m.latencyP95().tasksByDevice().taskTimeByDevice().deviceUtilization());
-
-  const plainMetric = m => ({ id: m.id, value: m.value, unit: m.unit });
-  const plainEvent = e => ({
-    runId: e.runId, eventId: e.eventId, eventType: e.eventType, tsNs: e.tsNs,
-    requestId: e.requestId, taskId: e.taskId, deviceId: e.deviceId, metadata: e.metadata
-  });
-  const plainRun = result => ({
-    runId: result.runId,
-    events: result.events.map(plainEvent),
-    metrics: result.metrics.map(plainMetric)
-  });
-
-  const rawRunResult = run.run({ runId: "workbench-demo" });
-  const runResult = plainRun(rawRunResult);
-
-  const sweepResult = {
-    sweepId: "speed-sweep-preview",
-    cases: [5, 10, 20].map((speed, index) => ({
-      caseId: "case-" + String(index + 1).padStart(3, "0"),
-      runId: "preview-speed-" + speed,
-      values: { accelSpeed: speed },
-      metrics: [{ id: "latency_p95", value: Math.round(runResult.metrics[0].value * (10 / speed)), unit: "ns" }]
-    }))
-  };
-  const baseline = sweepResult.cases[0].metrics[0].value;
-  const comparison = {
-    metricId: "latency_p95",
-    baselineCase: "case-001",
-    rows: sweepResult.cases.map(c => {
-      const metricValue = c.metrics[0].value;
-      return { caseId: c.caseId, runId: c.runId, values: c.values, metricValue, delta: metricValue - baseline, ratio: metricValue / baseline, improvement: (baseline - metricValue) / baseline };
-    })
-  };
-
-  return { runResult, sweepResult, comparison };
-})();`;
 
 type LogLine = { level: "log" | "warn" | "error"; message: string };
 
@@ -91,9 +32,17 @@ function displayEvaluationValue(response: EvaluateResponse | undefined): unknown
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<"project" | "repl" | "manifest" | "streams">("project");
+  const [activeTab, setActiveTab] = useState<WorkbenchTab>("project");
   const [projectSource, setProjectSource] = useState(defaultProjectSource);
   const [replSource, setReplSource] = useState(defaultReplSource);
+  const [manifestSource, setManifestSource] = useState(firstPresetForTab("manifest").source);
+  const [streamsSource, setStreamsSource] = useState(firstPresetForTab("streams").source);
+  const [selectedPresets, setSelectedPresets] = useState<Record<WorkbenchTab, string>>({
+    project: firstPresetForTab("project").id,
+    repl: firstPresetForTab("repl").id,
+    manifest: firstPresetForTab("manifest").id,
+    streams: firstPresetForTab("streams").id,
+  });
   const [health, setHealth] = useState<HealthResponse | undefined>();
   const [status, setStatus] = useState<StatusSummary | undefined>();
   const [lastEval, setLastEval] = useState<EvaluateResponse | undefined>();
@@ -112,6 +61,8 @@ export default function App() {
     { label: "REPL cells", value: lastEval?.session?.cellCount },
   ], [lastEval, status]);
   const parsedResult = useMemo(() => parsedEvaluationResult(lastEval), [lastEval]);
+  const activePresets = useMemo(() => presetsForTab(activeTab), [activeTab]);
+  const selectedPreset = activePresets.find((preset) => preset.id === selectedPresets[activeTab]) ?? activePresets[0];
 
   function pushLog(level: LogLine["level"], message: string) {
     setLogs((current) => [...current.slice(-80), { level, message }]);
@@ -126,6 +77,26 @@ export default function App() {
       }
       return [...current, { sessionId: summary.id } as SessionRecord];
     });
+  }
+
+  function setTabSource(tab: WorkbenchTab, source: string) {
+    if (tab === "project") {
+      setProjectSource(source);
+    } else if (tab === "repl") {
+      setReplSource(source);
+    } else if (tab === "manifest") {
+      setManifestSource(source);
+    } else {
+      setStreamsSource(source);
+    }
+  }
+
+  function selectPreset(id: string) {
+    const preset = activePresets.find((candidate) => candidate.id === id);
+    if (!preset) return;
+    setSelectedPresets((current) => ({ ...current, [activeTab]: preset.id }));
+    setTabSource(activeTab, preset.source);
+    pushLog("log", `loaded preset: ${preset.label}`);
   }
 
   async function refreshHealth() {
@@ -207,7 +178,8 @@ export default function App() {
     }
   }
 
-  const tabSource = activeTab === "project" ? projectSource : activeTab === "repl" ? replSource : "// Phase 5 will bind manifest/import and artifact streams here.";
+  const tabSource = activeTab === "project" ? projectSource : activeTab === "repl" ? replSource : activeTab === "manifest" ? manifestSource : streamsSource;
+  const runLabel = activeTab === "repl" ? "Run REPL" : activeTab === "project" ? "Validate Graph" : "Preview Only";
 
   return (
     <div className="app">
@@ -220,8 +192,8 @@ export default function App() {
         <div className="topbar-right">
           <StatusPill tone={tone}>{busy ? "RUNNING" : tone.toUpperCase()}</StatusPill>
           <button className="ghost-btn" type="button" onClick={refreshHealth}>Health</button>
-          <button id="run-btn" type="button" onClick={activeTab === "repl" ? runRepl : runProjectValidation}>
-            ▶ {activeTab === "repl" ? "Run REPL" : "Validate Graph"}
+          <button id="run-btn" type="button" disabled={activeTab === "manifest" || activeTab === "streams"} onClick={activeTab === "repl" ? runRepl : runProjectValidation}>
+            ▶ {runLabel}
           </button>
         </div>
       </header>
@@ -235,10 +207,11 @@ export default function App() {
           </div>
           <div id="preset-row">
             <span className="preset-tag">Preset</span>
-            <select aria-label="Preset" value="cpu-gpu" onChange={() => undefined}>
-              <option value="cpu-gpu">CPU/GPU inference benchmark</option>
+            <select aria-label="Preset" value={selectedPreset?.id ?? ""} onChange={(event) => selectPreset(event.target.value)}>
+              {activePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
             </select>
           </div>
+          {selectedPreset ? <div className="preset-description">{selectedPreset.description}</div> : null}
           <div className="session-row">
             <span className="preset-tag">Session</span>
             <select aria-label="Session" value={sessionId ?? ""} onChange={(event) => setSessionId(event.target.value || undefined)}>
@@ -249,11 +222,11 @@ export default function App() {
           </div>
           <div className="editor-wells">
             <div className="editor-well active">
-              {activeTab === "manifest" || activeTab === "streams" ? <span className="readonly-flag">PHASE 5 PLACEHOLDER</span> : null}
+              {activeTab === "manifest" || activeTab === "streams" ? <span className="readonly-flag">PREVIEW PRESET</span> : null}
               <WorkbenchCodeEditor
                 value={tabSource}
                 readOnly={activeTab === "manifest" || activeTab === "streams"}
-                onChange={(value) => activeTab === "project" ? setProjectSource(value) : setReplSource(value)}
+                onChange={(value) => setTabSource(activeTab, value)}
               />
             </div>
           </div>

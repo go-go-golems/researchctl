@@ -69,6 +69,7 @@ button,textarea,select{font:inherit;}
 #preset-row,.session-row{flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; color:var(--text-muted);}
 #preset-row select,.session-row select{flex:1; background:var(--bg-inset); color:var(--text); border:1px solid var(--border); border-radius:4px; padding:6px 8px; font-family:var(--sans); font-size:12px; min-width:0;}
 .preset-tag{font-family:var(--mono); font-size:10px; letter-spacing:0.06em; color:var(--text-dim); text-transform:uppercase; flex:0 0 auto;}
+.preset-description{flex:0 0 auto; padding:6px 12px; border-bottom:1px solid var(--border); color:var(--text-dim); background:rgba(124,134,150,0.05); font-size:11px; line-height:1.35;}
 .tiny-btn{font-family:var(--mono); font-size:10px; letter-spacing:0.06em; color:var(--text-muted); background:var(--bg-inset); border:1px solid var(--border); border-radius:3px; padding:6px 8px; text-transform:uppercase; cursor:pointer;}
 .tiny-btn:hover{color:var(--accent); border-color:var(--accent);}
 
