@@ -60,6 +60,8 @@
 - [x] Add scheduler decision table focused on `scheduler_decision` metadata.
 - [x] Add sweep result table and metric comparison chart.
 - [x] Add CodeMirror JavaScript syntax highlighting for the project and REPL editor.
+- [x] Add REPL notebook panel for history, bindings, docs, export, and restore using current `replapi` routes.
+- [x] Add export rendering through the runtime JSON inspector with raw-mode default and capped tree rendering for large values.
 - [x] Add Playwright smoke covering a deterministic codesign REPL run.
 
 ## Phase 6 — Research graph editor and manifest import UI

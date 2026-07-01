@@ -54,13 +54,17 @@ RelatedFiles:
         Phase 3 tasks marked complete
         Phase 4 checklist completion
         Phase 5 checklist completion
+        Phase 5B checklist additions
     - Path: web/workbench/src/App.tsx
       Note: |-
         Phase 4 React workbench shell and session picker
         Default REPL preset and CodeMirror integration
         Runtime result card now renders JsonInspector
+        REPL notebook panel wiring
     - Path: web/workbench/src/api/replapi.ts
-      Note: Schema-first replapi frontend client
+      Note: |-
+        Schema-first replapi frontend client
+        Phase 5B session history/bindings/docs/export/restore API clients
     - Path: web/workbench/src/codesign.test.ts
       Note: Phase 5A visualizer transform tests
     - Path: web/workbench/src/codesign.ts
@@ -68,7 +72,11 @@ RelatedFiles:
     - Path: web/workbench/src/components/CodesignVisualizers.tsx
       Note: Phase 5A visualizer cards/tables/charts
     - Path: web/workbench/src/components/JsonInspector.tsx
-      Note: Runtime JSON inspector with raw/tree modes and copy button
+      Note: |-
+        Runtime JSON inspector with raw/tree modes and copy button
+        Export-safe raw/tree JSON inspector updates
+    - Path: web/workbench/src/components/ReplNotebookPanel.tsx
+      Note: REPL notebook panel
     - Path: web/workbench/src/components/WorkbenchCodeEditor.tsx
       Note: CodeMirror editor wrapper
     - Path: web/workbench/src/components/WorkbenchWidgets.tsx
@@ -78,12 +86,14 @@ RelatedFiles:
         Legacy bench IDE styling reused for React workbench
         CodeMirror and visualizer styling
         JSON inspector dark devtools-like styling
+        REPL notebook panel styling
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -1009,3 +1019,111 @@ The Raw JSON toggle and copy button were clicked successfully in Playwright.
 ### Technical details
 
 The inspector uses native `<details>/<summary>` for expandable nodes, which keeps the implementation lightweight and accessible without adding another dependency.
+
+## Step 10: Add REPL Notebook Panel for History, Bindings, Docs, Export, and Restore
+
+This step added the first notebook-style REPL side panel using the current schema-first `replapi` routes. The workbench can now refresh session history, bindings, docs, session snapshots, exports, and restore actions without inventing a researchctl-specific REPL transport.
+
+The implementation also hardened the JSON inspector for exported sessions: export payloads default to raw JSON view, BigInt values stringify safely, and large arrays/objects are capped in the parsed tree so the browser does not try to render an unbounded devtools tree.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead"
+
+**Assistant interpretation:** Continue with the next RESEARCHCTL-007 phase, specifically the planned Phase 5B notebook-style REPL panels.
+
+**Inferred user intent:** The user wants the workbench REPL to move beyond single-result display toward a richer IDE/notebook loop with session metadata and inspection panels.
+
+**Commit (code):** N/A — pending commit for Phase 5B at time of diary entry.
+
+### What I did
+
+- Extended `web/workbench/src/api/replapi.ts` with schema-decoded clients for:
+  - `GET /api/sessions/{id}`;
+  - `POST /api/sessions/{id}/restore`;
+  - `GET /api/sessions/{id}/history`;
+  - `GET /api/sessions/{id}/bindings`;
+  - `GET /api/sessions/{id}/docs`;
+  - `GET /api/sessions/{id}/export`.
+- Added `web/workbench/src/components/ReplNotebookPanel.tsx` with:
+  - refresh/export/restore toolbar;
+  - history rows that can load source back into the REPL editor;
+  - bindings list;
+  - docs list;
+  - export rendering through `JsonInspector`.
+- Wired the panel into `web/workbench/src/App.tsx` and added session-summary update plumbing.
+- Hardened `JsonInspector` for export payloads:
+  - optional `defaultMode` prop;
+  - BigInt-safe raw JSON stringification;
+  - capped parsed-tree rendering for large arrays/objects.
+- Added REPL notebook CSS in `web/workbench/src/styles/workbench.css`.
+
+### Why
+
+- The downloaded REPL prototype emphasized sessions, bindings, docs, history, and export/restore as core notebook affordances.
+- Current go-go-goja `replapi` already supports these routes, so the workbench should use them before adding any new live-widget transport.
+- Export payloads can contain large nested values and BigInt IDs, so the generic JSON inspector needed to be made safer.
+
+### What worked
+
+Frontend validation passed:
+
+```bash
+make frontend-check
+```
+
+Browser smoke confirmed the panel rendered after a deterministic REPL run with:
+
+```js
+{
+  notebook: true,
+  history: true,
+  bindings: true,
+  docs: true,
+  exportButton: true,
+  historyRows: 1,
+  bindingRows: 0
+}
+```
+
+`bindingRows` was expected to be zero for the current default preset because the preset uses an IIFE to avoid persisting non-serializable top-level native objects.
+
+### What didn't work
+
+- Clicking export in the first smoke attempt made the browser page unresponsive. The likely cause was rendering a large export payload through the parsed-tree view by default.
+- The fix was to make session exports default to raw JSON mode and cap parsed-tree rendering for large arrays/objects.
+- The Playwright browser close command then timed out, so dev server processes were stopped from the shell instead.
+
+### What I learned
+
+- The existing `replapi` route set is sufficient for a useful notebook side panel.
+- Session exports include values that require BigInt-safe JSON stringification in the frontend.
+- Tree inspectors should not eagerly render unbounded nested exports.
+
+### What was tricky to build
+
+- The default codesign preset intentionally avoids top-level bindings, so the bindings panel may be empty even though history/export work correctly. That is a consequence of the earlier serialization workaround for native Goja values.
+- Export UI needs different defaults than runtime-result UI: runtime results benefit from tree-first inspection, while full session exports should start raw-first to avoid heavy rendering.
+
+### What warrants a second pair of eyes
+
+- Review restore semantics: current UI calls `POST /api/sessions/{id}/restore`, which restores the current session according to the backend API rather than importing pasted export JSON.
+- Review whether session exports should get a dedicated download button in addition to copyable raw JSON.
+- Review if tree caps should be configurable or lazy-rendered instead of fixed at 100 array entries / 160 object properties.
+
+### What should be done in the future
+
+- Add a proper cell scrollback UI that renders every `CellReport`, not just history rows.
+- Add docs/reference snippets for built-in `researchctl`, `codesign`, and future widget helpers.
+- Add a dedicated pasted-export restore flow if backend semantics support it.
+
+### Code review instructions
+
+- Review `web/workbench/src/api/replapi.ts` for route/schema mapping.
+- Review `web/workbench/src/components/ReplNotebookPanel.tsx` for notebook panel behavior.
+- Review `web/workbench/src/components/JsonInspector.tsx` for BigInt and large-tree safeguards.
+- Validate with `make frontend-check`.
+
+### Technical details
+
+The implementation intentionally uses current generated `replapi-types` schemas and avoids adding a widget-specific route or researchctl-specific REPL transport.

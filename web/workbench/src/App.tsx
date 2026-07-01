@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import type { EvaluateResponse, SessionRecord } from "replapi-types";
+import type { EvaluateResponse, SessionRecord, SessionSummary } from "replapi-types";
 import { createSession, evaluateSource, listSessions } from "./api/replapi";
 import { getHealth, getProjectStatus, validateProject, type HealthResponse, type StatusSummary } from "./api/workbench";
 import { parseJsonResult, statusTone, type StatusTone } from "./resultGuards";
 import { Card, GraphPreview, MetricRow, StatusPill } from "./components/WorkbenchWidgets";
 import { CodesignResultVisualizers } from "./components/CodesignVisualizers";
 import { JsonInspector } from "./components/JsonInspector";
+import { ReplNotebookPanel } from "./components/ReplNotebookPanel";
 import { WorkbenchCodeEditor } from "./components/WorkbenchCodeEditor";
 import "./styles/workbench.css";
 
@@ -122,6 +123,17 @@ export default function App() {
 
   function pushLog(level: LogLine["level"], message: string) {
     setLogs((current) => [...current.slice(-80), { level, message }]);
+  }
+
+  function applySessionSummary(summary: SessionSummary | undefined) {
+    if (!summary) return;
+    setSessionId(summary.id);
+    setSessions((current) => {
+      if (current.some((record) => record.sessionId === summary.id)) {
+        return current.map((record) => record.sessionId === summary.id ? { ...record, sessionId: summary.id } as SessionRecord : record);
+      }
+      return [...current, { sessionId: summary.id } as SessionRecord];
+    });
   }
 
   async function refreshHealth() {
@@ -271,6 +283,17 @@ export default function App() {
           </Card>
 
           {parsedResult ? <CodesignResultVisualizers value={parsedResult} /> : null}
+
+          <ReplNotebookPanel
+            sessionId={sessionId}
+            onUseSource={(source) => {
+              setActiveTab("repl");
+              setReplSource(source);
+              pushLog("log", "loaded history source into REPL editor");
+            }}
+            onSessionUpdate={applySessionSummary}
+            onLog={pushLog}
+          />
 
           <Card title="Runtime result" meta={sessionId ? `session ${sessionId}` : "no session"}>
             {lastEval ? <JsonInspector label="runResult" value={displayEvaluationValue(lastEval)} /> : <div className="empty-state">Run the REPL tab to render protobuf-decoded evaluation results here.</div>}

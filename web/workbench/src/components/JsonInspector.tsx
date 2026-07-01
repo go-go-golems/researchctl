@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
-export function JsonInspector({ value, label = "JSON" }: { value: unknown; label?: string }) {
-  const [mode, setMode] = useState<"tree" | "raw">("tree");
+export function JsonInspector({ value, label = "JSON", defaultMode = "tree" }: { value: unknown; label?: string; defaultMode?: "tree" | "raw" }) {
+  const [mode, setMode] = useState<"tree" | "raw">(defaultMode);
   const [copied, setCopied] = useState(false);
   const raw = useMemo(() => stringifyJSON(value), [value]);
 
@@ -37,6 +37,7 @@ export function JsonInspector({ value, label = "JSON" }: { value: unknown; label
 
 function JsonTreeNode({ name, value, depth, root = false }: { name: string; value: unknown; depth: number; root?: boolean }) {
   if (Array.isArray(value)) {
+    const visible = value.slice(0, 100);
     return (
       <details className="json-node" open={depth < 2 || root}>
         <summary>
@@ -45,7 +46,8 @@ function JsonTreeNode({ name, value, depth, root = false }: { name: string; valu
           <span className="json-kind">Array</span><span className="json-dim">({value.length})</span>
         </summary>
         <div className="json-children">
-          {value.map((item, index) => <JsonTreeNode key={index} name={String(index)} value={item} depth={depth + 1} />)}
+          {visible.map((item, index) => <JsonTreeNode key={index} name={String(index)} value={item} depth={depth + 1} />)}
+          {value.length > visible.length ? <div className="json-leaf json-dim">… {value.length - visible.length} more items</div> : null}
         </div>
       </details>
     );
@@ -53,6 +55,7 @@ function JsonTreeNode({ name, value, depth, root = false }: { name: string; valu
 
   if (isRecord(value)) {
     const entries = Object.entries(value);
+    const visible = entries.slice(0, 160);
     return (
       <details className="json-node" open={depth < 2 || root}>
         <summary>
@@ -61,7 +64,8 @@ function JsonTreeNode({ name, value, depth, root = false }: { name: string; valu
           <span className="json-kind">Object</span><span className="json-dim">({entries.length})</span>
         </summary>
         <div className="json-children">
-          {entries.map(([key, nested]) => <JsonTreeNode key={key} name={key} value={nested} depth={depth + 1} />)}
+          {visible.map(([key, nested]) => <JsonTreeNode key={key} name={key} value={nested} depth={depth + 1} />)}
+          {entries.length > visible.length ? <div className="json-leaf json-dim">… {entries.length - visible.length} more properties</div> : null}
         </div>
       </details>
     );
@@ -80,6 +84,7 @@ function JsonPrimitive({ value }: { value: unknown }) {
   if (typeof value === "number") return <span className="json-number">{String(value)}</span>;
   if (typeof value === "boolean") return <span className="json-boolean">{String(value)}</span>;
   if (typeof value === "undefined") return <span className="json-null">undefined</span>;
+  if (typeof value === "bigint") return <span className="json-number">{String(value)}</span>;
   return <span className="json-string">{JSON.stringify(String(value))}</span>;
 }
 
@@ -89,7 +94,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function stringifyJSON(value: unknown): string {
   try {
-    return JSON.stringify(value, null, 2) ?? "undefined";
+    return JSON.stringify(value, (_key, nested) => typeof nested === "bigint" ? nested.toString() : nested, 2) ?? "undefined";
   } catch {
     return String(value);
   }

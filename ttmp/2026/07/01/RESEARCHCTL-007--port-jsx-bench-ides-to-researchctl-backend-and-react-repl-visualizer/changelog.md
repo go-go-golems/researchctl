@@ -107,3 +107,15 @@ Added runtime JSON inspector for REPL runResult payloads with raw JSON/tree togg
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/JsonInspector.tsx — JSON inspector component
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/styles/workbench.css — JSON inspector styling
 
+
+## 2026-07-01
+
+Phase 5B implementation: added REPL notebook panel for history, bindings, docs, export, and restore using existing replapi routes; hardened JSON inspector for exports.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — Notebook panel integration
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/api/replapi.ts — New replapi client methods
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/JsonInspector.tsx — Export-safe inspector
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/ReplNotebookPanel.tsx — Notebook panel UI
+
