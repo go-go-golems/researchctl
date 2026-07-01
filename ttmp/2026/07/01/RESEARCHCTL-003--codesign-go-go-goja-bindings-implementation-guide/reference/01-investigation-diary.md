@@ -815,7 +815,7 @@ The examples are intentionally broad. They include minimal usage, reusable fragm
 
 **Inferred user intent:** The user wants documentation backed by executable examples so future readers can smoke-test and learn the APIs from working scripts.
 
-**Commit (code):** pending at time of diary entry — examples ready for commit after bookkeeping.
+**Commit (code):** 1c385eed863d114990d9e64ed073a317287124b6 — "Examples: add executable JavaScript API jsverbs"
 
 ### What I did
 
