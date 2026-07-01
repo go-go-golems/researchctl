@@ -84,3 +84,15 @@ Added design doc for incorporating repl-ide(2).jsx REPL notebook/live-widget con
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/go-go-goja/proto/goja/replapi/v1/replapi.proto — Current replapi schema boundary
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/02-repl-live-widgets-and-codesign-visualizer-integration-design.md — New live-widget integration design
 
+
+## 2026-07-01
+
+Phase 5A implementation: added shape-driven codesign visualizers for REPL resultJson, tests for run/sweep/comparison transforms, and CodeMirror JavaScript highlighting for the project/REPL editor.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/App.tsx — Default preset and editor wiring
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/codesign.ts — Codesign shape guards/transforms
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/CodesignVisualizers.tsx — Codesign visualizer UI
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/WorkbenchCodeEditor.tsx — CodeMirror editor integration
+

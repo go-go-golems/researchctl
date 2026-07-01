@@ -3,7 +3,9 @@ import type { EvaluateResponse, SessionRecord } from "replapi-types";
 import { createSession, evaluateSource, listSessions } from "./api/replapi";
 import { getHealth, getProjectStatus, validateProject, type HealthResponse, type StatusSummary } from "./api/workbench";
 import { parseJsonResult, statusTone, type StatusTone } from "./resultGuards";
-import { Card, DataTable, GraphPreview, MetricRow, StatusPill, Timeline } from "./components/WorkbenchWidgets";
+import { Card, DataTable, GraphPreview, MetricRow, StatusPill } from "./components/WorkbenchWidgets";
+import { CodesignResultVisualizers } from "./components/CodesignVisualizers";
+import { WorkbenchCodeEditor } from "./components/WorkbenchCodeEditor";
 import "./styles/workbench.css";
 
 const defaultProjectSource = `const researchctl = require("researchctl");
@@ -28,29 +30,76 @@ const project = researchctl.project({
 
 project;`;
 
-const defaultReplSource = `const researchctl = require("researchctl");
-const codesign = require("codesign");
+const defaultReplSource = `(() => {
+  const codesign = require("codesign");
+  const run = codesign.runSpec("two-device break-even")
+    .experiment("EXP-001")
+    .backend("cpu-sim")
+    .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 }))
+    .workload(w => w.fixed({ count: 20, interarrivalNs: 100 }).stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
+    .policy("min_finish_time")
+    .metrics(m => m.latencyP95().tasksByDevice().taskTimeByDevice().deviceUtilization());
 
-({
-  message: "Workbench runtime ready",
-  modules: ["researchctl", "codesign"],
-  next: "scaffold-run → execute → import-manifest-plan"
-});`;
+  const plainMetric = m => ({ id: m.id, value: m.value, unit: m.unit });
+  const plainEvent = e => ({
+    runId: e.runId, eventId: e.eventId, eventType: e.eventType, tsNs: e.tsNs,
+    requestId: e.requestId, taskId: e.taskId, deviceId: e.deviceId, metadata: e.metadata
+  });
+  const plainRun = result => ({
+    runId: result.runId,
+    events: result.events.map(plainEvent),
+    metrics: result.metrics.map(plainMetric)
+  });
+
+  const rawRunResult = run.run({ runId: "workbench-demo" });
+  const runResult = plainRun(rawRunResult);
+
+  const sweepResult = {
+    sweepId: "speed-sweep-preview",
+    cases: [5, 10, 20].map((speed, index) => ({
+      caseId: "case-" + String(index + 1).padStart(3, "0"),
+      runId: "preview-speed-" + speed,
+      values: { accelSpeed: speed },
+      metrics: [{ id: "latency_p95", value: Math.round(runResult.metrics[0].value * (10 / speed)), unit: "ns" }]
+    }))
+  };
+  const baseline = sweepResult.cases[0].metrics[0].value;
+  const comparison = {
+    metricId: "latency_p95",
+    baselineCase: "case-001",
+    rows: sweepResult.cases.map(c => {
+      const metricValue = c.metrics[0].value;
+      return { caseId: c.caseId, runId: c.runId, values: c.values, metricValue, delta: metricValue - baseline, ratio: metricValue / baseline, improvement: (baseline - metricValue) / baseline };
+    })
+  };
+
+  return { runResult, sweepResult, comparison };
+})();`;
 
 type LogLine = { level: "log" | "warn" | "error"; message: string };
+
+function parsedEvaluationResult(response: EvaluateResponse | undefined): unknown {
+  if (!response?.cell?.execution) {
+    return undefined;
+  }
+  return parseJsonResult(response.cell.execution.resultJson);
+}
 
 function resultRows(response: EvaluateResponse | undefined): Array<Record<string, string | number>> {
   if (!response?.cell?.execution) {
     return [];
   }
-  const parsed = parseJsonResult(response.cell.execution.resultJson);
-  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-    return Object.entries(parsed as Record<string, unknown>).map(([key, value]) => ({
+  const parsed = parsedEvaluationResult(response);
+  const display = parsed && typeof parsed === "object" && !Array.isArray(parsed) && "result" in parsed
+    ? (parsed as Record<string, unknown>).result
+    : parsed;
+  if (display && typeof display === "object" && !Array.isArray(display)) {
+    return Object.entries(display as Record<string, unknown>).map(([key, value]) => ({
       key,
       value: typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value),
     }));
   }
-  return [{ key: "result", value: String(parsed ?? response.cell.execution.result ?? "") }];
+  return [{ key: "result", value: String(display ?? response.cell.execution.result ?? "") }];
 }
 
 export default function App() {
@@ -74,6 +123,7 @@ export default function App() {
     { label: "Reports", value: status?.counts?.reports },
     { label: "REPL cells", value: lastEval?.session?.cellCount },
   ], [lastEval, status]);
+  const parsedResult = useMemo(() => parsedEvaluationResult(lastEval), [lastEval]);
 
   function pushLog(level: LogLine["level"], message: string) {
     setLogs((current) => [...current.slice(-80), { level, message }]);
@@ -200,11 +250,10 @@ export default function App() {
           <div className="editor-wells">
             <div className="editor-well active">
               {activeTab === "manifest" || activeTab === "streams" ? <span className="readonly-flag">PHASE 5 PLACEHOLDER</span> : null}
-              <textarea
-                spellCheck={false}
+              <WorkbenchCodeEditor
                 value={tabSource}
                 readOnly={activeTab === "manifest" || activeTab === "streams"}
-                onChange={(event) => activeTab === "project" ? setProjectSource(event.target.value) : setReplSource(event.target.value)}
+                onChange={(value) => activeTab === "project" ? setProjectSource(value) : setReplSource(value)}
               />
             </div>
           </div>
@@ -226,13 +275,7 @@ export default function App() {
             ]} />
           </Card>
 
-          <Card title="Artifact preview" meta="legacy timeline widget retained">
-            <Timeline rows={[
-              { label: "CPU preprocess", start: 0, duration: 18, tone: "accent" },
-              { label: "GPU infer", start: 14, duration: 42, tone: "blue" },
-              { label: "CPU reduce", start: 58, duration: 16, tone: "warn" },
-            ]} />
-          </Card>
+          {parsedResult ? <CodesignResultVisualizers value={parsedResult} /> : null}
 
           <Card title="Runtime result" meta={sessionId ? `session ${sessionId}` : "no session"}>
             {lastEval ? <DataTable rows={resultRows(lastEval)} /> : <div className="empty-state">Run the REPL tab to render protobuf-decoded evaluation results here.</div>}

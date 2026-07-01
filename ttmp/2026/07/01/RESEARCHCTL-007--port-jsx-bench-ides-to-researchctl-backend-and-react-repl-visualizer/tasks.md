@@ -53,13 +53,14 @@
 
 ## Phase 5 — Codesign visualizers
 
-- [ ] Add `RunResult` shape guards and fixtures.
-- [ ] Add metric cards for scalar and map metrics.
-- [ ] Add device timeline derived from `task_started` / `task_completed` events.
-- [ ] Add event table with filters for event type, request, task, and device.
-- [ ] Add scheduler decision table focused on `scheduler_decision` metadata.
-- [ ] Add sweep result table and metric comparison chart.
-- [ ] Add Playwright smoke covering a deterministic codesign REPL run.
+- [x] Add `RunResult` shape guards and fixtures.
+- [x] Add metric cards for scalar and map metrics.
+- [x] Add device timeline derived from `task_started` / `task_completed` events.
+- [x] Add event table with filters for event type, request, task, and device.
+- [x] Add scheduler decision table focused on `scheduler_decision` metadata.
+- [x] Add sweep result table and metric comparison chart.
+- [x] Add CodeMirror JavaScript syntax highlighting for the project and REPL editor.
+- [x] Add Playwright smoke covering a deterministic codesign REPL run.
 
 ## Phase 6 — Research graph editor and manifest import UI
 

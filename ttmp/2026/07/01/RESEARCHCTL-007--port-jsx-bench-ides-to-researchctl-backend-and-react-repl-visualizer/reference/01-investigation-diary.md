@@ -53,20 +53,34 @@ RelatedFiles:
         Phase 2 tasks marked complete
         Phase 3 tasks marked complete
         Phase 4 checklist completion
+        Phase 5 checklist completion
     - Path: web/workbench/src/App.tsx
-      Note: Phase 4 React workbench shell and session picker
+      Note: |-
+        Phase 4 React workbench shell and session picker
+        Default REPL preset and CodeMirror integration
     - Path: web/workbench/src/api/replapi.ts
       Note: Schema-first replapi frontend client
+    - Path: web/workbench/src/codesign.test.ts
+      Note: Phase 5A visualizer transform tests
+    - Path: web/workbench/src/codesign.ts
+      Note: Phase 5A codesign result guards and transforms
+    - Path: web/workbench/src/components/CodesignVisualizers.tsx
+      Note: Phase 5A visualizer cards/tables/charts
+    - Path: web/workbench/src/components/WorkbenchCodeEditor.tsx
+      Note: CodeMirror editor wrapper
     - Path: web/workbench/src/components/WorkbenchWidgets.tsx
       Note: Reusable metric/timeline/graph/table widgets
     - Path: web/workbench/src/styles/workbench.css
-      Note: Legacy bench IDE styling reused for React workbench
+      Note: |-
+        Legacy bench IDE styling reused for React workbench
+        CodeMirror and visualizer styling
 ExternalSources: []
 Summary: Chronological diary for RESEARCHCTL-007 backend server and React workbench planning.
 LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -774,3 +788,135 @@ The design proposes two implementation tracks:
 
 1. shape-driven frontend visualizers now (`RunResult`, `SweepResult`, `MetricComparison`, event streams);
 2. protobuf `WidgetPayload`/`WidgetView`/`WidgetEvent` support later for true server-side live widgets.
+
+## Step 8: Implement Phase 5A Codesign Visualizers and CodeMirror Editing
+
+This step implemented the first shape-driven codesign visualizers and upgraded the workbench editor from a plain textarea to CodeMirror with JavaScript syntax highlighting. The frontend now detects codesign-like `RunResult`, `SweepResult`, and `MetricComparison` data returned from REPL `resultJson` and renders domain-specific cards rather than forcing users to inspect raw JSON.
+
+The CodeMirror upgrade preserves the existing dark bench style while adding line numbers, JavaScript highlighting, bracket matching, active-line highlighting, and better editing behavior for both the project and REPL tabs.
+
+### Prompt Context
+
+**User prompt (verbatim):** "add codemirror syntax highlighting for the editor/repl."
+
+**Assistant interpretation:** Add CodeMirror to the current workbench editor surface so project and REPL JavaScript source is syntax-highlighted instead of edited in a raw textarea.
+
+**Inferred user intent:** The user wants the REPL/editor portion of the workbench to feel like a real IDE while continuing the Phase 5 visualizer implementation.
+
+**Commit (code):** N/A — pending commit for Phase 5A at time of diary entry.
+
+### What I did
+
+- Added TypeScript codesign result guards/transforms in `web/workbench/src/codesign.ts`.
+- Added tests in `web/workbench/src/codesign.test.ts` for:
+  - `RunResult` extraction;
+  - metric-card expansion;
+  - timeline derivation from `task_started`/`task_completed`;
+  - scheduler decision extraction;
+  - event filtering/table rows;
+  - sweep rows and comparison bars.
+- Added `web/workbench/src/components/CodesignVisualizers.tsx` for:
+  - codesign metrics;
+  - device timeline;
+  - event stream filters/table;
+  - scheduler-decision table;
+  - sweep cases;
+  - metric comparison chart/table.
+- Updated the default REPL preset to run a deterministic codesign run and return plain JSON projections plus a small sweep/comparison preview object.
+- Added CodeMirror dependencies and `web/workbench/src/components/WorkbenchCodeEditor.tsx`.
+- Replaced the textarea editor with the CodeMirror wrapper in `web/workbench/src/App.tsx`.
+- Updated CSS so CodeMirror fills the existing editor well and uses the dark bench theme variables.
+
+### Why
+
+- Phase 5A is about making REPL results immediately useful for codesign work: metric cards, timelines, scheduler tables, and comparisons.
+- CodeMirror is needed for an IDE-quality REPL/editor experience and follows the user's explicit request.
+- Shape-driven visualizers can ship without waiting on a future `replapi` widget schema extension.
+
+### What worked
+
+Frontend validation passed:
+
+```bash
+make frontend-check
+```
+
+The browser smoke confirmed CodeMirror was mounted:
+
+```js
+{
+  cmEditors: 1,
+  cmLines: 21,
+  sample: 'const researchctl = require("researchctl");'
+}
+```
+
+The Playwright smoke also confirmed the deterministic REPL run displays Phase 5 visualizer cards such as `Codesign metrics`, `Scheduler decisions`, and `Sweep cases`.
+
+### What didn't work
+
+The first deterministic REPL preset returned a final parenthesized object literal:
+
+```js
+({ runResult, sweepResult, comparison });
+```
+
+Current go-go-goja rewrite transformed that into invalid JavaScript:
+
+```text
+SyntaxError: SyntaxError: (anonymous): Line 20:64 Unexpected token ; (and 1 more errors)
+```
+
+Changing the preset to assign `bundle` avoided the syntax issue, but then persistent binding capture tried to persist non-JSON-serializable module/builder/result objects and failed with:
+
+```text
+promise rejected: GoError: value is not JSON serializable
+```
+
+Wrapping the script in an IIFE removed top-level binding capture, but returning full native codesign objects still hit:
+
+```text
+promise rejected: GoError: value is not JSON serializable
+```
+
+The working preset now returns plain JSON projections for `runResult`, and a small plain sweep/comparison preview. This keeps the UI smoke deterministic while leaving the deeper native sweep serialization issue for a follow-up.
+
+### What I learned
+
+- Current REPL `resultJson` is enough for frontend shape-driven visualization, but only if the returned value is plain JSON data.
+- Native codesign result objects may need explicit conversion before returning from REPL cells.
+- CodeMirror adds a substantial frontend bundle-size increase; the production build warned that the JS chunk is larger than 500 kB.
+
+### What was tricky to build
+
+- The REPL's binding-capture behavior means example scripts should avoid top-level native module/builder objects if those objects are not serializable. Wrapping examples in an IIFE is safer for demo presets.
+- The visualizer needs to handle wrapper result shapes because `ExecutionReport.resultJson` commonly contains `{ result: ... }` rather than the raw last expression directly.
+- CodeMirror styling needs explicit height propagation through `.cm-theme`, `.cm-editor`, and `.cm-scroller` to fill the existing flex-based editor well.
+
+### What warrants a second pair of eyes
+
+- Review the default REPL preset projection strategy and decide whether codesign module APIs should expose a formal `toJSON`/plain result helper.
+- Review the chunk-size impact of CodeMirror and decide whether to code-split the editor in a later phase.
+- Review the known go-go-goja rewrite edge case for final parenthesized object literals.
+
+### What should be done in the future
+
+- Add a GOJA follow-up for safe serialization of native codesign result/sweep values in REPL sessions.
+- Add production-grade Playwright automation rather than the manual browser smoke used here.
+- Consider CodeMirror autocompletion snippets for `researchctl`, `codesign`, and future workbench widget helpers.
+
+### Code review instructions
+
+- Start with `web/workbench/src/codesign.ts` and `web/workbench/src/components/CodesignVisualizers.tsx` for the visualizer logic.
+- Review `web/workbench/src/components/WorkbenchCodeEditor.tsx` and the CodeMirror CSS overrides in `web/workbench/src/styles/workbench.css`.
+- Validate with `make frontend-check`.
+- For manual smoke, run `researchctl serve` with a temporary `go.work` pointing to the local sibling go-go-goja, start Vite, open `/`, switch to REPL, and run the default preset.
+
+### Technical details
+
+New frontend dependencies:
+
+- `@uiw/react-codemirror`
+- `@codemirror/lang-javascript`
+- `@codemirror/theme-one-dark`
+- `@codemirror/view`
