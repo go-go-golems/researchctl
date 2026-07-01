@@ -21,6 +21,8 @@ topics:
       description: Experiment design, execution, and evidence capture
     - slug: implementation-guide
       description: Intern-facing implementation guides and plans
+    - slug: javascript-bindings
+      description: JavaScript-facing native module bindings and API contracts
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

@@ -1,0 +1,25 @@
+# Changelog
+
+## 2026-07-01
+
+- Initial workspace created
+
+
+## 2026-07-01
+
+Created intern-facing design guide for implementing go-go-goja bindings for codesign, including JS API, TypeScript contract, runtime boundaries, source map, diary, and validation plan.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md — Primary design and implementation guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/sources/01-source-map.md — Source provenance map for documents and prototypes
+
+
+## 2026-07-01
+
+Uploaded RESEARCHCTL-003 guide bundle to reMarkable at /ai/2026/07/01/RESEARCHCTL-003 as RESEARCHCTL-003 Codesign Goja Bindings Guide.pdf.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md — Uploaded primary guide
+
