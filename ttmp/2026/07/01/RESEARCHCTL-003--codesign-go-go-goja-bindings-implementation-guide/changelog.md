@@ -32,3 +32,12 @@ Corrected the codesign goja binding design to preserve the original createResear
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md — Updated API design and decision record
 
+
+## 2026-07-01
+
+Added revised no-compatibility composable fluent builder grammar with examples, centered on runSpec(name), scoped lambdas, and use(fragment).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/02-composable-fluent-builder-api-examples.md — Revised API target and examples
+

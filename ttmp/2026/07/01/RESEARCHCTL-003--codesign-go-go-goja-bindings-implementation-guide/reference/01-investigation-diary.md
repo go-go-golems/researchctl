@@ -226,3 +226,96 @@ const sim = codesign.createResearch().app("two-device")
   .metric("tasks_by_device", "tasks_by_device");
 const result = sim.run({ runId: "run-test" });
 ```
+
+## Step 3: Redesign Around a Better Composable Fluent Grammar
+
+I revised the API design again after the clarification that exact compatibility is not required. The goal is now to keep the important property of the original work — a JavaScript fluent builder with scoped lambdas — while improving the grammar for composition, testing, and future workbench use.
+
+The revised target is `codesign.runSpec(name)` plus nested builders and `.use(fragment)`. Fragments are ordinary JavaScript functions that receive a builder and add topology, workload, metrics, or root-level settings. This preserves the authoring feel of the prototype without carrying over prototype-specific fake plugin concepts.
+
+### Prompt Context
+
+**User prompt (verbatim):** "yes, we want a JS fluent builder pattern (composable and customizable base grammar + lambdas)
+
+potentially improve the original approach. try again and give me a bunch of examples."
+
+**User prompt (verbatim):** "no need for compatibility."
+
+**Assistant interpretation:** Redesign the `codesign` JavaScript API as a better fluent builder grammar, not an exact compatibility layer for the original prototype, and provide many concrete examples.
+
+**Inferred user intent:** The user wants the binding design to prioritize a composable JavaScript grammar that works well in notebooks/workbench scripts and can improve on the original prototype.
+
+**Commit (code):** N/A — documentation/design correction step.
+
+### What I did
+
+- Added `design-doc/02-composable-fluent-builder-api-examples.md`.
+- Updated the primary guide to point to the revised no-compatibility API target.
+- Changed the key decision record from exact fluent compatibility to a cleaner composable fluent API.
+- Proposed `codesign.runSpec(name)` as the primary builder constructor.
+- Proposed `.topology(t => ...)`, `.workload(w => ...)`, `.metrics(m => ...)`, and `.use(fragment)` as the core lambda/composition model.
+- Added examples for:
+  - CPU-only smoke runs
+  - two-device break-even runs
+  - reusable topology fragments
+  - reusable workload factories
+  - policy comparison
+  - compute-size sweeps
+  - hardware-ladder spec families
+  - manifest production
+  - combined `researchctl` + `codesign` notebook cells
+  - custom metric declarations
+
+### Why
+
+- The original API had good ergonomics but was designed as a browser prototype. The production module can keep the fluent/lambda style while making composition explicit and regular.
+- `.use(fragment)` with plain JavaScript functions gives users customization without requiring a JS runtime plugin system in the first implementation.
+
+### What worked
+
+- The revised API compiles naturally to `codesignspec.RunSpec`.
+- The service functions (`run`, `validateRun`, `manifest`, `writeArtifacts`) remain available and can be shared by builders and plain-object callers.
+
+### What didn't work
+
+- Exact compatibility is now intentionally not the goal. The previous correction toward exact `createResearch().app(...)` compatibility is superseded by the new design.
+
+### What I learned
+
+- The important durable requirement is not the original method names. It is the authoring model: fluent builders, lambdas for scoped construction, and composable fragments.
+
+### What was tricky to build
+
+- The design has to avoid creating a premature plugin runtime. Fragments solve most reuse needs by composing specs, while custom device/policy/metric implementations can remain a later phase.
+
+### What warrants a second pair of eyes
+
+- Review whether `runSpec(name)` is the right root name or whether `experimentRun(name)` would be clearer.
+- Review whether `.use(fragment)` should be accepted on all nested builders or only the root builder.
+
+### What should be done in the future
+
+- Implement the builder API first, backed by the service functions.
+- Add examples as executable go-go-goja integration tests.
+
+### Code review instructions
+
+- Start with `design-doc/02-composable-fluent-builder-api-examples.md`.
+- Treat it as the current API target for implementation.
+- Use `design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md` for background and runtime boundaries.
+
+### Technical details
+
+The new target shape is:
+
+```javascript
+const run = codesign.runSpec("two-device break-even")
+  .experiment("EXP-001")
+  .backend("cpu-sim")
+  .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 }))
+  .workload(w => w.fixed({ count: 100, interarrivalNs: 100 }).stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
+  .policy("min_finish_time")
+  .metrics(m => m.latencyP95().tasksByDevice());
+
+const result = codesign.run(run, { runId: "run-test" });
+```

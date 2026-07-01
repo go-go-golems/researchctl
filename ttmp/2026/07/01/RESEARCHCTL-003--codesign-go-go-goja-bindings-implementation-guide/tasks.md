@@ -24,6 +24,9 @@
 - [x] Add decision records for major API choices.
 - [x] Add open questions and future workbench considerations.
 
+- [x] Add revised no-compatibility composable fluent builder API examples.
+- [x] Update primary guide to point to `runSpec(name)` plus `.use(fragment)` grammar.
+
 ## Bookkeeping and delivery
 
 - [x] Relate key files through docmgr.

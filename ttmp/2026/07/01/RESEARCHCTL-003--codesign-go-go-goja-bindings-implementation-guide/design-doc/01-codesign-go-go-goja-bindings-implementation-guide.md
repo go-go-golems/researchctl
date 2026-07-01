@@ -38,7 +38,9 @@ WhenToUse: Read before exposing codesign simulation, manifest, or artifact APIs 
 
 ## Executive summary
 
-This guide describes how to implement a go-go-goja native module named `codesign` for `researchctl`. The module will let trusted JavaScript scripts call the Go CPU/GPU codesign runtime through `require("codesign")`. The binding should expose run-spec validation, deterministic in-memory simulation, manifest construction, artifact writing, and optional fluent builders. It should reuse the Go packages that already exist under `pkg/codesign/*`; it should not port the browser prototype simulator back into JavaScript.
+This guide describes how to implement a go-go-goja native module named `codesign` for `researchctl`. The module will let trusted JavaScript scripts call the Go CPU/GPU codesign runtime through `require("codesign")`. The binding should expose a JavaScript fluent builder grammar, run-spec validation, deterministic in-memory simulation, manifest construction, and artifact writing. It should reuse the Go packages that already exist under `pkg/codesign/*`; it should not port the browser prototype simulator back into JavaScript.
+
+Update: the exact original prototype API is not a compatibility requirement. The preferred design is now a cleaner composable builder grammar centered on `codesign.runSpec(name)`, scoped lambdas, and `.use(fragment)` composition. See `design-doc/02-composable-fluent-builder-api-examples.md` for the revised API target and examples.
 
 The work is the next natural step after RESEARCHCTL-002. That ticket implemented the actual Go runtime: typed `CodesignRun` specs, event streams, device/policy/metric registries, a deterministic `cpu-sim` interpreter, durable run manifests, a CLI workflow, a manifest-to-research patch planner, completion rules, and codesign report rendering. RESEARCHCTL-003 should make that runtime available to go-go-goja, so a future workbench or REPL session can combine `require("researchctl")` and `require("codesign")` in one JavaScript environment.
 
@@ -224,7 +226,7 @@ const sim = codesign.createResearch().app("two-device")
 const result = sim.run({ runId: "run-test" });
 ```
 
-The module should also expose lower-level plain-object functions. Those functions are useful for tests, generated UIs, and direct integration with `CodesignRun` YAML/JSON. They should be treated as the stable service layer under the fluent compatibility API, not as a replacement for the original authoring style.
+The module should also expose lower-level plain-object functions. Those functions are useful for tests, generated UIs, and direct integration with `CodesignRun` YAML/JSON. They should be treated as the stable service layer under the fluent builder API, not as a replacement for the authoring grammar.
 
 ### Module entrypoint
 
@@ -897,13 +899,13 @@ Then assert the files from `globalThis.written` exist from Go.
 - **Consequences:** Project files remain pure graph definitions. Workbench sessions can opt into richer capabilities.
 - **Status:** proposed.
 
-### Decision: fluent compatibility API plus lower-level function API
+### Decision: composable fluent API plus lower-level function API
 
-- **Context:** The old prototypes use a fluent builder style centered on `createResearch().app(...)`, while the Go runtime already has typed specs.
-- **Options considered:** Start with only fluent builders; start with only plain object functions; implement fluent builders over a lower-level object API.
-- **Decision:** Implement the original-style fluent API as the primary authoring API, backed by lower-level functions that operate on `codesignspec.RunSpec`-shaped objects.
-- **Rationale:** This preserves prototype compatibility and gives UI/notebook users the intended authoring experience, while keeping tests and generated integrations simple.
-- **Consequences:** The first implementation has a larger surface area, but the builder layer should be thin and should delegate to the same service functions as `run(spec)`.
+- **Context:** The old prototypes use a fluent builder style, while the Go runtime already has typed specs. Exact source compatibility is not required.
+- **Options considered:** Preserve exact `createResearch().app(...)` compatibility; start with only plain object functions; define a cleaner fluent grammar over a lower-level object API.
+- **Decision:** Implement a composable fluent API centered on `runSpec(name)`, scoped lambdas, and `.use(fragment)` composition, backed by lower-level functions that operate on `codesignspec.RunSpec`-shaped objects.
+- **Rationale:** This keeps the important authoring style while improving composition and removing prototype-specific fake-plugin concepts.
+- **Consequences:** Old scripts need small edits, but new scripts are easier to compose, type, and test. The builder layer should be thin and delegate to the same service functions as `run(spec)`.
 - **Status:** accepted.
 
 ### Decision: return validation results, throw execution errors
