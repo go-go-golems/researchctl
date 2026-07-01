@@ -70,3 +70,14 @@ Added retroactive ticket-local scripts for RESEARCHCTL-003 source review, docmgr
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/02-source-review-commands.sh — Source review command provenance
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/05-phase1-validation.sh — Reusable Phase 1 validation script
 
+
+## 2026-07-01
+
+Implemented Phase 1 codesign go-go-goja module with fluent runSpec builder, service functions, TypeScript declarations, artifacts integration, and runtime tests.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/builders.go — Composable fluent builder API
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module.go — New native module entrypoint
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module_test.go — Runtime integration coverage
+

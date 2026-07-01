@@ -16,6 +16,16 @@ RelatedFiles:
       Note: Future workbench session facade for codesign-enabled REPL runtimes
     - Path: ../../../../../../../go-go-goja/pkg/replhttp/handler.go
       Note: JSON REPL HTTP API relevant to a future combined workbench
+    - Path: pkg/gojamodules/codesign/api.go
+      Note: Phase 1 service functions for run
+    - Path: pkg/gojamodules/codesign/builders.go
+      Note: Phase 1 fluent builder grammar
+    - Path: pkg/gojamodules/codesign/convert.go
+      Note: Phase 1 JavaScript-to-Go conversion helpers
+    - Path: pkg/gojamodules/codesign/module.go
+      Note: Phase 1 native module registration and exports
+    - Path: pkg/gojamodules/codesign/module_test.go
+      Note: Phase 1 go-go-goja runtime integration tests
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/codesign-researchctl-bundle/00-readme.md
       Note: Original bundle overview describing the two IDE prototypes and combined workflow
     - Path: ttmp/2026/06/30/RESEARCHCTL-002--cpu-gpu-codesign-experiment-implementation-guide/sources/codesign-researchctl-bundle/03-combined-codesign-researchctl/lib/codesign-bridge.js
@@ -26,6 +36,7 @@ LastUpdated: 2026-07-01T09:42:08.773319165-07:00
 WhatFor: Read this before resuming RESEARCHCTL-003 or implementing `pkg/gojamodules/codesign`.
 WhenToUse: Use when reviewing why the module API is function-first, why project loading remains restricted, and how the old UI prototypes map to the Go runtime.
 ---
+
 
 
 # Diary
@@ -471,4 +482,100 @@ Script directory:
 
 ```text
 ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/
+```
+
+## Step 6: Implement Phase 1 Codesign Goja Module
+
+Phase 1 implemented the first working `require("codesign")` native module. The module exposes a composable fluent builder grammar centered on `runSpec(name)` and delegates execution to the existing Go codesign runtime. It also exposes service functions for validation, spec normalization, simulation, manifest construction, artifact writing, config hashing, and metric summaries.
+
+This step intentionally kept the runtime scope to single-run deterministic `cpu-sim` execution. The builder includes the extension-ready shape from the design docs, but unsupported workload families such as `poisson`, `bursty`, `trace`, `openLoop`, and `closedLoop` return explicit Phase 1 errors rather than silently producing incorrect specs.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 5)
+
+**Assistant interpretation:** Continue the implementation task-by-task, now using ticket-local scripts and maintaining diary/task bookkeeping.
+
+**Inferred user intent:** The user wants Phase 1 implemented as a tracked, reviewable commit with validation and diary notes.
+
+**Commit (code):** pending at time of diary entry — Phase 1 code ready for commit after bookkeeping.
+
+### What I did
+
+- Added `pkg/gojamodules/codesign`.
+- Implemented native module registration for `codesign` with `modules.Register(&module{})`.
+- Implemented TypeScript declaration support via `modules.TypeScriptDeclarer`.
+- Exported service functions:
+  - `runSpec`
+  - `validateRun`
+  - `toSpec`
+  - `run`
+  - `manifest`
+  - `writeArtifacts`
+  - `configHash`
+  - `summarize`
+- Implemented conversion helpers that use JSON serialization so JavaScript lowerCamel keys map correctly to Go structs with JSON tags.
+- Implemented `RunSpecBuilder` with `experiment`, `backend`, `policy`, `topology`, `workload`, `metrics`, `use`, `validate`, `toSpec`, and `run`.
+- Implemented `TopologyBuilder` with `device`, `cpu`, `accelerator`, `bandwidthDevice`, and `use`.
+- Implemented `WorkloadBuilder` with `fixed`, `stage`, and `use`.
+- Added explicit unsupported errors for future workload families in Phase 1.
+- Implemented `MetricsBuilder` with `metric`, `latencyP95`, `requestCount`, `tasksByDevice`, and `use`.
+- Added runtime integration tests for module loading, canonical builder execution, fragments, object API validation/execution, artifact writing, config hashing, and TypeScript declarations.
+- Added `pkg/gojamodules/codesign/testdata/codesign.d.ts.golden`.
+- Ran the ticket-local Phase 1 validation script and `make lint`.
+
+### Why
+
+- The future workbench needs a go-go-goja module that can run the same codesign runtime as the CLI without duplicating simulator logic in JavaScript.
+- The builder grammar makes JavaScript notebook cells concise and composable while still compiling to the existing `CodesignRun` struct.
+
+### What worked
+
+- The canonical two-device builder run produced the expected 502 events, `latency_p95=115100`, and task distribution `accel0=87`, `cpu0=13`.
+- Fragment composition works on root, topology, workload, and metrics builders.
+- Artifact writing from JavaScript writes `run.yaml`, `run_manifest.json`, and `events.jsonl` through the Go artifact package.
+- Full repository tests, logcopter checks, docmgr doctor, and lint passed.
+
+### What didn't work
+
+- `make lint` initially failed because `metricValue` in `pkg/gojamodules/codesign/api.go` was unused. I removed the helper and the now-unused `registry` import, then reran validation successfully.
+
+### What I learned
+
+- goja's reflected Go structs expose Go field names such as `RunID`, not JSON tag names such as `runId`. The module therefore needs JSON-based conversion helpers for JavaScript-facing return values and input decoding.
+- Returning lowerCamel JSON-shaped objects from module functions is important for TypeScript declarations and frontend ergonomics.
+
+### What was tricky to build
+
+- Builder values need to be accepted by the service functions. The conversion path calls `toSpec()` when present, then JSON-decodes the resulting value into `codesignspec.RunSpec`.
+- JavaScript fragments need to be ordinary functions, so `.use(fragment)` and scoped builder callbacks share the same `applyBuilderCallback` helper.
+- Phase 1 reserves future workload method names but must not pretend those workload generators exist. Explicit unsupported errors make the boundary clear.
+
+### What warrants a second pair of eyes
+
+- Review the TypeScript declaration shape before downstream UI code depends on it.
+- Review the decision to make `tag` and `meta` no-ops in Phase 1, since `RunSpec` does not currently have fields for them.
+- Review whether service functions should return Go-backed values in some cases or always lowerCamel JSON-shaped objects as implemented here.
+
+### What should be done in the future
+
+- Phase 2 should implement the workload registry and replace the explicit unsupported workload-method errors with real workload generators.
+- Add combined `researchctl` + `codesign` jsverbs examples after Phase 1 is merged.
+
+### Code review instructions
+
+- Start with `pkg/gojamodules/codesign/module.go` for exports and registration.
+- Then review `pkg/gojamodules/codesign/builders.go` for the fluent grammar.
+- Then review `pkg/gojamodules/codesign/convert.go` and `api.go` for the JSON conversion and service-function boundary.
+- Validate with:
+  - `./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/05-phase1-validation.sh`
+  - `make lint`
+
+### Technical details
+
+Validation commands run:
+
+```bash
+./ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/scripts/05-phase1-validation.sh
+make lint
 ```

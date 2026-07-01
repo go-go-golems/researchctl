@@ -1,0 +1,180 @@
+package codesign
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/dop251/goja"
+	"github.com/go-go-golems/go-go-goja/pkg/engine"
+)
+
+func newRuntime(t *testing.T) *engine.Runtime {
+	t.Helper()
+	ctx := context.Background()
+	factory, err := engine.NewRuntimeFactoryBuilder().UseModuleMiddleware(engine.MiddlewareOnly("codesign")).Build()
+	if err != nil {
+		t.Fatalf("build runtime: %v", err)
+	}
+	rt, err := factory.NewRuntime(engine.WithStartupContext(ctx), engine.WithLifetimeContext(ctx))
+	if err != nil {
+		t.Fatalf("new runtime: %v", err)
+	}
+	t.Cleanup(func() { _ = rt.Close(context.Background()) })
+	return rt
+}
+
+func evalJSON[T any](t *testing.T, rt *engine.Runtime, name string, script string) T {
+	t.Helper()
+	ret, err := rt.Owner.Call(context.Background(), name, func(_ context.Context, vm *goja.Runtime) (any, error) {
+		v, err := vm.RunString(`JSON.stringify((() => {` + script + `})())`)
+		if err != nil {
+			return nil, err
+		}
+		return v.String(), nil
+	})
+	if err != nil {
+		t.Fatalf("run JS %s: %v", name, err)
+	}
+	var out T
+	if err := json.Unmarshal([]byte(ret.(string)), &out); err != nil {
+		t.Fatalf("decode %s: %v\n%s", name, err, ret.(string))
+	}
+	return out
+}
+
+func TestCodesignModuleLoads(t *testing.T) {
+	rt := newRuntime(t)
+	out := evalJSON[map[string]string](t, rt, "codesign.load", `
+		const codesign = require("codesign");
+		return { runSpec: typeof codesign.runSpec, run: typeof codesign.run };
+	`)
+	if out["runSpec"] != "function" || out["run"] != "function" {
+		t.Fatalf("bad exports: %#v", out)
+	}
+}
+
+func TestCodesignBuilderRunCanonicalFixture(t *testing.T) {
+	rt := newRuntime(t)
+	out := evalJSON[struct {
+		EventCount int    `json:"eventCount"`
+		LatencyP95 int    `json:"latencyP95"`
+		AccelTasks int    `json:"accelTasks"`
+		CPUTasks   int    `json:"cpuTasks"`
+		Summary    string `json:"summary"`
+	}](t, rt, "codesign.builder.run", `
+		const codesign = require("codesign");
+		const run = codesign.runSpec("two-device break-even")
+		  .experiment("EXP-001")
+		  .backend("cpu-sim")
+		  .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 }))
+		  .workload(w => w.fixed({ count: 100, interarrivalNs: 100 }).stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
+		  .policy("min_finish_time")
+		  .metrics(m => m.latencyP95().tasksByDevice());
+		const result = codesign.run(run, { runId: "run-test" });
+		const latency = result.metrics.find(m => m.id === "latency_p95").value;
+		const tasks = result.metrics.find(m => m.id === "tasks_by_device").value;
+		return { eventCount: result.events.length, latencyP95: latency, accelTasks: tasks.accel0, cpuTasks: tasks.cpu0, summary: codesign.summarize(result) };
+	`)
+	if out.EventCount != 502 || out.LatencyP95 != 115100 || out.AccelTasks != 87 || out.CPUTasks != 13 {
+		t.Fatalf("bad canonical result: %#v", out)
+	}
+	if !strings.Contains(out.Summary, "latency_p95=115100") || !strings.Contains(out.Summary, "tasks_by_device") {
+		t.Fatalf("bad summary: %s", out.Summary)
+	}
+}
+
+func TestCodesignFragmentsAndToSpec(t *testing.T) {
+	rt := newRuntime(t)
+	out := evalJSON[struct {
+		DeviceCount  int    `json:"deviceCount"`
+		MetricCount  int    `json:"metricCount"`
+		ExperimentID string `json:"experimentId"`
+		Policy       string `json:"policy"`
+	}](t, rt, "codesign.fragments", `
+		const codesign = require("codesign");
+		const twoDeviceTopology = t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 });
+		const inferWorkload = ({ count, computeUnits }) => w => w.fixed({ count, interarrivalNs: 100 }).stage("infer", { computeUnits, supportedDevices: ["cpu0", "accel0"] });
+		const standardMetrics = m => m.latencyP95().tasksByDevice();
+		const base = r => r.experiment("EXP-001").backend("cpu-sim").policy("min_finish_time");
+		const spec = codesign.runSpec("fragmented")
+		  .use(base)
+		  .topology(t => t.use(twoDeviceTopology))
+		  .workload(inferWorkload({ count: 100, computeUnits: 10000 }))
+		  .metrics(m => m.use(standardMetrics))
+		  .toSpec();
+		return { deviceCount: spec.topology.devices.length, metricCount: spec.metrics.length, experimentId: spec.experimentId, policy: spec.policy.type };
+	`)
+	if out.DeviceCount != 2 || out.MetricCount != 2 || out.ExperimentID != "EXP-001" || out.Policy != "min_finish_time" {
+		t.Fatalf("bad fragment spec: %#v", out)
+	}
+}
+
+func TestCodesignObjectAPIAndValidation(t *testing.T) {
+	rt := newRuntime(t)
+	out := evalJSON[struct {
+		InvalidIssues int `json:"invalidIssues"`
+		EventCount    int `json:"eventCount"`
+	}](t, rt, "codesign.object", `
+		const codesign = require("codesign");
+		const invalid = codesign.validateRun({});
+		const spec = {
+		  schemaVersion: 1, kind: "CodesignRun", name: "object", experimentId: "EXP-OBJ", backend: "cpu-sim",
+		  topology: { devices: [{ id: "cpu0", type: "simple_device", config: { speed: 1 } }] },
+		  workload: { type: "fixed", count: 3, interarrivalNs: 0, stages: [{ id: "infer", computeUnits: 10, supportedDevices: ["cpu0"] }] },
+		  policy: { id: "first_available", type: "first_available" },
+		  metrics: [{ id: "request_count", type: "request_count" }]
+		};
+		const result = codesign.run(spec, { runId: "object-run" });
+		return { invalidIssues: invalid.issues.length, eventCount: result.events.length };
+	`)
+	if out.InvalidIssues == 0 || out.EventCount != 17 {
+		t.Fatalf("bad object API result: %#v", out)
+	}
+}
+
+func TestCodesignWriteArtifacts(t *testing.T) {
+	rt := newRuntime(t)
+	tmp := t.TempDir()
+	payload, _ := json.Marshal(tmp)
+	out := evalJSON[struct {
+		ManifestPath string `json:"manifestPath"`
+		EventsPath   string `json:"eventsPath"`
+		ConfigHash   string `json:"configHash"`
+		EventCount   int    `json:"eventCount"`
+	}](t, rt, "codesign.artifacts", `
+		const codesign = require("codesign");
+		const run = codesign.runSpec("artifact")
+		  .experiment("EXP-ART")
+		  .backend("cpu-sim")
+		  .topology(t => t.cpu("cpu0", { speed: 1 }))
+		  .workload(w => w.fixed({ count: 2, interarrivalNs: 0 }).stage("infer", { computeUnits: 10, supportedDevices: ["cpu0"] }))
+		  .policy("first_available")
+		  .metrics(m => m.requestCount());
+		const result = run.run({ runId: "artifact-run" });
+		const written = codesign.writeArtifacts(run, result, { out: `+string(payload)+`, events: true });
+		return { manifestPath: written.manifestPath, eventsPath: written.eventsPath, configHash: codesign.configHash(run), eventCount: written.manifest.eventCount };
+	`)
+	if out.EventCount != 12 || out.ConfigHash == "" {
+		t.Fatalf("bad write result: %#v", out)
+	}
+	for _, rel := range []string{out.ManifestPath, out.EventsPath} {
+		if _, err := os.Stat(filepath.Join(tmp, filepath.FromSlash(rel))); err != nil {
+			t.Fatalf("expected artifact %s: %v", rel, err)
+		}
+	}
+}
+
+func TestTypeScriptDeclarationGolden(t *testing.T) {
+	got := (module{}).TypeScriptModule().RawDTS[0] + "\n"
+	want, err := os.ReadFile(filepath.Join("testdata", "codesign.d.ts.golden"))
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	if got != string(want) {
+		t.Fatalf("dts mismatch\nwant:\n%s\ngot:\n%s", want, got)
+	}
+}

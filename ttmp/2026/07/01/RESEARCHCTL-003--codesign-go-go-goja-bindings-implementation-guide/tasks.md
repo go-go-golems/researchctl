@@ -49,72 +49,72 @@
 
 ### 1.1 Module skeleton
 
-- [ ] Create `pkg/gojamodules/codesign` package.
-- [ ] Add `doc.go` explaining the native module purpose and safety boundary.
-- [ ] Add `module.go` implementing `modules.NativeModule`.
-- [ ] Add `modules.TypeScriptDeclarer` implementation.
-- [ ] Register the module with `init()` and `modules.Register(&module{})`.
-- [ ] Export `runSpec`, `validateRun`, `toSpec`, `run`, `manifest`, `writeArtifacts`, `configHash`, and `summarize`.
-- [ ] Ensure consumers must explicitly blank-import the module package before runtime creation.
+- [x] Create `pkg/gojamodules/codesign` package.
+- [x] Add `doc.go` explaining the native module purpose and safety boundary.
+- [x] Add `module.go` implementing `modules.NativeModule`.
+- [x] Add `modules.TypeScriptDeclarer` implementation.
+- [x] Register the module with `init()` and `modules.Register(&module{})`.
+- [x] Export `runSpec`, `validateRun`, `toSpec`, `run`, `manifest`, `writeArtifacts`, `configHash`, and `summarize`.
+- [x] Ensure consumers must explicitly blank-import the module package before runtime creation.
 
 ### 1.2 Conversion and service API
 
-- [ ] Add conversion helpers that accept plain JS objects, builder objects with `toSpec()`, and Go-backed values where practical.
-- [ ] Decode `CodesignRun` values through JSON-shaped lowerCamel keys rather than Go reflected field names.
-- [ ] Decode run options: `{ runId?: string }`.
-- [ ] Decode manifest/artifact options: `{ out?: string, events?: boolean, startedAt?: string, projectId?: string }`.
-- [ ] Implement `validateRun(input)` returning `codesign/spec.ValidationResult` without throwing for validation issues.
-- [ ] Implement `toSpec(input)` returning a JSON-shaped `RunSpec` object.
-- [ ] Implement `run(input, options)` using `builtin.NewRegistry()` and `simulator.New(...).Run(...)`.
-- [ ] Implement `manifest(input, result, options)` using `artifacts.ManifestFromRun`.
-- [ ] Implement `writeArtifacts(input, result, options)` using `artifacts.WriteRunArtifacts`.
-- [ ] Implement `configHash(input)` using `artifacts.ConfigHash`.
-- [ ] Implement `summarize(result)` for metric summary strings.
+- [x] Add conversion helpers that accept plain JS objects, builder objects with `toSpec()`, and Go-backed values where practical.
+- [x] Decode `CodesignRun` values through JSON-shaped lowerCamel keys rather than Go reflected field names.
+- [x] Decode run options: `{ runId?: string }`.
+- [x] Decode manifest/artifact options: `{ out?: string, events?: boolean, startedAt?: string, projectId?: string }`.
+- [x] Implement `validateRun(input)` returning `codesign/spec.ValidationResult` without throwing for validation issues.
+- [x] Implement `toSpec(input)` returning a JSON-shaped `RunSpec` object.
+- [x] Implement `run(input, options)` using `builtin.NewRegistry()` and `simulator.New(...).Run(...)`.
+- [x] Implement `manifest(input, result, options)` using `artifacts.ManifestFromRun`.
+- [x] Implement `writeArtifacts(input, result, options)` using `artifacts.WriteRunArtifacts`.
+- [x] Implement `configHash(input)` using `artifacts.ConfigHash`.
+- [x] Implement `summarize(result)` for metric summary strings.
 
 ### 1.3 Fluent builder grammar
 
-- [ ] Implement `codesign.runSpec(name)` root builder.
-- [ ] Implement root builder methods: `experiment`, `backend`, `policy`, `topology`, `workload`, `metrics`, `use`, `validate`, `toSpec`, and `run`.
-- [ ] Implement no-op or documented handling for deferred root metadata helpers such as `tag` and `meta`.
-- [ ] Implement `TopologyBuilder` with `device`, `cpu`, `accelerator`, `bandwidthDevice`, and `use`.
-- [ ] Implement `WorkloadBuilder` with `fixed`, `stage`, and `use`.
-- [ ] Keep future workload methods (`poisson`, `bursty`, `trace`, `openLoop`, `closedLoop`, `type`) out of Phase 1 or make them explicit unsupported errors.
-- [ ] Implement `MetricsBuilder` with `metric`, `latencyP95`, `requestCount`, `tasksByDevice`, and `use`.
-- [ ] Ensure `.use(fragment)` accepts ordinary JS functions on root and nested builders.
-- [ ] Ensure builder-created specs normalize to the same shape as `testdata/codesign/valid_two_device/run.yaml`.
+- [x] Implement `codesign.runSpec(name)` root builder.
+- [x] Implement root builder methods: `experiment`, `backend`, `policy`, `topology`, `workload`, `metrics`, `use`, `validate`, `toSpec`, and `run`.
+- [x] Implement no-op or documented handling for deferred root metadata helpers such as `tag` and `meta`.
+- [x] Implement `TopologyBuilder` with `device`, `cpu`, `accelerator`, `bandwidthDevice`, and `use`.
+- [x] Implement `WorkloadBuilder` with `fixed`, `stage`, and `use`.
+- [x] Keep future workload methods (`poisson`, `bursty`, `trace`, `openLoop`, `closedLoop`, `type`) out of Phase 1 or make them explicit unsupported errors.
+- [x] Implement `MetricsBuilder` with `metric`, `latencyP95`, `requestCount`, `tasksByDevice`, and `use`.
+- [x] Ensure `.use(fragment)` accepts ordinary JS functions on root and nested builders.
+- [x] Ensure builder-created specs normalize to the same shape as `testdata/codesign/valid_two_device/run.yaml`.
 
 ### 1.4 TypeScript declarations
 
-- [ ] Add `pkg/gojamodules/codesign/testdata/codesign.d.ts.golden`.
-- [ ] Declare `RunSpec`, topology/workload/stage/policy/metric interfaces, events, metric results, run manifests, write results, and builder interfaces.
-- [ ] Declare all Phase 1 service functions.
-- [ ] Declare Phase 1 builder methods.
-- [ ] Leave extension APIs either omitted or clearly marked as future in comments.
-- [ ] Add a TypeScript golden test.
+- [x] Add `pkg/gojamodules/codesign/testdata/codesign.d.ts.golden`.
+- [x] Declare `RunSpec`, topology/workload/stage/policy/metric interfaces, events, metric results, run manifests, write results, and builder interfaces.
+- [x] Declare all Phase 1 service functions.
+- [x] Declare Phase 1 builder methods.
+- [x] Leave extension APIs either omitted or clearly marked as future in comments.
+- [x] Add a TypeScript golden test.
 
 ### 1.5 Runtime integration tests
 
-- [ ] Add runtime helper that builds a go-go-goja runtime with `engine.MiddlewareOnly("codesign")`.
-- [ ] Test `require("codesign")` loads successfully.
-- [ ] Test object API `codesign.run(spec, { runId })` on the canonical two-device fixture.
-- [ ] Test fluent builder API produces the canonical metrics: 502 events, `latency_p95=115100`, `tasks_by_device.accel0=87`, `tasks_by_device.cpu0=13`.
-- [ ] Test `.use(fragment)` on topology, workload, metrics, and root builders.
-- [ ] Test `validateRun` returns issues for an invalid run instead of throwing.
-- [ ] Test `writeArtifacts` writes `run.yaml`, `run_manifest.json`, and `events.jsonl` into a temp directory.
-- [ ] Test `configHash` matches the artifact package hash for the same spec.
+- [x] Add runtime helper that builds a go-go-goja runtime with `engine.MiddlewareOnly("codesign")`.
+- [x] Test `require("codesign")` loads successfully.
+- [x] Test object API `codesign.run(spec, { runId })` on the canonical two-device fixture.
+- [x] Test fluent builder API produces the canonical metrics: 502 events, `latency_p95=115100`, `tasks_by_device.accel0=87`, `tasks_by_device.cpu0=13`.
+- [x] Test `.use(fragment)` on topology, workload, metrics, and root builders.
+- [x] Test `validateRun` returns issues for an invalid run instead of throwing.
+- [x] Test `writeArtifacts` writes `run.yaml`, `run_manifest.json`, and `events.jsonl` into a temp directory.
+- [x] Test `configHash` matches the artifact package hash for the same spec.
 
 ### 1.6 Phase 1 validation and bookkeeping
 
-- [ ] Run `gofmt -w pkg/gojamodules/codesign`.
-- [ ] Run `GOWORK=off go test ./pkg/gojamodules/codesign -count=1`.
-- [ ] Run `GOWORK=off go test ./pkg/gojamodules/... -count=1`.
-- [ ] Run `GOWORK=off go test ./... -count=1`.
-- [ ] Run `make logcopter-generate`.
-- [ ] Run `make logcopter-check`.
-- [ ] Update diary with Phase 1 implementation notes and validation output.
-- [ ] Update changelog and doc relations.
-- [ ] Commit Phase 1.
-- [ ] Push branch.
+- [x] Run `gofmt -w pkg/gojamodules/codesign`.
+- [x] Run `GOWORK=off go test ./pkg/gojamodules/codesign -count=1`.
+- [x] Run `GOWORK=off go test ./pkg/gojamodules/... -count=1`.
+- [x] Run `GOWORK=off go test ./... -count=1`.
+- [x] Run `make logcopter-generate`.
+- [x] Run `make logcopter-check`.
+- [x] Update diary with Phase 1 implementation notes and validation output.
+- [x] Update changelog and doc relations.
+- [x] Commit Phase 1.
+- [x] Push branch.
 
 ## Implementation Phase 2 — Workload registry and richer workload grammar
 
