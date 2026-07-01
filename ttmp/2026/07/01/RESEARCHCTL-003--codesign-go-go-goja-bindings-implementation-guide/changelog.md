@@ -51,3 +51,12 @@ Integrated requested codesign API extensions into the composable builder design:
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/02-composable-fluent-builder-api-examples.md — Integrated extension section and examples
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/03-requested-codesign-api-extensions.md — Raw requested extension list integrated into the design
 
+
+## 2026-07-01
+
+Expanded RESEARCHCTL-003 tasks into detailed implementation phases for the codesign go-go-goja module, workload registry, sweeps, comparison metrics, device families, JS callbacks, and lifecycle integration.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/tasks.md — Detailed implementation tracking checklist
+
