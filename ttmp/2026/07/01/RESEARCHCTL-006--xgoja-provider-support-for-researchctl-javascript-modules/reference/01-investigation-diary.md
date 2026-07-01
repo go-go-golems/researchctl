@@ -444,7 +444,7 @@ After that, I reran the full validation script for the implemented provider and 
 
 **Inferred user intent:** The user wants the implementation carried forward to a completed, validated state without stopping at the earlier partial commits.
 
-**Commit (code):** pending at time of diary entry — provider test hardening and validation bookkeeping ready for commit.
+**Commit (code):** cd5b8835c97287590f58825d57adcd37b947c225 — "Test xgoja provider module factories"
 
 ### What I did
 
