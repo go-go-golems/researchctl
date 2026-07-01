@@ -156,6 +156,12 @@ module.exports = project("Workbench project")
 		t.Fatalf("apply plan: status %d body %s", planRec.Code, planRec.Body.String())
 	}
 
+	inlineBody := `{"source":` + strconvQuote(projectSource) + `,"sourceKind":"inline"}`
+	inlineRec := postJSON(workbench, "/api/workbench/projects/validate", inlineBody)
+	if inlineRec.Code != http.StatusOK || (!strings.Contains(inlineRec.Body.String(), `"issues":[]`) && !strings.Contains(inlineRec.Body.String(), `"issues":null`)) {
+		t.Fatalf("validate inline project: status %d body %s", inlineRec.Code, inlineRec.Body.String())
+	}
+
 	blockedSource := `const codesign = require("codesign"); module.exports = {};`
 	blockedBody := `{"source":` + strconvQuote(blockedSource) + `,"sourceKind":"js"}`
 	blockedRec := postJSON(workbench, "/api/workbench/projects/validate", blockedBody)

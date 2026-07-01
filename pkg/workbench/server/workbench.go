@@ -416,13 +416,7 @@ func loadProjectFromRequest(ctx context.Context, config Config, req projectReque
 }
 
 func loadInlineProject(ctx context.Context, config Config, req projectRequest) (*spec.ResearchProjectSpec, func(), error) {
-	ext := strings.TrimSpace(req.SourceKind)
-	if ext == "" {
-		ext = ".js"
-	}
-	if !strings.HasPrefix(ext, ".") {
-		ext = "." + ext
-	}
+	ext := inlineProjectExtension(req.SourceKind)
 	tmpDir, err := os.MkdirTemp(config.Workspace, ".researchctl-inline-*")
 	if err != nil {
 		return nil, nil, err
@@ -439,6 +433,23 @@ func loadInlineProject(ctx context.Context, config Config, req projectRequest) (
 		return nil, nil, err
 	}
 	return project, cleanup, nil
+}
+
+func inlineProjectExtension(sourceKind string) string {
+	switch strings.ToLower(strings.TrimSpace(sourceKind)) {
+	case "", "inline", "js", "javascript":
+		return ".js"
+	case "json":
+		return ".json"
+	case "yaml", "yml":
+		return ".yaml"
+	default:
+		ext := strings.TrimSpace(sourceKind)
+		if !strings.HasPrefix(ext, ".") {
+			ext = "." + ext
+		}
+		return ext
+	}
 }
 
 func summarize(p *spec.ResearchProjectSpec) statusSummary {

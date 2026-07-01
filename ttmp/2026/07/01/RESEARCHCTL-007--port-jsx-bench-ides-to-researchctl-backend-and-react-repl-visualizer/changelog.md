@@ -119,3 +119,13 @@ Phase 5B implementation: added REPL notebook panel for history, bindings, docs, 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/JsonInspector.tsx — Export-safe inspector
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/components/ReplNotebookPanel.tsx — Notebook panel UI
 
+
+## 2026-07-01
+
+Fixed opening-page Validate Graph failure by mapping inline project sourceKind to .js before loading temporary project files; added regression coverage.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server_test.go — inline validation regression
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/workbench.go — sourceKind normalization
+

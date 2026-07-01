@@ -33,10 +33,12 @@ RelatedFiles:
         Phase 1 health/session/protobuf REPL tests
         Phase 2 endpoint and project-loader safety tests
         Phase 3 scaffold/import/events endpoint tests
+        Regression coverage for sourceKind inline validation
     - Path: pkg/workbench/server/workbench.go
       Note: |-
         Phase 2 file and project graph endpoint handlers
         Phase 3 experiment and artifact endpoint handlers
+        Inline sourceKind normalization fix
     - Path: ttmp/2026/07/01/RESEARCHCTL-007--port-jsx-bench-ides-to-researchctl-backend-and-react-repl-visualizer/design-doc/01-backend-server-and-react-repl-visualizer-port-study.md
       Note: |-
         Primary design study produced from this investigation
@@ -93,6 +95,7 @@ LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -1127,3 +1130,84 @@ Browser smoke confirmed the panel rendered after a deterministic REPL run with:
 ### Technical details
 
 The implementation intentionally uses current generated `replapi-types` schemas and avoids adding a widget-specific route or researchctl-specific REPL transport.
+
+## Step 11: Fix Opening-Page Inline Project Validation
+
+This step fixed the opening-page `Validate Graph` failure. The frontend sends inline project source with `sourceKind: "inline"`, but the backend previously treated every `sourceKind` as a literal temporary file extension. That produced a temporary `project.inline`, and `projectio.LoadProject` correctly rejected it as an unsupported project file extension.
+
+The backend now normalizes `inline`, `js`, and `javascript` source kinds to `.js`, while still preserving explicit JSON/YAML source kinds and legacy extension behavior.
+
+### Prompt Context
+
+**User prompt (verbatim):** "HTTP 400: {"error":"unsupported project file extension \".inline\""}
+ 
+
+When clicking "Validate Graph" on the opening page"
+
+**Assistant interpretation:** The opening workbench graph validation button fails because the backend mishandles the inline source kind sent by the frontend.
+
+**Inferred user intent:** The user expects the default project editor content to validate successfully from the opening page.
+
+**Commit (code):** N/A — pending commit for bugfix at time of diary entry.
+
+### What I did
+
+- Added `inlineProjectExtension` in `pkg/workbench/server/workbench.go`.
+- Mapped `""`, `"inline"`, `"js"`, and `"javascript"` to `.js`.
+- Mapped `json`, `yaml`, and `yml` to their expected extensions.
+- Added a regression assertion to `TestProjectEndpointsAndLoaderSafety` for `sourceKind: "inline"`.
+
+### Why
+
+- `sourceKind` describes the request transport/source mode, not always a file extension.
+- The frontend's default inline JavaScript should be loaded through the safe JavaScript project loader.
+
+### What worked
+
+Validation passed:
+
+```bash
+GOWORK="$TMP/go.work" go test ./pkg/workbench/server -count=1
+GOWORK="$TMP/go.work" go test ./pkg/workbench/server ./cmd/researchctl/cmds -count=1
+make frontend-check
+```
+
+### What didn't work
+
+- N/A after the normalization fix.
+
+### What I learned
+
+- The inline project endpoint had been tested with `sourceKind: "js"`, but the frontend uses `sourceKind: "inline"`, so the exact frontend request shape needed a regression test.
+
+### What was tricky to build
+
+- The backend needs to support both semantic source kinds (`inline`) and extension-like source kinds (`js`, `json`, `yaml`). The helper keeps that policy explicit and centralized.
+
+### What warrants a second pair of eyes
+
+- Review whether the frontend should send `sourceKind: "js"` instead, or whether `inline` should remain the semantic default now that the backend supports it.
+
+### What should be done in the future
+
+- Add an end-to-end browser smoke that clicks opening-page `Validate Graph` so this exact mismatch is caught outside unit tests.
+
+### Code review instructions
+
+- Review `inlineProjectExtension` in `pkg/workbench/server/workbench.go`.
+- Review the inline regression in `pkg/workbench/server/server_test.go`.
+- Validate with the commands listed above.
+
+### Technical details
+
+The failing request created a temporary path equivalent to:
+
+```text
+.researchctl-inline-*/project.inline
+```
+
+The fixed path is:
+
+```text
+.researchctl-inline-*/project.js
+```
