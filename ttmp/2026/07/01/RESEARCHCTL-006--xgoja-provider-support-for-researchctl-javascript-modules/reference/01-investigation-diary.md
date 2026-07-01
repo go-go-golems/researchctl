@@ -350,7 +350,7 @@ I also updated the README and JavaScript user guides so users can find the xgoja
 
 **Inferred user intent:** The user wants a complete provider integration, including a working xgoja spec and user-facing instructions.
 
-**Commit (code):** pending at time of diary entry — xgoja example and docs ready for commit after bookkeeping.
+**Commit (code):** 69206559c62458efc0a4e81296784d5523fcb930 — "Add xgoja researchctl jsverbs example"
 
 ### What I did
 
