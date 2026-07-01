@@ -130,3 +130,27 @@ GOWORK=off go test ./...
 make test
 make logcopter-check
 ```
+
+### Workbench dev server with devctl
+
+This repo includes a `devctl` plugin that supervises both workbench services:
+
+- `backend` — `researchctl serve` on `http://127.0.0.1:8080`
+- `frontend` — Vite workbench on `http://127.0.0.1:5173`
+
+Common commands:
+
+```bash
+devctl plugins list          # verify plugin handshake
+devctl validate              # check tools, deps, ports, and local go-go-goja use
+devctl plan                  # inspect the backend/frontend launch plan
+devctl up --force            # run/start the full workbench system
+devctl status                # see supervised service PIDs and log paths
+devctl logs --service backend --stderr --follow
+devctl restart backend       # restart only the backend
+devctl stop-service frontend # stop one service
+devctl start frontend        # start a stopped/crashed service
+devctl down                  # stop all supervised services and remove state
+```
+
+The plugin creates an isolated `var/devctl/gowork/go.work` when sibling `../go-go-goja` is present, avoiding the stale parent workspace while still using local `replapi` changes. Runtime state/logs are ignored under `.devctl/` and `var/devctl/`.

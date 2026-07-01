@@ -1,0 +1,6 @@
+plugins:
+  - id: researchctl-workbench
+    path: python3
+    args:
+      - ./devctl/researchctl_workbench_plugin.py
+    priority: 10

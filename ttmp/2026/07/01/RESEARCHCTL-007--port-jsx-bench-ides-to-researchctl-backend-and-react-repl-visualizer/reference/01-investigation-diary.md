@@ -16,16 +16,24 @@ RelatedFiles:
       Note: Prototype that shaped the design
     - Path: ../../../../../../../go-go-goja/proto/goja/replapi/v1/replapi.proto
       Note: Schema gap analysis for live widgets
+    - Path: .devctl.yaml
+      Note: devctl plugin registration
     - Path: .gitignore
-      Note: Ignore generated s/ scratch run outputs
+      Note: |-
+        Ignore generated s/ scratch run outputs
+        Generated devctl state/workspace ignore rules
     - Path: Makefile
       Note: Frontend validation targets
+    - Path: README.md
+      Note: devctl operator workflow documentation
     - Path: cmd/researchctl/cmds/commands_test.go
       Note: Serve command help registration test
     - Path: cmd/researchctl/cmds/root.go
       Note: Serve command registration
     - Path: cmd/researchctl/cmds/serve.go
       Note: Phase 1 serve command
+    - Path: devctl/researchctl_workbench_plugin.py
+      Note: devctl protocol plugin and service launch plan
     - Path: pkg/workbench/server/paths.go
       Note: Phase 2 workspace path guard
     - Path: pkg/workbench/server/server.go
@@ -60,6 +68,7 @@ RelatedFiles:
         Phase 5 checklist completion
         Phase 5B checklist additions
         Preset task completion
+        Phase 7 devctl support task
     - Path: web/workbench/package.json
       Note: Preset test wired into frontend test script
     - Path: web/workbench/src/App.tsx
@@ -109,6 +118,7 @@ LastUpdated: 2026-07-01T13:12:00-07:00
 WhatFor: Record the investigation steps, evidence, and design decisions behind the workbench port study.
 WhenToUse: Read before continuing implementation or reviewing the design.
 ---
+
 
 
 
@@ -1429,3 +1439,120 @@ repl-disaggregation: eval ok
 ### Technical details
 
 The preset selector keeps one selected preset per tab so switching between Project, REPL, Manifest, and Streams preserves the user’s last choice for each tab.
+
+## Step 14: Add devctl Support for Running and Restarting the Workbench System
+
+This step added a repo-local `devctl` plugin so the backend and frontend can be started, stopped, restarted, logged, and inspected through one workflow. The plugin returns a launch plan with two supervised services: `backend` for `researchctl serve` and `frontend` for the Vite workbench.
+
+The implementation also avoids the stale parent `go.work` problem by creating an isolated `var/devctl/gowork/go.work` when sibling `../go-go-goja` exists. That lets devctl use local `replapi` changes while keeping the repo root free from manual temporary workspace setup.
+
+### Prompt Context
+
+**User prompt (verbatim):** "add devctl support to run / start / restart the system"
+
+**Assistant interpretation:** Add devctl configuration and plugin support so the workbench system can be launched and lifecycle-managed through devctl commands.
+
+**Inferred user intent:** The user wants a repeatable one-command developer workflow instead of manually starting `researchctl serve` and Vite, plus service-specific restart/start controls.
+
+**Commit (code):** N/A — pending commit for devctl support at time of diary entry.
+
+### What I did
+
+- Read installed devctl help topics for the current plugin protocol and command behavior.
+- Added `.devctl.yaml` with the `researchctl-workbench` plugin registration.
+- Added `devctl/researchctl_workbench_plugin.py` implementing:
+  - `config.mutate` for service URLs, ports, workspace, and go.work path metadata;
+  - `validate.run` for required files/tools, frontend dependencies, local `go-go-goja` detection, and port warnings;
+  - `launch.plan` for supervised `backend` and `frontend` services.
+- Added `.gitignore` rules for generated `.devctl/` state/logs and `var/devctl/` workspace/go.work files.
+- Added README documentation for:
+  - `devctl plugins list`;
+  - `devctl validate`;
+  - `devctl plan`;
+  - `devctl up --force`;
+  - `devctl status`;
+  - `devctl logs`;
+  - `devctl restart backend`;
+  - `devctl stop-service frontend`;
+  - `devctl start frontend`;
+  - `devctl down`.
+
+### Why
+
+- Manual start commands were easy to get wrong because the backend often needs an isolated local workspace to avoid the stale parent `go.work`.
+- devctl gives a consistent process supervisor, log paths, service status, and single-service restart/start behavior.
+
+### What worked
+
+Validation and lifecycle tests passed:
+
+```bash
+python3 -m py_compile devctl/researchctl_workbench_plugin.py
+devctl plugins list
+devctl plan
+devctl down || true
+devctl up --force
+curl -fsS http://127.0.0.1:8080/api/workbench/health
+curl -fsS http://127.0.0.1:5173/
+devctl restart backend
+devctl stop-service frontend
+devctl start frontend
+devctl status --tail-lines 5
+```
+
+Final devctl status showed both services alive:
+
+```text
+backend: alive
+frontend: alive
+```
+
+### What didn't work
+
+- The first `devctl up --force` attempt failed because `go work init` detected the stale parent workspace:
+
+```text
+go: /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/go.work already exists
+```
+
+- I fixed the shell plan by running the workspace initialization as `GOWORK=off go work init ...` inside `var/devctl/gowork`.
+- The installed devctl version uses `devctl logs --tail`, not `--tail-lines`; `--tail-lines` applies to `devctl status`.
+
+### What I learned
+
+- `devctl restart <service>` re-runs planning and restarts only the named supervised service.
+- `devctl start <service>` works after `devctl stop-service <service>` as long as the service exists in state.
+- Go workspace initialization can still see enclosing workspaces unless `GOWORK=off` is set for the `go work init` command itself.
+
+### What was tricky to build
+
+- The plugin stdout must remain protocol-only, while service commands are free to log normally because devctl captures those as service logs. Keeping that boundary clean was important for `devctl plugins list` to work reliably.
+- The backend command needs both local sibling module support and a fallback to `GOWORK=off` when the sibling repo is absent.
+
+### What warrants a second pair of eyes
+
+- Review whether port conflicts should be validation errors instead of warnings. They are currently warnings because a running devctl-managed service also makes the port appear occupied.
+- Review whether default ports should become `.devctl.override.yaml` examples for developers who already use 8080/5173.
+
+### What should be done in the future
+
+- Add a small CI-safe plugin smoke that runs `devctl plugins list` and `devctl plan` if devctl is installed.
+- Consider adding a profile for backend-only or frontend-only development.
+
+### Code review instructions
+
+- Review `.devctl.yaml` first for plugin registration.
+- Review `devctl/researchctl_workbench_plugin.py` for protocol responses and service commands.
+- Review `.gitignore` for generated devctl state exclusions.
+- Review the README devctl section for operator commands.
+- Validate with the lifecycle commands listed above.
+
+### Technical details
+
+The service names are stable and intended for lifecycle commands:
+
+```bash
+devctl restart backend
+devctl stop-service frontend
+devctl start frontend
+```

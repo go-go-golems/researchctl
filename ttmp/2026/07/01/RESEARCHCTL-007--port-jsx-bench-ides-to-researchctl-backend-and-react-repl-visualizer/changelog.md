@@ -151,3 +151,14 @@ Added tab-aware startup presets for project graphs, REPL visualizer demos, manif
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/presets.test.ts — Preset coverage
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/web/workbench/src/presets.ts — Preset catalog
 
+
+## 2026-07-01
+
+Added devctl support for running and lifecycle-managing the workbench: backend/frontend launch plan, validation, isolated local go.work handling, docs, and ignored runtime state.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/.devctl.yaml — Plugin registration
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/README.md — Usage docs
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/devctl/researchctl_workbench_plugin.py — devctl plugin
+

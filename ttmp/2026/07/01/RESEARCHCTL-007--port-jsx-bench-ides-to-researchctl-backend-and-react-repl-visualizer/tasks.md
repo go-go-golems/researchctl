@@ -76,6 +76,7 @@
 
 ## Phase 7 — Production packaging and handoff
 
+- [x] Add devctl-managed dev startup/restart workflow for backend and frontend services.
 - [ ] Add frontend build embedding with `go:embed` or documented dev-only serving fallback.
 - [ ] Add `researchctl serve --open` optional browser launch.
 - [ ] Add end-to-end smoke test for `researchctl serve` plus built frontend.
