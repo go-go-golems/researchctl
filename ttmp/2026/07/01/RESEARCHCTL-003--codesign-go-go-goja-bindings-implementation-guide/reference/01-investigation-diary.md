@@ -144,3 +144,85 @@ make logcopter-generate
 make logcopter-check
 make lint
 ```
+
+## Step 2: Correct the Binding Design to Match the Original Fluent API
+
+I revisited the original codesign prototype API after the mismatch was pointed out. The earlier guide made the plain-object function API primary and treated fluent builders as a later enhancement. That does not match the prototype contract closely enough. The original `@codesign/core` style is centered on `createResearch().app(...)`, plugin declarations, callback-based topology/workload builders, and an app-level `run()` method.
+
+I updated the design guide so the fluent API is now the primary JavaScript authoring API, backed by lower-level object functions for direct `CodesignRun` values. This preserves the old notebook/IDE ergonomics while still using the Go runtime as the implementation source of truth.
+
+### Prompt Context
+
+**User prompt (verbatim):** "this doesn't match the original JSX API, no?"
+
+**Assistant interpretation:** The proposed `codesign` binding API should be checked against the original prototype API and corrected if the design guide drifted from it.
+
+**Inferred user intent:** The user wants the future go-go-goja bindings to preserve the already-designed JavaScript authoring surface rather than inventing a different low-level-only API.
+
+**Commit (code):** N/A — documentation correction step.
+
+### What I did
+
+- Re-read `01-codesign-bench-ide/core.js` and `03-combined-codesign-researchctl/fake-modules/codesign-core.js`.
+- Confirmed the original API shape:
+  - `codesign.createResearch()`
+  - `.app(name)`
+  - `.use(codesign.simpleSimPlugin())`
+  - `.use(codesign.defaultMetricsPlugin())`
+  - `.topology(t => t.simpleCpu(...))`
+  - `.workload(w => { w.fixed(...); w.stage(...); })`
+  - `.policy("min_finish_time")`
+  - `.metric("latency_p95", "latency_p95")`
+  - `.run()`
+- Updated the design guide to make this fluent API primary.
+- Kept the plain-object API as a lower-level service layer, not the replacement API.
+- Updated the TypeScript API sketch and decision record.
+
+### Why
+
+- The original prototype was already designed around builder ergonomics. A function-only API would be easier to implement but would lose compatibility with the existing examples and user expectations.
+
+### What worked
+
+- The Go runtime can still remain the source of truth. The builder layer only has to construct `codesignspec.RunSpec` and delegate to the same run/manifest/artifact functions.
+
+### What didn't work
+
+- The previous design phrasing incorrectly implied builders could be deferred. That was too far from the original prototype API.
+
+### What I learned
+
+- “JSX prototype” in the prompt should be read as “the original JavaScript-facing prototype API,” not as React component source. The implementation should preserve the API shape even though the old bundle is vanilla HTML/JS.
+
+### What was tricky to build
+
+- The corrected design needs two layers without duplicating semantics: fluent authoring API on top, object/spec API below. The guide now states that both should call the same Go service operations.
+
+### What warrants a second pair of eyes
+
+- Review exact plugin names and builder method names before implementation. The guide now lists the obvious prototype-compatible names, but implementation should verify every old example.
+
+### What should be done in the future
+
+- Add a compatibility test that ports `runs/exp-001-two-device.run.js` nearly verbatim to `require("codesign")` and expects the same metrics.
+
+### Code review instructions
+
+- Compare the updated API section in the design doc against `sources/codesign-researchctl-bundle/01-codesign-bench-ide/core.js` and `03-combined-codesign-researchctl/runs/exp-001-two-device.run.js`.
+
+### Technical details
+
+The target compatibility example is:
+
+```javascript
+const codesign = require("codesign");
+const sim = codesign.createResearch().app("two-device")
+  .use(codesign.simpleSimPlugin())
+  .use(codesign.defaultMetricsPlugin())
+  .topology(t => { t.simpleCpu("cpu0", { speed: 1 }); t.simpleAccelerator("accel0", { speed: 10, setupNs: 500 }); })
+  .workload(w => { w.fixed({ count: 100, interarrivalNs: 100 }); w.stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }); })
+  .policy("min_finish_time")
+  .metric("latency_p95", "latency_p95")
+  .metric("tasks_by_device", "tasks_by_device");
+const result = sim.run({ runId: "run-test" });
+```

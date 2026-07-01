@@ -201,7 +201,30 @@ The bridge writes a small run manifest rather than storing the full event stream
 
 ## Proposed JavaScript API
 
-The first version should be small and stable. It should expose plain functions that accept plain JavaScript objects. Fluent builders can be added after the function API is tested.
+The primary API should match the original prototype API closely. The original bundle does not expose a JSX component API; it exposes a fluent JavaScript domain API through `@codesign/core`. The compatibility target is the chain used by `03-combined-codesign-researchctl/runs/exp-001-two-device.run.js`:
+
+```javascript
+const codesign = require("codesign");
+
+const sim = codesign.createResearch().app("two-device")
+  .use(codesign.simpleSimPlugin())
+  .use(codesign.defaultMetricsPlugin())
+  .topology(t => {
+    t.simpleCpu("cpu0", { speed: 1 });
+    t.simpleAccelerator("accel0", { speed: 10, setupNs: 500 });
+  })
+  .workload(w => {
+    w.fixed({ count: 100, interarrivalNs: 100 });
+    w.stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] });
+  })
+  .policy("min_finish_time")
+  .metric("latency_p95", "latency_p95")
+  .metric("tasks_by_device", "tasks_by_device");
+
+const result = sim.run({ runId: "run-test" });
+```
+
+The module should also expose lower-level plain-object functions. Those functions are useful for tests, generated UIs, and direct integration with `CodesignRun` YAML/JSON. They should be treated as the stable service layer under the fluent compatibility API, not as a replacement for the original authoring style.
 
 ### Module entrypoint
 
@@ -326,6 +349,45 @@ export interface WriteResult {
   manifest: RunManifest;
 }
 
+export interface ResearchBuilder {
+  use(plugin: CodesignPlugin): this;
+  app(name: string): AppBuilder;
+}
+
+export interface AppBuilder {
+  use(plugin: CodesignPlugin): this;
+  topology(build: (t: TopologyBuilder) => void): this;
+  workload(build: (w: WorkloadBuilder) => void): this;
+  policy(type: string, config?: JsonObject): this;
+  metric(id: string, type?: string, config?: JsonObject): this;
+  toSpec(): RunSpec;
+  validate(): ValidationResult;
+  run(options?: RunOptions): RunResult;
+  manifest(result: RunResult, options?: ManifestOptions): RunManifest;
+  writeArtifacts(result: RunResult, options?: WriteArtifactsOptions): WriteResult;
+}
+
+export interface TopologyBuilder {
+  device(id: string, type: string, config?: JsonObject): this;
+  simpleCpu(id: string, config: { speed: number; lanes?: number }): this;
+  simpleAccelerator(id: string, config: { speed: number; setupNs?: number; lanes?: number }): this;
+  bandwidthDevice(id: string, config: { speed: number; bandwidthBytesPerNs: number; setupNs?: number }): this;
+}
+
+export interface WorkloadBuilder {
+  fixed(config: { count: number; interarrivalNs: number }): this;
+  stage(id: string, config: { computeUnits: number; bytesIn?: number; bytesOut?: number; supportedDevices?: string[] }): this;
+}
+
+export interface CodesignPlugin { name: string; }
+
+export function createResearch(): ResearchBuilder;
+export function simpleSimPlugin(): CodesignPlugin;
+export function defaultMetricsPlugin(): CodesignPlugin;
+export function bandwidthAwareDevicePlugin(): CodesignPlugin;
+export function roundRobinPolicyPlugin(): CodesignPlugin;
+export function preferAcceleratorUnlessSmallPlugin(): CodesignPlugin;
+
 export function validateRun(spec: unknown): ValidationResult;
 export function run(spec: unknown, options?: RunOptions): RunResult;
 export function manifest(spec: unknown, result: unknown, options?: ManifestOptions): RunManifest;
@@ -334,7 +396,9 @@ export function configHash(spec: unknown): string;
 export function summarize(result: unknown): string;
 ```
 
-### Minimal usage
+### Low-level object usage
+
+The lower-level object API remains useful when the caller already has a YAML/JSON-shaped `CodesignRun` value.
 
 ```javascript
 const codesign = require("codesign");
@@ -570,9 +634,9 @@ Decode from `goja.Value` with `ExportTo`, apply defaults in Go, and reject inval
 
 ## Fluent run builder API
 
-The function API should be implemented first. After that, add a small builder API if it remains useful for workbench cells and old prototype parity.
+The fluent builder API is not optional if the goal is compatibility with the original prototype. It should be implemented in the first useful version, even if the lower-level function API is also present. The builder should construct the same `codesignspec.RunSpec` that the object API accepts, then delegate `run`, `manifest`, and `writeArtifacts` to the same Go service functions.
 
-Suggested builder:
+Target builder:
 
 ```javascript
 const run = codesign.runSpec("two-device break-even")
@@ -588,7 +652,7 @@ const run = codesign.runSpec("two-device break-even")
   .toSpec();
 ```
 
-Builder methods should mutate a Go `codesignspec.RunSpec` under the hood and return `this`, following the existing `researchctl` builder pattern. Builders are useful for ergonomics, but they increase API surface. They should be phase 2 unless the intern finishes the function API quickly.
+Builder methods should mutate a Go `codesignspec.RunSpec` under the hood and return `this`, following the existing `researchctl` builder pattern and the original `AppBuilder` / `TopologyBuilder` / `WorkloadBuilder` API from `core.js`. The implementation should preserve the original method names where possible: `createResearch`, `app`, `use`, `topology`, `workload`, `simpleCpu`, `simpleAccelerator`, `fixed`, `stage`, `policy`, `metric`, `toSpec`, and `run`.
 
 ## Runtime integration strategy
 
@@ -833,14 +897,14 @@ Then assert the files from `globalThis.written` exist from Go.
 - **Consequences:** Project files remain pure graph definitions. Workbench sessions can opt into richer capabilities.
 - **Status:** proposed.
 
-### Decision: function API before fluent builder API
+### Decision: fluent compatibility API plus lower-level function API
 
-- **Context:** The old prototypes use fluent builder style, but the Go runtime already has typed specs.
-- **Options considered:** Start with fluent builders; start with plain object functions; implement both immediately.
-- **Decision:** Implement plain object functions first; add builders in a second phase.
-- **Rationale:** Plain objects map directly to `codesignspec.RunSpec`, are easy to test, and match API responses. Builders are useful but not necessary for the first integration.
-- **Consequences:** Initial API is smaller and easier to validate. UI authors can still use object literals.
-- **Status:** proposed.
+- **Context:** The old prototypes use a fluent builder style centered on `createResearch().app(...)`, while the Go runtime already has typed specs.
+- **Options considered:** Start with only fluent builders; start with only plain object functions; implement fluent builders over a lower-level object API.
+- **Decision:** Implement the original-style fluent API as the primary authoring API, backed by lower-level functions that operate on `codesignspec.RunSpec`-shaped objects.
+- **Rationale:** This preserves prototype compatibility and gives UI/notebook users the intended authoring experience, while keeping tests and generated integrations simple.
+- **Consequences:** The first implementation has a larger surface area, but the builder layer should be thin and should delegate to the same service functions as `run(spec)`.
+- **Status:** accepted.
 
 ### Decision: return validation results, throw execution errors
 

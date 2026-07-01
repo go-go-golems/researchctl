@@ -15,6 +15,7 @@
 
 - [x] Explain the problem and current state for a new intern.
 - [x] Define the proposed JavaScript API for `require("codesign")`.
+- [x] Correct the API to preserve the original `createResearch().app(...)` fluent prototype shape as the primary API.
 - [x] Define TypeScript-facing data types and function signatures.
 - [x] Explain runtime boundaries and security constraints.
 - [x] Explain why project-file loading should stay restricted to `researchctl`.

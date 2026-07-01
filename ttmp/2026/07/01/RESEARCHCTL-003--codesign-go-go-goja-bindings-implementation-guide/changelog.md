@@ -23,3 +23,12 @@ Uploaded RESEARCHCTL-003 guide bundle to reMarkable at /ai/2026/07/01/RESEARCHCT
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md — Uploaded primary guide
 
+
+## 2026-07-01
+
+Corrected the codesign goja binding design to preserve the original createResearch().app(...) fluent API as the primary JavaScript surface.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-003--codesign-go-go-goja-bindings-implementation-guide/design-doc/01-codesign-go-go-goja-bindings-implementation-guide.md — Updated API design and decision record
+
