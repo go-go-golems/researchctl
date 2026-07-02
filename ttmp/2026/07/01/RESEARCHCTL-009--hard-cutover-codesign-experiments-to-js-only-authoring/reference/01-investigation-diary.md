@@ -56,6 +56,8 @@ RelatedFiles:
       Note: Phase 4 plain-loop comparison test replacing sweep builder test
     - Path: pkg/gojamodules/codesign/typescript.go
       Note: Phase 4 TypeScript surface without sweep builders
+    - Path: pkg/workbench/server/server.go
+      Note: Restores versioned JSON response contract for mounted workbench REPL routes
     - Path: pkg/workbench/server/workbench.go
       Note: Updated workbench event reader to YAML events
     - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md
@@ -68,6 +70,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 
@@ -1003,4 +1006,127 @@ callbacks:
   - kind: device
     id: pipe0
     source: ../lib/devices.js:pipelinedDevice
+```
+
+## Step 8: Restore the workbench REPL versioned JSON response contract
+
+I investigated the remaining workbench REPL test failure and restored the expected researchctl response contract without removing the HTTP REPL path. The upstream `go-go-goja/pkg/replhttp` handler still returns valid JSON responses, but it returns generic unversioned objects such as `{ "session": ... }`. Researchctl's workbench test and client contract expect the same response envelope to include a top-level `schemaVersion` field.
+
+The fix wraps the upstream REPL HTTP handler at the researchctl boundary. The wrapper buffers JSON object responses under `/api/sessions`, adds `schemaVersion: 1` when it is missing, and otherwise preserves the upstream status code, headers, and payload shape. This keeps the workbench API versioned while avoiding a fork of the upstream `replhttp` handler.
+
+### Prompt Context
+
+**User prompt (verbatim):** "restore, investigate if needed."
+
+**Assistant interpretation:** Restore the HTTP workbench REPL response contract and investigate the failure rather than leaving it as an unrelated caveat.
+
+**Inferred user intent:** The user wants the repository fully green and wants the workbench REPL path kept operational, not deprecated.
+
+**Commit (code):** pending — workbench REPL response contract commit will follow this diary update.
+
+### What I did
+
+- Verified `researchctl serve` still mounts the HTTP REPL routes:
+  - `/api/sessions`
+  - `/api/sessions/`
+- Inspected `github.com/go-go-golems/go-go-goja v0.10.1`'s `pkg/replhttp/handler.go`.
+- Confirmed upstream `POST /api/sessions` returns a plain JSON object with `session`, not a versioned envelope.
+- Added `withSchemaVersion` in `pkg/workbench/server/server.go` and wrapped the upstream REPL handler before mounting it.
+- Added a small buffered response writer and `addSchemaVersion` helper so JSON object responses get `schemaVersion: 1` if they do not already have one.
+- Updated `tasks.md` to state the formerly unrelated REPL failure is now fixed.
+
+### Why
+
+The HTTP REPL remains an advertised workbench execution path, and clients need a stable response contract. Restoring the version field at the researchctl boundary is lower risk than changing upstream `go-go-goja` behavior, and it keeps the generic REPL package usable outside researchctl without researchctl-specific schema semantics.
+
+### What worked
+
+The specific failing test now passes:
+
+```bash
+GOWORK=off go test ./pkg/workbench/server -run TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules -count=1 -v
+```
+
+Output:
+
+```text
+=== RUN   TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules
+--- PASS: TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules (0.01s)
+PASS
+ok  	github.com/go-go-golems/researchctl/pkg/workbench/server	0.019s
+```
+
+The focused package set also passes:
+
+```bash
+GOWORK=off go test ./pkg/workbench/server ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign ./cmd/researchctl/cmds -count=1
+```
+
+The full repository test suite now passes:
+
+```bash
+GOWORK=off go test ./... -count=1
+```
+
+### What didn't work
+
+The initial symptom was misleading. The test failure printed:
+
+```text
+expected protobuf JSON schemaVersion in create response, got ""
+```
+
+That did not mean the handler returned an empty body. The test decoded the response into a map before printing `createRec.Body.String()`, so the buffer had already been consumed. The real mismatch was an unversioned JSON object rather than a missing response.
+
+### What I learned
+
+- The workbench REPL route was still open and mounted; it had not been removed during the JS-only experiment runner work.
+- `go-go-goja`'s `replhttp` handler intentionally returns generic JSON DTOs without a researchctl schema version.
+- Researchctl can restore its own workbench API contract with a narrow wrapper instead of forking or duplicating the REPL handler.
+
+### What was tricky to build
+
+The subtle part was distinguishing an empty response from a consumed test buffer. Because the test decoded the recorder body before including it in the failure message, the printed body was empty even though the handler had returned JSON. Inspecting upstream `replhttp` and the test flow showed that the fix should add `schemaVersion`, not repair routing.
+
+The wrapper also needed to preserve upstream status codes and headers. It buffers the response, copies headers except `Content-Length`, writes the original status, and only rewrites valid JSON object bodies that lack `schemaVersion`.
+
+### What warrants a second pair of eyes
+
+- Review whether all `/api/sessions` JSON object responses should be versioned, not only create/evaluate. The current wrapper versions all object responses from the REPL handler.
+- Review whether the phrase “protobuf JSON” in the test name still reflects the implementation now that the underlying upstream DTOs are plain JSON with a researchctl schema marker.
+
+### What should be done in the future
+
+- If workbench clients need stricter versioned DTOs, introduce explicit researchctl response structs around the REPL API rather than a generic JSON-object wrapper.
+- Consider adding direct tests for list/history/export response versioning if clients depend on those endpoints.
+
+### Code review instructions
+
+- Start in `pkg/workbench/server/server.go` at `withSchemaVersion`, `bufferedResponseWriter`, and `addSchemaVersion`.
+- Confirm `New` wraps only the REPL handler, not the non-REPL workbench endpoints.
+- Validate with:
+
+```bash
+GOWORK=off go test ./pkg/workbench/server -run TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules -count=1 -v
+GOWORK=off go test ./... -count=1
+```
+
+### Technical details
+
+The upstream handler still owns REPL behavior. Researchctl only adapts the JSON envelope:
+
+```go
+mountREPL(mux, withSchemaVersion(replHandler))
+```
+
+A response like:
+
+```json
+{"session":{"id":"..."}}
+```
+
+becomes:
+
+```json
+{"schemaVersion":1,"session":{"id":"..."}}
 ```

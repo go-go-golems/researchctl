@@ -47,7 +47,7 @@
 - [x] Update `experiments-js/SHARED-BRIEF.md` for the new CLI and YAML artifact contract
 - [x] Update or remove xgoja-jsverbs references that imply it is the primary experiment runner
 - [x] Run representative `experiments-js/ch*/` scripts through `researchctl experiment run`
-- [x] Run `go test ./...` and record the remaining unrelated workbench REPL-session failure
+- [x] Run `go test ./...`; the formerly unrelated workbench REPL-session failure is now fixed and the full suite passes
 - [x] Update diary, changelog, doc relations, and commit final implementation state
 
 ## Phase 6: Existing experiment script migration

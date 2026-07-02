@@ -77,3 +77,12 @@ Phase 6: migrated all 36 existing experiment scripts to use codesign.context out
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/lib/metrics.js — Metric source provenance
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/experimentjs/runner.go — Callback-source de-duplication
 
+
+## 2026-07-01
+
+Restored the workbench REPL versioned JSON response contract and confirmed GOWORK=off go test ./... passes
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server.go — Versioned REPL response wrapper
+
