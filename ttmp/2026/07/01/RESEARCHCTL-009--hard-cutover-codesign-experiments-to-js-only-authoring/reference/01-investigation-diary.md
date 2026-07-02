@@ -28,12 +28,20 @@ RelatedFiles:
       Note: Phase 5 plain-loop jsverbs example
     - Path: experiments-js/SHARED-BRIEF.md
       Note: Phase 5 updated experiment authoring contract
+    - Path: experiments-js/ch10-pipelining/pipelined-overlap.js
+      Note: Representative migrated chapter script using codesign.context output controls
+    - Path: experiments-js/lib/devices.js
+      Note: Shared callback device provenance registration
+    - Path: experiments-js/lib/metrics.js
+      Note: Shared callback metric source registration
     - Path: pkg/codesign/artifacts/manifest.go
       Note: Phase 3 YAML run manifest and events artifact writer
     - Path: pkg/codesign/artifacts/program.go
       Note: Phase 3 program provenance manifest schema and hashing helpers
     - Path: pkg/codesign/experimentjs/runner.go
-      Note: Phase 1 in-process JavaScript experiment runner
+      Note: |-
+        Phase 1 in-process JavaScript experiment runner
+        Program manifest callback-source de-duplication
     - Path: pkg/codesign/experimentjs/runner_test.go
       Note: Phase 1 runner behavior tests
     - Path: pkg/gojamodules/codesign/api.go
@@ -60,6 +68,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 
@@ -826,4 +835,172 @@ The new CLI smoke output included:
     "projectId": "RESEARCHCTL-009"
   }
 }
+```
+
+## Step 7: Migrate existing experiment scripts to the new CLI context and provenance model
+
+I migrated the existing `experiments-js/ch*/*.js` scripts so they now honor the new `researchctl experiment run <experiment.js>` runtime context. Each script still has its original `/tmp/researchctl-js-first/...` fallback for direct host usage, but when run through the new CLI it writes artifacts under `ctx.out` and uses CLI-provided `ctx.events` and `ctx.projectId` values.
+
+I also moved shared provenance registration into the reusable libraries. `experiments-js/lib/devices.js` now registers itself as a local source and registers each callback device source when a fragment is instantiated. `experiments-js/lib/metrics.js` registers itself as a local source for callback metric experiments. The runner now de-duplicates repeated callback source refs so looped experiments do not produce noisy repeated `pipe0` entries in `program_manifest.yaml`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead"
+
+**Assistant interpretation:** Proceed with the next stated follow-up: migrate all existing `experiments-js/ch*/` scripts to use `codesign.context()` and explicit provenance registration under the new JS-only CLI model.
+
+**Inferred user intent:** The user wants the hard-cutover implementation applied to the actual 36-experiment program, not only to new examples and docs.
+
+**Commit (code):** pending — experiment migration commit will follow this diary update.
+
+### What I did
+
+- Updated `experiments-js/lib/devices.js`:
+  - requires `codesign`;
+  - calls `codesign.registerSource("../lib/devices.js")`;
+  - registers callback sources for `pipelinedDevice`, `divergenceDevice`, `accessPatternDevice`, and `reuseAmplifierDevice` using each device id.
+- Updated `experiments-js/lib/metrics.js`:
+  - requires `codesign`;
+  - calls `codesign.registerSource("../lib/metrics.js")`.
+- Mechanically migrated 35 chapter scripts with hardcoded `const OUT = "..."` to:
+
+```javascript
+const CTX = codesign.context();
+const OUT = CTX.out || "<old /tmp fallback>";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "<old project id>";
+```
+
+- Replaced all hardcoded artifact options like:
+
+```javascript
+{ out: OUT, events: true, projectId: "RESEARCHCTL-008" }
+```
+
+with:
+
+```javascript
+{ out: OUT, events: EVENTS, projectId: PROJECT_ID }
+```
+
+- Updated `pkg/codesign/experimentjs/runner.go` to de-duplicate callback source refs before writing `program_manifest.yaml`.
+- Added Phase 6 to `tasks.md` and marked the migration tasks complete.
+
+### Why
+
+After the CLI hard cutover, the experiment program itself should not ignore `--out`, `--events`, or `--project-id`. The existing scripts were still valid JavaScript, but many wrote to hardcoded `/tmp/researchctl-js-first/...` locations. This migration makes the scripts first-class citizens of the new CLI runner while preserving old fallback behavior.
+
+### What worked
+
+All 36 chapter experiment scripts pass through the new CLI after migration:
+
+```bash
+GOWORK=off go build -o /tmp/researchctl-js-cutover ./cmd/researchctl
+rm -rf /tmp/researchctl-009-experiments-migration2
+mkdir -p /tmp/researchctl-009-experiments-migration2/logs
+for f in $(find experiments-js -path 'experiments-js/ch*/*.js' | sort); do
+  out="/tmp/researchctl-009-experiments-migration2/out/${f%.js}"
+  /tmp/researchctl-js-cutover experiment run "$f" \
+    --out "$out" \
+    --events \
+    --project-id RESEARCHCTL-009 \
+    --output json
+done
+```
+
+Summary:
+
+```text
+count=36 fail=0
+program manifests=36
+run manifests=54
+events=54
+```
+
+Focused Go tests pass:
+
+```bash
+GOWORK=off go test ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign ./cmd/researchctl/cmds -count=1
+```
+
+Output:
+
+```text
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/experimentjs	0.012s
+ok  	github.com/go-go-golems/researchctl/pkg/gojamodules/codesign	0.025s
+ok  	github.com/go-go-golems/researchctl/cmd/researchctl/cmds	0.054s
+```
+
+I also checked a ch10 program manifest after de-duplication. It now has one `pipe0` callback source entry rather than one repeated entry per loop case.
+
+### What didn't work
+
+- I accidentally ran `gofmt` on two JavaScript files while formatting the Go runner change:
+
+```text
+experiments-js/lib/devices.js:26:1: expected 'package', found 'const'
+experiments-js/lib/metrics.js:14:1: expected 'package', found 'const'
+```
+
+No files were changed by that failed formatting command. I reran `gofmt` only on `pkg/codesign/experimentjs/runner.go` and proceeded.
+
+### What I learned
+
+- Existing scripts can be migrated safely with a small context block because their artifact writing already goes through `codesign.writeArtifacts`.
+- Program manifests can get noisy when a callback fragment is instantiated inside a loop. De-duplicating by `(kind, id, source)` keeps provenance readable.
+- Centralizing helper source registration in `lib/devices.js` and `lib/metrics.js` is more reliable than requiring every experiment script to remember to register shared helpers manually.
+
+### What was tricky to build
+
+- The main tricky point was preserving fallback behavior. Direct xgoja/jsverbs usage has no CLI context, so `CTX.out || <old /tmp path>` keeps old workflows working while allowing the new CLI to control output.
+- Some scripts use nested output roots such as `OUT + "/c1-tiering"`. The migration keeps those expressions intact and only replaces the hardcoded project/events settings.
+- Callback metric provenance remains less precise than callback device provenance because metric helper functions do not know the metric id at construction time. The metric source file is still registered, and inline metric callbacks are covered by the entry script hash.
+
+### What warrants a second pair of eyes
+
+- Review whether `experiments-js/lib/metrics.js` should grow helper wrappers that also register metric callback IDs, similar to how device fragments now register device callback IDs.
+- Review whether fallback `/tmp/researchctl-js-first/...` paths should remain long-term or whether scripts should require CLI context after all users migrate.
+- Review the generated output directory convention. The smoke run used one output root per script (`/tmp/.../out/${f%.js}`), which keeps the 36 program manifests separate.
+
+### What should be done in the future
+
+- Consider adding a shared `experiments-js/lib/runtime.js` helper if scripts need more runtime defaults beyond `OUT`, `EVENTS`, and `PROJECT_ID`.
+- Add a batch runner script under the ticket or `experiments-js/` if full-program validation should be one command.
+- Improve callback metric provenance with metric-id-aware wrappers.
+
+### Code review instructions
+
+- Start with `experiments-js/lib/devices.js` and `experiments-js/lib/metrics.js`.
+- Review any migrated chapter script and confirm the context block plus `writeArtifacts` options use `OUT`, `EVENTS`, and `PROJECT_ID`.
+- Review `pkg/codesign/experimentjs/runner.go` for `dedupeCallbacks`.
+- Validate with:
+
+```bash
+GOWORK=off go test ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign ./cmd/researchctl/cmds -count=1
+```
+
+For full experiment validation, build the CLI and run all chapter scripts under an isolated output root as shown above.
+
+### Technical details
+
+Representative migrated artifact call:
+
+```javascript
+codesign.writeArtifacts(serialRun, serialRes, {
+  out: OUT,
+  events: EVENTS,
+  projectId: PROJECT_ID,
+});
+```
+
+Representative generated program manifest snippet:
+
+```yaml
+localSources:
+  - path: /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/lib/devices.js
+    hash: sha256:e81e25e34bb7828245024420f2b9f82e7d7b60d9a11b151cadb4f2f1d4cfb950
+callbacks:
+  - kind: device
+    id: pipe0
+    source: ../lib/devices.js:pipelinedDevice
 ```

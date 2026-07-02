@@ -23,6 +23,14 @@
  *   divergenceFactor, branchCount, mathCycles, memoryBytes).
  */
 
+const codesign = require("codesign");
+const SOURCE = "../lib/devices.js";
+codesign.registerSource(SOURCE);
+
+function registerDeviceCallback(id, fnName) {
+  codesign.registerCallbackSource("device", id, `${SOURCE}:${fnName}`);
+}
+
 /**
  * pipelinedDevice — models transfer/compute overlap (chapter 10/11).
  *
@@ -39,6 +47,7 @@
  * @returns {(t) => void} topology fragment
  */
 function pipelinedDevice(id, cfg) {
+  registerDeviceCallback(id, "pipelinedDevice");
   const speed = cfg.speed;
   const bandwidthBytesPerNs = cfg.bandwidthBytesPerNs;
   const setupNs = cfg.setupNs || 0;
@@ -68,6 +77,7 @@ function pipelinedDevice(id, cfg) {
  * @returns {(t) => void} topology fragment
  */
 function divergenceDevice(id, cfg) {
+  registerDeviceCallback(id, "divergenceDevice");
   const speed = cfg.speed;
   const setupNs = cfg.setupNs || 0;
   return t => t.jsDevice(id, (phase, task, state, fallback) => {
@@ -96,6 +106,7 @@ function divergenceDevice(id, cfg) {
  * @returns {(t) => void} topology fragment
  */
 function accessPatternDevice(id, cfg) {
+  registerDeviceCallback(id, "accessPatternDevice");
   const speed = cfg.speed;
   const bandwidthBytesPerNs = cfg.bandwidthBytesPerNs;
   const setupNs = cfg.setupNs || 0;
@@ -130,6 +141,7 @@ function accessPatternDevice(id, cfg) {
  * @returns {(t) => void} topology fragment
  */
 function reuseAmplifierDevice(id, cfg) {
+  registerDeviceCallback(id, "reuseAmplifierDevice");
   const speed = cfg.speed;
   const bandwidthBytesPerNs = cfg.bandwidthBytesPerNs;
   const setupNs = cfg.setupNs || 0;

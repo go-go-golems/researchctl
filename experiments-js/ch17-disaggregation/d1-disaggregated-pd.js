@@ -90,7 +90,10 @@ const codesign = require("codesign");
 const { goodputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH17-D1-DISAGG";
-const OUT = "/tmp/researchctl-js-first/ch17-disaggregation/d1";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch17-disaggregation/d1";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const COUNT = 60;
 const MEAN_IA = 1450;
 const SEED = 42;
@@ -178,10 +181,10 @@ function main() {
   const disaggregatedRes = disaggregatedRun.run({ runId: "d1-disaggregated" });
 
   codesign.writeArtifacts(colocatedRun, colocatedRes, {
-    out: OUT, events: true, projectId: "RESEARCHCTL-008",
+    out: OUT, events: EVENTS, projectId: PROJECT_ID,
   });
   codesign.writeArtifacts(disaggregatedRun, disaggregatedRes, {
-    out: OUT, events: true, projectId: "RESEARCHCTL-008",
+    out: OUT, events: EVENTS, projectId: PROJECT_ID,
   });
 
   const colocatedLat = metric(colocatedRes, "lat");

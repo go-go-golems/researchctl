@@ -216,7 +216,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH19-A2-ADAPTIVE-PARALLELISM";
-const OUT = "/tmp/researchctl-js-first/ch19-adaptive/adaptive-parallelism";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch19-adaptive/adaptive-parallelism";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 
 // Device parameters
 const TP0_SPEED = 50;
@@ -330,7 +333,7 @@ function main() {
 
     // Write artifacts for the last point
     if (cu === LENGTH_SWEEP[LENGTH_SWEEP.length - 1]) {
-      codesign.writeArtifacts(adRun, adRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+      codesign.writeArtifacts(adRun, adRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

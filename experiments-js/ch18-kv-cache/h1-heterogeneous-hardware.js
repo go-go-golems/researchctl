@@ -83,7 +83,10 @@ const codesign = require("codesign");
 const { goodputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH18-H1-HETERO";
-const OUT = "/tmp/researchctl-js-first/ch18-kv-cache/h1-heterogeneous-hardware";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch18-kv-cache/h1-heterogeneous-hardware";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SLO_NS = 2000;
 
 function metric(result, id) {
@@ -157,8 +160,8 @@ function main() {
   const homoGoodput = metric(homoRes, "goodput");
   const heteroGoodput = metric(heteroRes, "goodput");
 
-  codesign.writeArtifacts(homoRun, homoRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(heteroRun, heteroRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(homoRun, homoRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(heteroRun, heteroRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   // Equal cost: 2×100=200 (homo) vs 120+80=200 (hetero)
   const HOMO_COST = 200;

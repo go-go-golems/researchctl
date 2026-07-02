@@ -60,7 +60,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH09-F2-PRECISION";
-const OUT = "/tmp/researchctl-js-first/ch09/mixed-precision";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch09/mixed-precision";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 0;
@@ -152,7 +155,7 @@ function main() {
   const highAIHalvedRes = highAIHalved.run({ runId: "high-ai-halved" });
   const highAIHalvedLat = metric(highAIHalvedRes, "lat");
 
-  codesign.writeArtifacts(highAIRun, highAIRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(highAIRun, highAIRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   const summary = {
     experiment: "ch09-mixed-precision",

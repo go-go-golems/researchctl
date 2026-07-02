@@ -60,7 +60,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH5-E6-POLICY";
-const OUT = "/tmp/researchctl-js-first/ch05-storage/e6-policy";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch05-storage/e6-policy";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const COUNT = 50;
 const COMPUTE_UNITS = 5000;
 const POLICIES = [
@@ -101,7 +104,7 @@ function main() {
     const tbd = metric(res, "tbd");
 
     if (p.type === "min_finish_time") {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

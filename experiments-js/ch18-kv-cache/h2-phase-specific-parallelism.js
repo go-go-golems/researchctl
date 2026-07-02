@@ -88,7 +88,10 @@ const codesign = require("codesign");
 const { goodputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH18-H2-PHASE-PARALLEL";
-const OUT = "/tmp/researchctl-js-first/ch18-kv-cache/h2-phase-specific-parallelism";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch18-kv-cache/h2-phase-specific-parallelism";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SLO_NS = 2000;
 
 function metric(result, id) {
@@ -160,8 +163,8 @@ function main() {
   const baseGoodput = metric(baselineRes, "goodput");
   const tpGoodput = metric(tpRes, "goodput");
 
-  codesign.writeArtifacts(baselineRun, baselineRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(tpRun, tpRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(baselineRun, baselineRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(tpRun, tpRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   const summary = {
     experiment: "ch18-h2-phase-specific-parallelism",

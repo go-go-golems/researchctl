@@ -91,7 +91,10 @@ const codesign = require("codesign");
 const { pipelinedDevice } = require("../lib/devices");
 
 const EXPERIMENT_ID = "EXP-CH10-P1-PIPELINE";
-const OUT = "/tmp/researchctl-js-first/ch10-pipelined-overlap";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch10-pipelined-overlap";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;          // bytes/ns -> roofline ridge at AI = speed/bw = 2.5
 const SETUP_NS = 0;
@@ -158,8 +161,8 @@ function main() {
     // Write artifacts for each run (last sweep point written; earlier ones
     // overwrite the same experiment dir — keep events for the final point).
     if (cu === COMPUTE_UNITS_SWEEP[COMPUTE_UNITS_SWEEP.length - 1]) {
-      codesign.writeArtifacts(serialRun, serialRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
-      codesign.writeArtifacts(pipeRun, pipeRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+      codesign.writeArtifacts(serialRun, serialRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+      codesign.writeArtifacts(pipeRun, pipeRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

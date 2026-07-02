@@ -65,7 +65,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH5-E2-OFFLOAD";
-const OUT = "/tmp/researchctl-js-first/ch05-storage/e2-offload";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch05-storage/e2-offload";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const CPU_SPEED = 1;
 const GPU_SPEED = 10;
 const GPU_SETUP = 500;
@@ -106,7 +109,7 @@ function main() {
     const tbd = metric(res, "tbd");
 
     if (cu === COMPUTE_UNITS_SWEEP[COMPUTE_UNITS_SWEEP.length - 1]) {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     cuRows.push({

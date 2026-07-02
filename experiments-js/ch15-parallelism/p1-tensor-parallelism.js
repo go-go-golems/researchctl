@@ -71,7 +71,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH15-P1-TP";
-const OUT = "/tmp/researchctl-js-first/ch15-parallelism/p1-tp";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch15-parallelism/p1-tp";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 0;
@@ -129,7 +132,7 @@ function main() {
       const speedup = baselineLat / lat;
 
       if (N === TP_DEGREES[TP_DEGREES.length - 1]) {
-        codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+        codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
       }
 
       rows.push({

@@ -116,7 +116,10 @@ const codesign = require("codesign");
 const { tailLatencyMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH17-D4-HOL";
-const OUT = "/tmp/researchctl-js-first/ch17-disaggregation/d4";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch17-disaggregation/d4";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 
 // Device params
 const SPEED = 20;
@@ -291,7 +294,7 @@ function main() {
     });
 
     codesign.writeArtifacts(p.run, result, {
-      out: OUT, events: true, projectId: "RESEARCHCTL-008",
+      out: OUT, events: EVENTS, projectId: PROJECT_ID,
     });
   }
 

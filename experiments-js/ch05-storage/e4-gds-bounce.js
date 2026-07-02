@@ -63,7 +63,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH5-E4-GDS";
-const OUT = "/tmp/researchctl-js-first/ch05-storage/e4-gds";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch05-storage/e4-gds";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const STORAGE_BW = 8;
 const HOST_BW = 8;
 const GPU_SPEED = 20;
@@ -121,8 +124,8 @@ function main() {
   const delta = withoutLat - withLat;
   const expectedBounce = Math.ceil(BYTES_IN / HOST_BW);
 
-  codesign.writeArtifacts(withoutRun, withoutRes, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
-  codesign.writeArtifacts(withRun, withRes, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+  codesign.writeArtifacts(withoutRun, withoutRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(withRun, withRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   const summary = {
     experiment: "e4-gds-bounce",

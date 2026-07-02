@@ -11,6 +11,10 @@
  * metadata.latencyNs; events carry deviceId, requestId, taskID, tsNs.
  */
 
+const codesign = require("codesign");
+const SOURCE = "../lib/metrics.js";
+codesign.registerSource(SOURCE);
+
 /**
  * goodputMetric — count requests meeting a latency SLO (chapters 15-19 serving).
  *

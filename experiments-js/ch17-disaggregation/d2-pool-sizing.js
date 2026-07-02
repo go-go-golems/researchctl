@@ -80,7 +80,10 @@ const codesign = require("codesign");
 const { goodputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH17-D2-POOL";
-const OUT = "/tmp/researchctl-js-first/ch17-disaggregation/d2";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch17-disaggregation/d2";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const COUNT = 60;
 const MEAN_IA = 700;
 const SEED = 42;
@@ -185,7 +188,7 @@ function main() {
   const bestRun = buildRun(bestConfig, bestCfg.prefill, bestCfg.decode);
   const bestRes = bestRun.run({ runId: "d2-best" });
   codesign.writeArtifacts(bestRun, bestRes, {
-    out: OUT, events: true, projectId: "RESEARCHCTL-008",
+    out: OUT, events: EVENTS, projectId: PROJECT_ID,
   });
 
   const summary = {

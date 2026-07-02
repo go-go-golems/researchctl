@@ -49,3 +49,13 @@
 - [x] Run representative `experiments-js/ch*/` scripts through `researchctl experiment run`
 - [x] Run `go test ./...` and record the remaining unrelated workbench REPL-session failure
 - [x] Update diary, changelog, doc relations, and commit final implementation state
+
+## Phase 6: Existing experiment script migration
+
+- [x] Update shared device helpers to self-register source and callback provenance
+- [x] Update shared metric helpers to register source provenance
+- [x] Migrate all chapter experiment scripts to use `codesign.context()` for `--out`, `--events`, and `--project-id`
+- [x] Preserve old `/tmp/researchctl-js-first/...` output roots as fallback when scripts run outside the new CLI
+- [x] Deduplicate repeated callback source refs in `program_manifest.yaml`
+- [x] Run all 36 `experiments-js/ch*/*.js` scripts through `researchctl experiment run`
+- [x] Run focused Go tests for runner, codesign JS module, and CLI

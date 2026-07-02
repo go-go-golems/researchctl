@@ -63,7 +63,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH5-E5-COMPRESSION";
-const OUT = "/tmp/researchctl-js-first/ch05-storage/e5-compression";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch05-storage/e5-compression";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const COUNT = 50;
@@ -110,8 +113,8 @@ function main() {
     const compLat = metric(compRes, "lat");
 
     if (cu === COMPUTE_UNITS_SWEEP[COMPUTE_UNITS_SWEEP.length - 1]) {
-      codesign.writeArtifacts(uncompRun, uncompRes, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
-      codesign.writeArtifacts(compRun, compRes, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+      codesign.writeArtifacts(uncompRun, uncompRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+      codesign.writeArtifacts(compRun, compRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

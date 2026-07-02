@@ -72,7 +72,10 @@ const codesign = require("codesign");
 const { pipelinedDevice } = require("../lib/devices");
 
 const EXPERIMENT_ID = "EXP-CH11-S2-STREAM";
-const OUT = "/tmp/researchctl-js-first/ch11/cross-stream-overlap";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch11/cross-stream-overlap";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 0;
@@ -137,8 +140,8 @@ function main() {
     const speedup = serialLat / overlapLat;
 
     if (cu === COMPUTE_UNITS_SWEEP[COMPUTE_UNITS_SWEEP.length - 1]) {
-      codesign.writeArtifacts(serialRun, serialRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
-      codesign.writeArtifacts(overlapRun, overlapRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+      codesign.writeArtifacts(serialRun, serialRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+      codesign.writeArtifacts(overlapRun, overlapRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

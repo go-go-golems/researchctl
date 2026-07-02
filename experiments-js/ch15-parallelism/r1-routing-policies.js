@@ -74,7 +74,10 @@ const codesign = require("codesign");
 const { throughputMetric, tailLatencyMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH15-R1-ROUTING";
-const OUT = "/tmp/researchctl-js-first/ch15-parallelism/r1-routing";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch15-parallelism/r1-routing";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 200;
@@ -126,7 +129,7 @@ function main() {
     const thr = metric(res, "throughput");
 
     if (policy === "min_finish_time") {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     // Check distribution

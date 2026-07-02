@@ -57,7 +57,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH09-F3-SPARSITY";
-const OUT = "/tmp/researchctl-js-first/ch09/structured-sparsity";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch09/structured-sparsity";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 0;
@@ -116,7 +119,7 @@ function main() {
   // Write artifacts for the memory-bound comparison
   const lowDenseRun = buildRun("sparsity low-dense", "sparse-low-dense", 2048, 2000);
   const lowDenseRes = lowDenseRun.run({ runId: "sparse-low-dense-artifact" });
-  codesign.writeArtifacts(lowDenseRun, lowDenseRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(lowDenseRun, lowDenseRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   const summary = {
     experiment: "ch09-structured-sparsity",

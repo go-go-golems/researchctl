@@ -86,7 +86,10 @@ const codesign = require("codesign");
 const { throughputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH17-D3-BATCH";
-const OUT = "/tmp/researchctl-js-first/ch17-disaggregation/d3";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch17-disaggregation/d3";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const TOTAL_REQUESTS = 60;
 const SEED = 42;
 const SPEED = 20;
@@ -159,7 +162,7 @@ function main() {
 
       if (load.label === "high-load" && B === BATCH_SIZES[BATCH_SIZES.length - 1]) {
         codesign.writeArtifacts(run, result, {
-          out: OUT, events: true, projectId: "RESEARCHCTL-008",
+          out: OUT, events: EVENTS, projectId: PROJECT_ID,
         });
       }
     }

@@ -95,7 +95,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH18-A3-ADMISSION";
-const OUT = "/tmp/researchctl-js-first/ch18-kv-cache/a3-admission-control";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch18-kv-cache/a3-admission-control";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SLO_NS = 80000;
 const BUSY_THRESHOLD_NS = 5000; // reject if device busy beyond this
 const PRIMARY_ID = "primary";
@@ -239,8 +242,8 @@ function main() {
   const admissionGoodput = metric(admissionRes, "goodput_primary");
   const admissionTbd = metric(admissionRes, "tbd");
 
-  codesign.writeArtifacts(acceptAllRun, acceptRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(admissionRun, admissionRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(acceptAllRun, acceptRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(admissionRun, admissionRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   const summary = {
     experiment: "ch18-a3-admission-control",

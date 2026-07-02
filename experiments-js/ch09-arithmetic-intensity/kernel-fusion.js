@@ -61,7 +61,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH09-F1-FUSION";
-const OUT = "/tmp/researchctl-js-first/ch09/kernel-fusion";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch09/kernel-fusion";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 0;
@@ -123,8 +126,8 @@ function main() {
   const fusedRes = fusedRun.run({ runId: "fused-001" });
   const unfusedRes = unfusedRun.run({ runId: "unfused-001" });
 
-  codesign.writeArtifacts(fusedRun, fusedRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(unfusedRun, unfusedRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(fusedRun, fusedRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(unfusedRun, unfusedRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   const fusedLat = metric(fusedRes, "lat");
   const unfusedLat = metric(unfusedRes, "lat");

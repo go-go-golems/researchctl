@@ -66,7 +66,10 @@ const codesign = require("codesign");
 const { accessPatternDevice } = require("../lib/devices");
 
 const EXPERIMENT_ID = "EXP-CH7-E9-ACCESS-PATTERN";
-const OUT = "/tmp/researchctl-js-first/ch07-memory-access/e9-access-patterns";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch07-memory-access/e9-access-patterns";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const COUNT = 50;
@@ -113,7 +116,7 @@ function main() {
     const lat = metric(res, "lat");
 
     if (p.name === "random") {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     const expectedTransfer = Math.ceil((BYTES_IN * p.expectedWaste) / BANDWIDTH);

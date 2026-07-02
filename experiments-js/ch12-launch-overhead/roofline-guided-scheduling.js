@@ -67,7 +67,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH12-G4-ROOFLINE";
-const OUT = "/tmp/researchctl-js-first/ch12/roofline-guided-scheduling";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch12/roofline-guided-scheduling";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const RIDGE_AI = SPEED / BANDWIDTH;
@@ -169,7 +172,7 @@ function main() {
   // Write artifacts for the ridge case
   const ridgeArtifactRun = buildRun("ridge-baseline-artifact", "g4-ridge-art", 0, ridgeCU, ridgeBytes);
   const ridgeArtifactRes = ridgeArtifactRun.run({ runId: "g4-ridge-artifact" });
-  codesign.writeArtifacts(ridgeArtifactRun, ridgeArtifactRes, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(ridgeArtifactRun, ridgeArtifactRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
 
   // Evaluate winners
   const memWinner = [memHalveBytes, memBatch].reduce((w, r) => r.latencyP95 < w.latencyP95 ? r : w);

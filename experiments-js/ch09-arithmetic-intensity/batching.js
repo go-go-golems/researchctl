@@ -59,7 +59,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH09-F5-BATCHING";
-const OUT = "/tmp/researchctl-js-first/ch09/batching";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch09/batching";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const SETUP_NS = 0;
@@ -104,7 +107,7 @@ function main() {
     const lat = metric(res, "lat");
 
     if (i === BATCH_CU.length - 1) {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

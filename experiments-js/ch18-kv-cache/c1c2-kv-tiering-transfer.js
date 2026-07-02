@@ -96,7 +96,10 @@ const codesign = require("codesign");
 const { pipelinedDevice } = require("../lib/devices");
 
 const EXPERIMENT_ID = "EXP-CH18-C1C2-KV-TIER";
-const OUT = "/tmp/researchctl-js-first/ch18-kv-cache/c1c2-kv-tiering-transfer";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch18-kv-cache/c1c2-kv-tiering-transfer";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const KV_SIZE = 32000; // abstract units representing KV cache transfer
 
 function metric(result, id) {
@@ -190,7 +193,7 @@ function main() {
 
   // Write C1 artifacts (last run)
   const c1Run = buildGpuCpuSsdRun();
-  codesign.writeArtifacts(c1Run, gpuCpuSsdRes, { out: OUT + "/c1-tiering", events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(c1Run, gpuCpuSsdRes, { out: OUT + "/c1-tiering", events: EVENTS, projectId: PROJECT_ID });
 
   // C2: KV handoff
   const RDMA_BW = 32;
@@ -213,10 +216,10 @@ function main() {
   const hostSerialLat = metric(hostSerialRes, "lat");
   const hostPipeLat = metric(hostPipeRes, "lat");
 
-  codesign.writeArtifacts(rdmaSerialRun, rdmaSerialRes, { out: OUT + "/c2-handoff", events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(rdmaPipeRun, rdmaPipeRes, { out: OUT + "/c2-handoff", events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(hostSerialRun, hostSerialRes, { out: OUT + "/c2-handoff", events: true, projectId: "RESEARCHCTL-008" });
-  codesign.writeArtifacts(hostPipeRun, hostPipeRes, { out: OUT + "/c2-handoff", events: true, projectId: "RESEARCHCTL-008" });
+  codesign.writeArtifacts(rdmaSerialRun, rdmaSerialRes, { out: OUT + "/c2-handoff", events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(rdmaPipeRun, rdmaPipeRes, { out: OUT + "/c2-handoff", events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(hostSerialRun, hostSerialRes, { out: OUT + "/c2-handoff", events: EVENTS, projectId: PROJECT_ID });
+  codesign.writeArtifacts(hostPipeRun, hostPipeRes, { out: OUT + "/c2-handoff", events: EVENTS, projectId: PROJECT_ID });
 
   const c2Rows = [
     { config: "RDMA serial", bandwidth: RDMA_BW, latencyP95: rdmaSerialLat },

@@ -63,7 +63,10 @@ const codesign = require("codesign");
 const { divergenceDevice } = require("../lib/devices");
 
 const EXPERIMENT_ID = "EXP-CH8-E10-WARP-DIVERGENCE";
-const OUT = "/tmp/researchctl-js-first/ch08-warp-divergence/e10-divergence";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch08-warp-divergence/e10-divergence";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const SPEED = 20;
 const COUNT = 50;
 const COMPUTE_UNITS = 2000;
@@ -100,7 +103,7 @@ function main() {
     const lat = metric(res, "lat");
 
     if (f === FACTORS[FACTORS.length - 1]) {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

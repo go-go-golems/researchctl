@@ -77,7 +77,10 @@ const codesign = require("codesign");
 const { tailLatencyMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH15-P4-EP";
-const OUT = "/tmp/researchctl-js-first/ch15-parallelism/p4-ep";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch15-parallelism/p4-ep";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const COUNT = 200;
@@ -166,7 +169,7 @@ function main() {
     const tbd = metric(res, "tbd");
 
     if (strat === "capacity-factor") {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     // Extract expert0 share

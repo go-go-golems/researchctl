@@ -125,7 +125,7 @@ func writeProgramManifest(outDir, entry string, registeredSources []string, call
 		Entry:         entryRef,
 		LocalSources:  sources,
 		Runtime:       artifacts.RuntimeRef{Command: "researchctl experiment run", SelectedModules: []string{"codesign"}},
-		Callbacks:     callbacks,
+		Callbacks:     dedupeCallbacks(callbacks),
 	}
 	rel := filepath.ToSlash(filepath.Join("program", "program_manifest.yaml"))
 	path := filepath.Join(outDir, filepath.FromSlash(rel))
@@ -153,6 +153,20 @@ func resolveSourcePath(entry, source string) (string, error) {
 		return "", fmt.Errorf("registered source %q not found relative to cwd or entry dir: %w", source, err)
 	}
 	return filepath.Clean(entryCandidate), nil
+}
+
+func dedupeCallbacks(in []artifacts.CallbackSource) []artifacts.CallbackSource {
+	out := make([]artifacts.CallbackSource, 0, len(in))
+	seen := map[string]struct{}{}
+	for _, cb := range in {
+		key := cb.Kind + "\x00" + cb.ID + "\x00" + cb.Source
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, cb)
+	}
+	return out
 }
 
 func exportStringSlice(vm *goja.Runtime, name string) []string {

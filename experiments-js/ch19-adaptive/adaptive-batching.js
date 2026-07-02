@@ -116,7 +116,10 @@ const codesign = require("codesign");
 const { throughputMetric, goodputMetric } = require("../lib/metrics");
 
 const EXPERIMENT_ID = "EXP-CH19-A1-ADAPTIVE-BATCHING";
-const OUT = "/tmp/researchctl-js-first/ch19-adaptive/adaptive-batching";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch19-adaptive/adaptive-batching";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const PER_REQUEST_CU = 400;      // R: compute per request
@@ -184,7 +187,7 @@ function main() {
 
       // Write artifacts for the last load point only (to avoid overwrites)
       if (ia === INTERARRIVAL_SWEEP[INTERARRIVAL_SWEEP.length - 1] && B === BATCH_SIZES[BATCH_SIZES.length - 1]) {
-        codesign.writeArtifacts(run, result, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+        codesign.writeArtifacts(run, result, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
       }
     }
 

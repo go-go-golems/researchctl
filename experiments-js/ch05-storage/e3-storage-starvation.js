@@ -62,7 +62,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH5-E3-STORAGE-STARVATION";
-const OUT = "/tmp/researchctl-js-first/ch05-storage/e3-starvation";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch05-storage/e3-starvation";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-004";
 const GPU_SPEED = 20;
 const GPU_BW = 1024;
 const COUNT = 50;
@@ -107,7 +110,7 @@ function main() {
     const util = metric(res, "util");
 
     if (bw === BW_SWEEP[BW_SWEEP.length - 1]) {
-      codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-004" });
+      codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
     }
 
     rows.push({

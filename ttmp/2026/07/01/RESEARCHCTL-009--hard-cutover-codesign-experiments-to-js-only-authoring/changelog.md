@@ -66,3 +66,14 @@ Phase 5: updated docs/examples/shared brief for JS-only experiment authoring, pl
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/jsverbs/codesign.js — Updated plain-loop example
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/SHARED-BRIEF.md — Updated authoring rules
 
+
+## 2026-07-01
+
+Phase 6: migrated all 36 existing experiment scripts to use codesign.context output controls and shared helper provenance; validated 36/36 through researchctl experiment run
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/lib/devices.js — Device provenance registration
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/lib/metrics.js — Metric source provenance
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/experimentjs/runner.go — Callback-source de-duplication
+

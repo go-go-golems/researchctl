@@ -85,7 +85,10 @@
 const codesign = require("codesign");
 
 const EXPERIMENT_ID = "EXP-CH15-SD1-SPECDEC";
-const OUT = "/tmp/researchctl-js-first/ch15-parallelism/sd1-specdec";
+const CTX = codesign.context();
+const OUT = CTX.out || "/tmp/researchctl-js-first/ch15-parallelism/sd1-specdec";
+const EVENTS = CTX.events === undefined ? true : CTX.events;
+const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
 const SPEED = 20;
 const BANDWIDTH = 8;
 const TOTAL_TOKENS = 100;
@@ -133,7 +136,7 @@ function main() {
       const speedup = baselineLat / lat;
 
       if (k === 8 && setupNs === 1000) {
-        codesign.writeArtifacts(run, res, { out: OUT, events: true, projectId: "RESEARCHCTL-008" });
+        codesign.writeArtifacts(run, res, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
       }
 
       rows.push({
