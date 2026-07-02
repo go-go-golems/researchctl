@@ -18,6 +18,16 @@ RelatedFiles:
       Note: Phase 2 command tests for JS run
     - Path: cmd/researchctl/cmds/experiment.go
       Note: Phase 2 CLI hard cutover from YAML run specs to JS experiment programs
+    - Path: cmd/researchctl/doc/codesign-experiments.md
+      Note: Phase 5 user-facing experiment command docs
+    - Path: cmd/researchctl/doc/codesign-js-api-reference.md
+      Note: Phase 5 codesign JS API reference
+    - Path: cmd/researchctl/doc/codesign-js-user-guide.md
+      Note: Phase 5 codesign JS user guide
+    - Path: examples/jsverbs/codesign.js
+      Note: Phase 5 plain-loop jsverbs example
+    - Path: experiments-js/SHARED-BRIEF.md
+      Note: Phase 5 updated experiment authoring contract
     - Path: pkg/codesign/artifacts/manifest.go
       Note: Phase 3 YAML run manifest and events artifact writer
     - Path: pkg/codesign/artifacts/program.go
@@ -50,6 +60,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 
@@ -686,4 +697,133 @@ const cases = [];
 });
 const loopResult = { sweepId: "plain-js-loop", cases };
 const cmp = codesign.compareMetric(loopResult, "latency_p95", { baselineCase: "case-001", lowerIsBetter: true });
+```
+
+## Step 6: Update docs/examples and run final validation
+
+I updated the user-facing documentation and examples so the repository now describes the hard-cutover model: `researchctl experiment run <experiment.js>`, plain JavaScript loops instead of sweep builders, and YAML generated artifacts. I also ran a representative existing experiment through the new CLI path and ran the full Go test suite to capture final validation status.
+
+The implementation is now coherent across code, tests, docs, and ticket bookkeeping. The one remaining validation issue is an unrelated workbench REPL session test that fails with an empty `/api/sessions` create response; all codesign, CLI, artifact, bridge, and xgoja-provider packages pass.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Finish the ticket implementation by updating docs/examples, running representative scripts through the new CLI, running validation, and recording the outcome.
+
+**Inferred user intent:** Make the implementation usable and discoverable, not just code-complete.
+
+**Commit (code/docs):** pending — Phase 5 docs/validation commit will follow this diary update.
+
+### What I did
+
+- Rewrote `cmd/researchctl/doc/codesign-experiments.md` to describe JavaScript experiment programs and YAML generated artifacts.
+- Rewrote `cmd/researchctl/doc/codesign-js-api-reference.md` to remove sweep builder APIs and add context/YAML/provenance helpers.
+- Rewrote `cmd/researchctl/doc/codesign-js-user-guide.md` with the new CLI, YAML artifacts, plain-loop sweeps, and callback provenance registration.
+- Copied the updated codesign JS docs to the xgoja provider doc mirror under `pkg/xgoja/providers/researchctl/doc/`.
+- Updated `experiments-js/SHARED-BRIEF.md`:
+  - primary runner is now `researchctl experiment run <file.js>`;
+  - no authored `run.yaml`/`sweep.yaml` path;
+  - generated run artifacts are `run.yaml`, `run_manifest.yaml`, and `events.yaml`;
+  - program provenance is `program/program_manifest.yaml`;
+  - sweeps are JavaScript loops.
+- Updated `examples/jsverbs/codesign.js`:
+  - replaced `codesign.sweepSpec(...)` with `speedLoopCases(...)`;
+  - kept expand/run/compare verbs but implemented them with ordinary loops;
+  - updated artifact wording to `run_manifest.yaml` and `events.yaml`.
+- Updated `examples/xgoja/researchctl-jsverbs/README.md` to clarify that xgoja/jsverbs is now exploratory and the primary product runner is the CLI.
+- Updated the README codesign section to the hard-cutover model.
+- Ran a representative experiment through the new CLI:
+
+```bash
+GOWORK=off go run ./cmd/researchctl experiment run experiments-js/ch10-pipelining/pipelined-overlap.js \
+  --out /tmp/researchctl-009-cli-smoke/ch10-pipelined \
+  --events \
+  --project-id RESEARCHCTL-009 \
+  --output json
+```
+
+### Why
+
+Without docs and examples, users would still discover stale `run-sweep`, `sweepSpec`, `run_manifest.json`, and `events.jsonl` instructions. This step makes the implementation and instructions consistent.
+
+### What worked
+
+- The representative ch10 experiment executed through the new CLI and printed its expected validated summary:
+  - max speedup `1.8`;
+  - peak near ridge arithmetic intensity;
+  - overlap always lower or equal.
+- The CLI returned the runner result with:
+  - `entry` path;
+  - `out` path;
+  - `programManifestPath: program/program_manifest.yaml`;
+  - runtime context including `projectId: RESEARCHCTL-009`.
+- Full Go test suite with `GOWORK=off` passes all non-workbench-REPL packages.
+
+### What didn't work
+
+- `GOWORK=off go test ./... -count=1` still fails in `pkg/workbench/server`:
+
+```text
+--- FAIL: TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules (0.00s)
+    server_test.go:72: expected protobuf JSON schemaVersion in create response, got 
+FAIL
+FAIL	github.com/go-go-golems/researchctl/pkg/workbench/server	0.050s
+```
+
+This failure was already observed during Phase 3 and is unrelated to the codesign artifact/CLI paths. The targeted workbench artifact endpoint test passes:
+
+```bash
+GOWORK=off go test ./pkg/workbench/server -run TestExperimentAndArtifactEndpoints -count=1
+```
+
+### What I learned
+
+- Existing experiment scripts can run through the new CLI even before they are migrated to `ctx.out`; however, older scripts may still print summaries or use hardcoded output roots. The shared brief now tells future scripts to use `codesign.context()`.
+- The docs existed in both command docs and provider docs; both copies must be kept synchronized until there is a single source of truth.
+
+### What was tricky to build
+
+- Avoiding stale references required checking multiple doc mirrors and examples. The important references under `cmd/researchctl/doc`, `pkg/xgoja/providers/researchctl/doc`, `experiments-js/SHARED-BRIEF.md`, `examples/jsverbs/codesign.js`, and `README.md` are now aligned.
+- The representative ch10 script does not yet write all run artifacts to `ctx.out`; that is an experiment-script migration follow-up, not a runner failure. The runner still writes `program/program_manifest.yaml` to the requested output root.
+
+### What warrants a second pair of eyes
+
+- Review whether old experiment scripts should be batch-migrated to use `codesign.context()` and `writeYamlArtifact` for summaries.
+- Review the unrelated workbench REPL session failure before claiming a fully green repository.
+- Review whether provider docs should be generated from command docs instead of manually copied.
+
+### What should be done in the future
+
+- Migrate all `experiments-js/ch*/` scripts to use `ctx.out` and register callback provenance where applicable.
+- Fix or quarantine the unrelated workbench REPL session test.
+- Optionally remove the lower-level `pkg/codesign/sweeps` package if no internal code needs it.
+
+### Code review instructions
+
+- Start with the docs changed in `cmd/researchctl/doc/` and compare them with the provider mirror.
+- Review `examples/jsverbs/codesign.js` for the plain-loop replacement.
+- Review `experiments-js/SHARED-BRIEF.md` for the new authoring contract.
+- Validate codesign-focused packages with:
+
+```bash
+GOWORK=off go test ./pkg/codesign/artifacts ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign ./cmd/researchctl/cmds ./pkg/research/experimentrun ./pkg/xgoja/providers/researchctl -count=1
+```
+
+### Technical details
+
+The new CLI smoke output included:
+
+```json
+{
+  "entry": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch10-pipelining/pipelined-overlap.js",
+  "out": "/tmp/researchctl-009-cli-smoke/ch10-pipelined",
+  "programManifestPath": "program/program_manifest.yaml",
+  "context": {
+    "entry": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch10-pipelining/pipelined-overlap.js",
+    "out": "/tmp/researchctl-009-cli-smoke/ch10-pipelined",
+    "events": true,
+    "projectId": "RESEARCHCTL-009"
+  }
+}
 ```

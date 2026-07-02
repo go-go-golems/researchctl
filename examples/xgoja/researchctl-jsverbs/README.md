@@ -3,9 +3,9 @@
 This example shows how to generate a standalone xgoja binary that exposes the repository's two JavaScript modules:
 
 - `require("researchctl")` for trusted research project graph construction.
-- `require("codesign")` for explicit workbench/runtime simulation, sweeps, comparisons, callbacks, and artifact writing.
+- `require("codesign")` for explicit workbench/runtime simulation, plain-loop comparisons, callbacks, YAML helpers, and artifact writing.
 
-The example also scans `examples/jsverbs`, so the generated binary can run the same executable examples used by the Go test suite.
+The example also scans `examples/jsverbs`, so the generated binary can run executable examples. The primary product runner for experiments is now `researchctl experiment run <experiment.js>`; this generated host remains useful for REPL/jsverbs exploration.
 
 ## Validate the spec
 

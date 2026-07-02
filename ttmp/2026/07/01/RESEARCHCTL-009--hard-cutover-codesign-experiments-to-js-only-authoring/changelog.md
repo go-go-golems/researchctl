@@ -55,3 +55,14 @@ Phase 4: removed JavaScript sweep builder/runner exports and replaced sweep API 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module.go — Removed sweep exports
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module_test.go — Plain-loop comparison coverage
 
+
+## 2026-07-01
+
+Phase 5: updated docs/examples/shared brief for JS-only experiment authoring, plain-loop sweeps, and YAML artifacts; ran ch10 CLI smoke and full go test with one unrelated workbench REPL failure
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/codesign-experiments.md — Updated user-facing command guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/jsverbs/codesign.js — Updated plain-loop example
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/SHARED-BRIEF.md — Updated authoring rules
+

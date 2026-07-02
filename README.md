@@ -103,15 +103,18 @@ Reports render Markdown from report blocks such as `summary`, `hypotheses`, `exp
 
 ## CPU/GPU codesign experiments
 
-`researchctl experiment` provides a deterministic first backend for CPU/GPU offload research. A `CodesignRun` YAML file describes devices, workload stages, a scheduling policy, and metrics. `experiment run` executes it with the in-process `cpu-sim` backend, then writes:
+`researchctl experiment` provides a deterministic first backend for CPU/GPU offload research. `experiment run <experiment.js>` executes a JavaScript experiment program with the in-process `cpu-sim` backend. The JavaScript program is the source of truth; generated YAML artifacts are review evidence.
 
-- the normalized run spec,
-- `run_manifest.json` with metrics and provenance,
-- optional `events.jsonl` for full scheduler/task traces.
+A run writes:
 
-`experiment run-sweep` executes `CodesignSweep` YAML specs by expanding Cartesian axes over run-spec fields, writing per-case artifacts, and preserving `parentSweepId`/`sweptValues` provenance in manifests.
+- the normalized run spec as `run.yaml`,
+- `run_manifest.yaml` with metrics and provenance,
+- optional `events.yaml` for full scheduler/task traces,
+- `program/program_manifest.yaml` with entry/helper source hashes for JavaScript callback provenance.
 
-Interactive go-go-goja runtimes can explicitly expose `require("codesign")`. That module provides the same runtime through a fluent `codesign.runSpec(name)` builder, richer workload generators, sweep execution, comparison/reduction helpers, device-family presets, device-derived metrics, and JavaScript callback devices/policies/metrics for workbench experiments. Project loading intentionally remains narrower: trusted project `.js` files still receive only `require("researchctl")`, so loading a research graph does not execute simulations or write artifacts.
+Sweeps are plain JavaScript loops: build and run one case per parameter point, then use `codesign.compareMetric` or custom reductions over the collected case table. There is no public `run-sweep` command and no `codesign.sweepSpec` JavaScript export.
+
+Interactive go-go-goja runtimes can explicitly expose `require("codesign")`. That module provides the same runtime through a fluent `codesign.runSpec(name)` builder, richer workload generators, comparison/reduction helpers, device-family presets, device-derived metrics, YAML artifact helpers, and JavaScript callback devices/policies/metrics for workbench experiments. Project loading intentionally remains narrower: trusted project `.js` files still receive only `require("researchctl")`, so loading a research graph does not execute simulations or write artifacts.
 
 `experiment import-manifest --dry-run` bridges those run artifacts back to the research graph as reviewable patch plans that add processed evidence and, when required metrics are present, move the linked experiment toward review.
 

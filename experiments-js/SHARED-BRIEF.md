@@ -6,13 +6,16 @@ workflow. Read this brief fully before starting, then follow it exactly.
 
 ## What exists (use these; do not reinvent)
 
-- **Host binary:** `./dist/researchctl-jsverbs run <file.js>` executes a JS file
-  in a goja runtime exposing `require("codesign")`, `require("researchctl")`,
-  `Math`, `JSON`, `console`, and relative `require("./..." / "../...")`.
+- **Primary runner:** `researchctl experiment run <file.js>` executes a JS file
+  in a goja runtime exposing `require("codesign")`, `Math`, `JSON`, `console`,
+  and relative `require("./..." / "../...")`. The old authored `run.yaml` /
+  `sweep.yaml` path is gone. Use JavaScript programs as the source of truth.
 - **CRITICAL runtime constraint (verified):** there is NO `fs`, `path`,
-  `process`, or `crypto`. You CANNOT read or write files from JS directly. ALL
-  file output happens through `codesign.writeArtifacts(run, result, {out, events,
-  projectId})` (Go-side). Do not attempt `require("fs")` — it throws.
+  `process`, or `crypto`. You CANNOT read or write files from JS directly. Run
+  artifacts happen through `codesign.writeArtifacts(run, result, {out, events,
+  projectId})`; script-owned YAML files go through `codesign.writeYamlArtifact`;
+  source/provenance goes through `codesign.registerSource` and
+  `codesign.registerCallbackSource`. Do not attempt `require("fs")` — it throws.
 - **Shared library:** `experiments-js/lib/devices.js` exports
   `pipelinedDevice`, `divergenceDevice`, `accessPatternDevice`,
   `reuseAmplifierDevice`. `experiments-js/lib/metrics.js` exports
@@ -44,9 +47,12 @@ codesign.runSpec(name) -> RunSpecBuilder
   .metrics(m => m.latencyP95(id) | .tasksByDevice(id) | .taskTimeByDevice(id)
             | .deviceUtilization(id) | .requestCount(id) | .callback(id, fn))
   .validate() -> {issues[]} ; .toSpec() ; .run({runId}) -> {runId, events[], metrics[]}
-codesign.sweepSpec(name).base(run).axis(name, path, values).run({out, events}) -> {cases[]}
-codesign.compareMetric(result, metricId, {baselineCase, lowerIsBetter}) -> {rows[], reductions}
+// Sweeps are plain JavaScript loops: build/run cases in `for`/`forEach`, then compare.
+codesign.compareMetric({sweepId?, cases: [{caseId, runId, values, metrics}]}, metricId, {baselineCase, lowerIsBetter}) -> {rows[], reductions}
 codesign.writeArtifacts(run, result, {out, events, startedAt?, projectId?}) -> {paths}
+codesign.writeYamlArtifact(type, value, {out, path?}) -> {type,path}
+codesign.context() -> {entry,out,events,projectId?,runId?,strict?}
+codesign.registerSource(path); codesign.registerCallbackSource(kind,id,source)
 codesign.configHash(run) ; codesign.summarize(result) ; codesign.reduceValues(nums)
 ```
 
@@ -77,9 +83,8 @@ roofline ridge:   arithmetic intensity = computeUnits / (bytesIn+bytesOut);
    (mirror the demo's docstring: BOOK/CATALOG ID, HYPOTHESIS, WHY CUSTOM DEVICE
    IF ANY, WHAT IT TESTS, HOW IT WORKS, EXPECTED RESULT, USE OF RESULT, RUN,
    ARTIFACTS). Every experiment file MUST be self-documenting via its docstring.
-4. **Run** every experiment via `./dist/researchctl-jsverbs run <file.js>` and
-   capture the JSON summary it prints. The host prefixes a timestamp to stdout;
-   that is normal.
+4. **Run** every experiment via `researchctl experiment run <file.js> --out <dir>`.
+   Capture the YAML/JSON command output and any script summary artifact.
 5. **REPORT.md:** A full report per chapter group: hypothesis, setup, a results
    table, analysis, and a conclusion per experiment, plus an overall summary.
 6. **Commit** your work with a clear message when done. Work ONLY under
@@ -91,18 +96,20 @@ roofline ridge:   arithmetic intensity = computeUnits / (bytesIn+bytesOut);
 
 - Determinism only: no Date.now(), no unseeded Math.random(). Use seeded poisson.
 - Use stable experimentId/runId/device-id/stage-id values.
-- Write artifacts to `/tmp/researchctl-js-first/<your-group>/<experiment>/`.
+- Write artifacts to `/tmp/researchctl-js-first/<your-group>/<experiment>/` via
+  `ctx.out` from `codesign.context()`.
 - Validate before running where reasonable (`.validate()`).
 - If an experiment needs a device formula the lib doesn't have, ADD it to
   `experiments-js/lib/devices.js` (documented, general) rather than inlining.
 - If an experiment is genuinely blocked (needs a feature the runtime cannot
   express, e.g. true multi-slot concurrency with shared closure state across a
-  sweep), say so explicitly in DESIGN.md and REPORT.md and implement what you
-  can; do not fake results.
+  multi-case loop), say so explicitly in DESIGN.md and REPORT.md and implement
+  what you can; do not fake results.
 - Keep each experiment file runnable on its own via the host.
 
-## Output the host prints
+## Output and artifacts
 
-The host prints `YYYY/MM/DD HH:MM:SS <your JSON>` to stdout. Your script should
-`console.log(JSON.stringify(summary, null, 2))` a machine-readable summary as
-its final output. Parse results from that.
+The CLI prints a command result containing the entry path, output root, runtime
+context, and `program/program_manifest.yaml` path. Your script should write
+review artifacts with `codesign.writeArtifacts` and `codesign.writeYamlArtifact`.
+Generated run artifacts are YAML (`run.yaml`, `run_manifest.yaml`, `events.yaml`).

@@ -133,7 +133,7 @@ module.exports = project("Lifecycle example")
     .kind("processed")
     .status("reviewed")
     .supports("H-MIN-FINISH")
-    .artifact("artifacts/experiments/EXP-SCHED-SWEEP/runs/run-001_cpu-sim/run_manifest.json"))
+    .artifact("artifacts/experiments/EXP-SCHED-SWEEP/runs/run-001_cpu-sim/run_manifest.yaml"))
   .decision("Use min-finish-time as the baseline scheduler", d => d
     .id("D-SCHED-BASELINE")
     .status("accepted")

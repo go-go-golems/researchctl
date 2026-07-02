@@ -1,7 +1,7 @@
 ---
 Title: "Codesign JavaScript API Reference"
 Slug: "codesign-js-api-reference"
-Short: "Reference for the require(\"codesign\") run, sweep, artifact, comparison, and callback APIs."
+Short: "Reference for the require(\"codesign\") run, artifact, comparison, YAML, and callback APIs."
 Topics:
 - codesign
 - javascript
@@ -10,7 +10,6 @@ Topics:
 Commands:
 - experiment
 - experiment run
-- experiment run-sweep
 Flags:
 - out
 - events
@@ -20,36 +19,48 @@ ShowPerDefault: true
 SectionType: GeneralTopic
 ---
 
-The `require("codesign")` module exposes the CPU/GPU codesign experiment runtime to explicit JavaScript workbench contexts. It builds JSON-shaped `CodesignRun` and `CodesignSweep` specs, executes the Go simulator, writes artifacts, computes config hashes, and compares sweep results.
+The `require("codesign")` module exposes the CPU/GPU codesign experiment runtime to explicit experiment programs. It builds `CodesignRun` values, executes the Go simulator, writes YAML artifacts, computes config hashes, compares loop-produced case tables, and registers JavaScript callback devices, policies, and metrics.
 
-Do not treat this module as a project-loading API. It can execute simulations and write files, so `researchctl` project JavaScript files intentionally receive only `require("researchctl")`.
+Do not use this module while loading research project `.js` files. Project loading exposes only `require("researchctl")` so graph construction stays side-effect-free. Experiment execution is explicit through `researchctl experiment run <experiment.js>`.
 
 ## Module exports
 
 | Export | Signature | Purpose |
 | --- | --- | --- |
+| `context` | `context(): RuntimeContext` | Returns CLI-provided experiment context such as `out`, `events`, `projectId`, and `runId`. |
 | `runSpec` | `runSpec(name: string): RunSpecBuilder` | Starts a fluent `CodesignRun` builder. |
-| `sweepSpec` | `sweepSpec(name: string): SweepSpecBuilder` | Starts a fluent `CodesignSweep` builder. |
 | `validateRun` | `validateRun(input: RunSpecLike): ValidationResult` | Validates a run builder or plain run spec. |
-| `toSpec` | `toSpec(input: RunSpecLike): RunSpec` | Converts a builder or plain input into a JSON-shaped run spec. |
-| `run` | `run(input: RunSpecLike, options?: RunOptions): RunResult` | Executes one run with the built-in simulator. |
+| `toSpec` | `toSpec(input: RunSpecLike): RunSpec` | Converts a builder or plain input into a normalized run spec. |
+| `run` | `run(input: RunSpecLike, options?: RunOptions): RunResult` | Executes one run with the simulator. |
 | `manifest` | `manifest(input, result, options?): RunManifest` | Builds a manifest without writing files. |
-| `writeArtifacts` | `writeArtifacts(input, result, options?): WriteResult` | Writes run YAML, manifest JSON, and optional events JSONL. |
+| `writeArtifacts` | `writeArtifacts(input, result, options?): WriteResult` | Writes `run.yaml`, `run_manifest.yaml`, and optional `events.yaml`. |
+| `toYaml` | `toYaml(value): string` | Serializes a JavaScript value to YAML text. |
+| `loadYaml` | `loadYaml(path): unknown` | Loads a YAML file through the Go-side runtime helper. |
+| `writeYamlArtifact` | `writeYamlArtifact(type, value, options?): ArtifactRef` | Writes an arbitrary script-owned YAML artifact. |
+| `registerSource` | `registerSource(path): void` | Registers a helper source file for `program_manifest.yaml`. |
+| `registerCallbackSource` | `registerCallbackSource(kind, id, source): void` | Records where a callback device/policy/metric came from. |
 | `configHash` | `configHash(input: RunSpecLike): string` | Hashes the normalized run spec. |
 | `summarize` | `summarize(result: RunResult): string` | Produces a compact metric summary. |
-| `expandSweep` | `expandSweep(input): SweepCase[]` | Expands sweep axes without running cases. |
-| `runSweep` | `runSweep(input, options?): SweepResult` | Executes all sweep cases. |
-| `compareMetric` | `compareMetric(result, metricId, options?): MetricComparison` | Compares one metric across sweep cases. |
+| `compareMetric` | `compareMetric(result, metricId, options?): MetricComparison` | Compares one metric across a JavaScript loop-produced case table. |
 | `reduceValues` | `reduceValues(values: number[]): Record<string, number>` | Computes `count`, `min`, `max`, and `mean`. |
 
-## Core data types
+There is no `sweepSpec`, `runSweep`, or `expandSweep` export. Sweeps are plain JavaScript loops.
 
-The API returns lowerCamel JSON-shaped objects. This is intentional: Go structs are converted through JSON so JavaScript code sees `runId`, `eventType`, and `startNs` instead of Go field names.
+## Core types
 
 ```typescript
 type JsonObject = Record<string, unknown>;
 
 type RunSpecLike = RunSpec | RunSpecBuilder | { toSpec(): RunSpec };
+
+interface RuntimeContext {
+  entry?: string;
+  out?: string;
+  events?: boolean;
+  projectId?: string;
+  runId?: string;
+  strict?: boolean;
+}
 
 interface RunSpec {
   schemaVersion: number;
@@ -70,18 +81,18 @@ interface RunResult {
 }
 ```
 
+The API returns lowerCamel JSON-shaped objects. Go structs are converted through JSON/YAML so JavaScript code sees `runId`, `eventType`, and `startNs` rather than Go field names.
+
 ## RunSpecBuilder
 
-`RunSpecBuilder` describes one executable run. Each method returns the builder so calls can be chained.
+`RunSpecBuilder` describes one executable run. Each method returns the builder.
 
 | Method | Purpose |
 | --- | --- |
 | `experiment(id)` | Sets `experimentId`, which links artifacts back to research graph experiments. |
 | `backend(name)` | Sets the backend. Current built-in backend is `cpu-sim`. |
-| `tag(...tags)` | Reserved for fluent grammar symmetry; current `RunSpec` does not persist tags. |
-| `meta(key, value)` | Reserved for fluent grammar symmetry; current `RunSpec` does not persist metadata. |
 | `topology(fn)` | Configures devices through a `TopologyBuilder`. |
-| `workload(fn)` | Configures workload arrivals and stages through a `WorkloadBuilder`. |
+| `workload(fn)` | Configures arrivals and stages through a `WorkloadBuilder`. |
 | `policy(type, config?)` | Selects a Go policy implementation. |
 | `policyCallback(id, callback)` | Registers a JavaScript policy callback for this runtime. |
 | `metrics(fn)` | Configures metrics through a `MetricsBuilder`. |
@@ -92,18 +103,16 @@ interface RunResult {
 
 ## TopologyBuilder
 
-Topology methods append devices. Device IDs must be stable because workloads and event streams reference them.
-
 | Method | Device type | Notes |
 | --- | --- | --- |
-| `device(id, type, config?)` | Custom registered type | Use when you already know the Go device type. |
-| `cpu(id, config?)` | `simple_device` | Defaults to `speed: 1`, `lanes: 1`, family `cpu`. |
-| `accelerator(id, config?)` | `bandwidth_device` | GPU-like preset; accepts speed, bandwidth, setup, lanes. |
+| `device(id, type, config?)` | Custom registered type | Use when you know the Go device type. |
+| `cpu(id, config?)` | `simple_device` | CPU-family preset. |
+| `accelerator(id, config?)` | `bandwidth_device` | GPU-like preset. |
 | `bandwidthDevice(id, config)` | `bandwidth_device` | Explicit compute plus transfer model. |
-| `gpu(id, config?)` | `bandwidth_device` | Generic GPU family preset. |
-| `appleMSeries(id, config?)` | `bandwidth_device` | Unified-memory Apple-family preset. |
-| `nvidiaBlackwell(id, config?)` | `bandwidth_device` | NVIDIA Blackwell-style preset. |
-| `disaggregatedMemory(id, config?)` | `bandwidth_device` | Disaggregated-memory-style preset. |
+| `gpu(id, config?)` | `bandwidth_device` | Generic GPU preset. |
+| `appleMSeries(id, config?)` | `bandwidth_device` | Apple-family preset. |
+| `nvidiaBlackwell(id, config?)` | `bandwidth_device` | NVIDIA-family preset. |
+| `disaggregatedMemory(id, config?)` | `bandwidth_device` | Disaggregated-memory preset. |
 | `jsDevice(id, callback, config?)` | `js_device` | Runtime-local JavaScript callback device. |
 | `use(fragment)` | n/a | Applies a reusable topology fragment. |
 
@@ -117,51 +126,23 @@ Return an estimate-like object with `startNs`, `durationNs`, `finishNs`, and opt
 
 ## WorkloadBuilder
 
-Workloads define request arrivals. Stages define the per-request tasks.
-
 | Method | Purpose |
 | --- | --- |
-| `fixed({ count, interarrivalNs? })` | Creates evenly spaced arrivals. |
-| `poisson({ count, meanInterarrivalNs, seed? })` | Creates deterministic pseudo-random interarrival arrivals. |
-| `bursty({ bursts, burstSize, intraBurstInterarrivalNs?, gapNs })` | Creates groups of arrivals separated by gaps. |
-| `trace({ arrivalsNs })` | Uses explicit arrival timestamps. |
-| `openLoop({ count, interarrivalNs })` | Creates externally paced fixed arrivals. |
-| `closedLoop({ clients?, requestsPerClient?, requests?, thinkNs? })` | Creates deterministic client/request expansion with think time. |
+| `fixed({ count, interarrivalNs? })` | Deterministic evenly spaced arrivals. |
+| `poisson({ count, meanInterarrivalNs, seed? })` | Deterministic pseudo-random interarrival arrivals. |
+| `bursty({ bursts, burstSize, intraBurstInterarrivalNs?, gapNs })` | Groups of arrivals separated by gaps. |
+| `trace({ arrivalsNs })` | Explicit arrival timestamps. |
+| `openLoop({ count, interarrivalNs })` | Externally paced arrivals. |
+| `closedLoop({ clients?, requestsPerClient?, requests?, thinkNs? })` | Client/request expansion with think time. |
 | `type(kind, config?)` | Selects a custom registered workload type. |
 | `stage(id, config)` | Appends a stage. |
 | `use(fragment)` | Applies a reusable workload fragment. |
 
-Stage config fields:
+## Metrics and policies
 
-| Field | Meaning |
-| --- | --- |
-| `computeUnits` | Abstract compute work consumed by device speed. |
-| `bytesIn`, `bytesOut` | Transfer sizes used by bandwidth devices. |
-| `supportedDevices` | Optional allow-list of device IDs. Empty means every device can run the stage. |
-| `accessPattern`, `stride`, `divergenceFactor`, `branchCount` | Metadata for richer experiments and future backends. |
-| `mathCycles`, `memoryBytes` | Optional split compute/memory descriptors. |
-| `config` | Free-form stage-specific metadata. |
+Built-in policies include `first_available`, `min_finish_time`, `round_robin`, and `prefer_accel_unless_small`.
 
-## Policy and metric types
-
-Built-in policies:
-
-| Policy | Behavior |
-| --- | --- |
-| `first_available` | Chooses the first compatible device. |
-| `min_finish_time` | Chooses the compatible device with the earliest estimated finish time. |
-
-Built-in metrics:
-
-| Metric builder | Metric type | Unit |
-| --- | --- | --- |
-| `requestCount(id?)` | `request_count` | `requests` |
-| `latencyP95(id?)` | `latency_p95` | `ns` |
-| `tasksByDevice(id?)` | `tasks_by_device` | `tasks` |
-| `taskTimeByDevice(id?)` | `task_time_by_device` | `ns` |
-| `deviceUtilization(id?)` | `device_utilization` | `ratio` |
-| `metric(id, type?, config?)` | Custom registered metric | metric-specific |
-| `callback(id, fn, config?)` | `js_metric` | callback-specific |
+Metric builders include `requestCount`, `latencyP95`, `tasksByDevice`, `taskTimeByDevice`, `deviceUtilization`, `metric`, and `callback`.
 
 Metric callback signature:
 
@@ -169,90 +150,71 @@ Metric callback signature:
 (events: Event[]) => unknown | { value: unknown; unit?: string }
 ```
 
-If the callback returns `{ value, unit }`, the result uses that value and unit. Otherwise the raw return value becomes the metric value.
+## YAML artifact APIs
 
-## SweepSpecBuilder
+`writeArtifacts(input, result, options?)` writes:
 
-Sweeps expand a base run over Cartesian axes.
-
-| Method | Purpose |
-| --- | --- |
-| `id(id)` | Sets the stable sweep ID. Defaults to the sweep name. |
-| `base(input)` | Sets the base `RunSpec`. Accepts a builder or plain spec. |
-| `axis(name, path, values)` | Adds one Cartesian axis. |
-| `use(fragment)` | Applies a reusable sweep fragment. |
-| `toSpec()` | Returns the plain `SweepSpec`. |
-| `expand()` | Returns all expanded cases without running. |
-| `run(options?)` | Runs all cases and returns a `SweepResult`. |
-
-Supported path families:
-
-| Path family | Example |
-| --- | --- |
-| Backend | `backend` |
-| Workload fields | `workload.count`, `workload.interarrivalNs`, `workload.config.seed` |
-| Stage fields by ID | `workload.stages.infer.computeUnits`, `workload.stages.infer.bytesIn` |
-| Policy config | `policy.temperature`, `policy.threshold`, or another key under the policy config object |
-| Device config by ID | `topology.devices.accel0.config.speed` |
-
-Prefer named device and stage IDs over array indexes. This keeps sweeps stable when topology or workload order changes.
-
-## Artifact APIs
-
-### `manifest(input, result, options?)`
-
-Builds a `RunManifest` without writing files.
-
-Options:
-
-| Field | Purpose |
-| --- | --- |
-| `startedAt` | RFC3339 timestamp. Defaults to current time. |
-| `projectId` | Optional project provenance. |
-
-### `writeArtifacts(input, result, options?)`
-
-Writes artifacts and returns paths relative to `out`.
+```text
+experiments/<experimentId>/runs/<runId>_<backend>/run.yaml
+experiments/<experimentId>/runs/<runId>_<backend>/run_manifest.yaml
+experiments/<experimentId>/runs/<runId>_<backend>/events.yaml   # when events:true
+```
 
 Options:
 
 | Field | Purpose |
 | --- | --- |
 | `out` | Output root. Defaults to `.`. |
-| `events` | Writes `events.jsonl` when true. |
+| `events` | Writes `events.yaml` when true. |
 | `startedAt` | RFC3339 timestamp used in manifest. |
 | `projectId` | Optional project provenance. |
 
-The write layout is deterministic:
-
-```text
-experiments/<experimentId>/runs/<runId>_<backend>/run.yaml
-experiments/<experimentId>/runs/<runId>_<backend>/run_manifest.json
-experiments/<experimentId>/runs/<runId>_<backend>/events.jsonl
-```
-
-## Comparison APIs
-
-`compareMetric(result, metricId, options?)` reads one numeric metric across sweep cases.
-
-Options:
-
-| Field | Purpose |
-| --- | --- |
-| `baselineCase` | Case ID to compare against. Defaults to the first case. |
-| `lowerIsBetter` | Computes improvement as baseline/value when true, value/baseline when false. |
-
-The result contains rows with `metricValue`, `delta`, `ratio`, and `improvement`, plus reductions over all metric values.
-
-`reduceValues(values)` returns:
+Use `writeYamlArtifact(type, value, options?)` for script-owned summaries:
 
 ```javascript
-{ count: number, min: number, max: number, mean: number }
+codesign.writeYamlArtifact("experiment_summary", summary, {
+  out: ctx.out,
+  path: "experiment_summary.yaml",
+});
 ```
 
-## Callback policies
+## Program provenance
 
-`policyCallback(id, callback)` registers a runtime-local JavaScript policy. The callback receives the task, compatible device IDs, simulator state, and candidate scores.
+The in-process experiment runner writes:
+
+```text
+program/program_manifest.yaml
+```
+
+Register helper files and callback locations explicitly:
+
+```javascript
+codesign.registerSource("../lib/devices.js");
+codesign.registerCallbackSource("device", "pipe0", "../lib/devices.js:pipelinedDevice");
+```
+
+The program manifest records the entry script hash, helper hashes, selected runtime modules, and callback source references.
+
+## Plain JavaScript loops instead of sweep specs
+
+```javascript
+const cases = [];
+for (const speed of [10, 20, 40]) {
+  const run = buildRun({ speed });
+  const result = run.run({ runId: `speed-${speed}` });
+  codesign.writeArtifacts(run, result, { out: ctx.out, events: ctx.events });
+  cases.push({ caseId: `speed-${speed}`, runId: result.runId, values: { speed }, metrics: result.metrics });
+}
+
+const comparison = codesign.compareMetric({ sweepId: "speed-loop", cases }, "latency_p95", {
+  baselineCase: "speed-10",
+  lowerIsBetter: true,
+});
+```
+
+`compareMetric` expects an object with `cases[]`; each case needs `caseId`, `runId`, `values`, and `metrics`.
+
+## Callback policies
 
 ```javascript
 .policyCallback("choose-fastest", (task, candidateDeviceIds, state, scores) => {
@@ -260,31 +222,9 @@ The result contains rows with `metricValue`, `delta`, `ratio`, and `improvement`
 })
 ```
 
-Return either a device ID string or an object `{ deviceId: string }`.
+A callback may also return `{ deviceId }`. The scheduler records the choice in the event stream.
 
-## ValidationResult
-
-Validation returns issues instead of throwing for ordinary spec problems.
-
-```typescript
-interface ValidationResult {
-  issues: Array<{ code: string; path: string; message: string }>;
-}
-```
-
-`run()` throws when validation fails because executing an invalid spec would produce misleading artifacts.
-
-## Troubleshooting
-
-| Problem | Cause | Solution |
-| --- | --- | --- |
-| Unknown workload, policy, device, or metric type | The built-in registry does not include that type. | Use a built-in type, add a Go registry implementation, or use a JS callback where available. |
-| JavaScript callback sees unexpected field names | Callback inputs must be JSON-shaped, not Go reflection values. | Use lowerCamel fields such as `fallback.startNs`, `task.computeUnits`, and `event.eventType`. |
-| `compareMetric` says a metric is missing | The sweep cases did not compute that metric or it is non-numeric. | Add the metric to the base run and rerun the sweep. |
-| `writeArtifacts` writes to `.` | No `out` option was supplied or it was blank. | Pass `out: "artifacts"` or another explicit directory. |
-| Sweep expansion fails for a path | The path is not one of the intentionally supported mutation paths. | Use named stage/device paths listed above or add a Go path handler. |
-
-## See Also
+## See also
 
 - `codesign-js-user-guide`
 - `codesign-experiments`

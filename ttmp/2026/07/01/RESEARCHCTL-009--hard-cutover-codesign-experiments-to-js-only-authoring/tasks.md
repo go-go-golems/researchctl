@@ -43,9 +43,9 @@
 
 ## Phase 5: Docs, examples, and end-to-end validation
 
-- [ ] Update codesign user guide and API reference to JS-only authoring
-- [ ] Update `experiments-js/SHARED-BRIEF.md` for the new CLI and YAML artifact contract
-- [ ] Update or remove xgoja-jsverbs references that imply it is the primary experiment runner
-- [ ] Run representative `experiments-js/ch*/` scripts through `researchctl experiment run`
-- [ ] Run `go test ./...`
-- [ ] Update diary, changelog, doc relations, and commit final implementation state
+- [x] Update codesign user guide and API reference to JS-only authoring
+- [x] Update `experiments-js/SHARED-BRIEF.md` for the new CLI and YAML artifact contract
+- [x] Update or remove xgoja-jsverbs references that imply it is the primary experiment runner
+- [x] Run representative `experiments-js/ch*/` scripts through `researchctl experiment run`
+- [x] Run `go test ./...` and record the remaining unrelated workbench REPL-session failure
+- [x] Update diary, changelog, doc relations, and commit final implementation state

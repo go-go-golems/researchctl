@@ -1,7 +1,7 @@
 ---
 Title: "Codesign JavaScript User Guide"
 Slug: "codesign-js-user-guide"
-Short: "Run CPU/GPU codesign simulations, sweeps, and comparisons from explicit go-go-goja runtimes."
+Short: "Run CPU/GPU codesign simulations and comparisons from JavaScript experiment programs."
 Topics:
 - codesign
 - javascript
@@ -10,7 +10,6 @@ Topics:
 Commands:
 - experiment
 - experiment run
-- experiment run-sweep
 Flags:
 - out
 - events
@@ -20,214 +19,176 @@ ShowPerDefault: true
 SectionType: Tutorial
 ---
 
-The `codesign` JavaScript API is the interactive workbench API for CPU/GPU codesign experiments. It builds `CodesignRun` and `CodesignSweep` specs, executes the deterministic Go simulator, writes artifacts, and computes comparison summaries.
+The `codesign` JavaScript API is the experiment-program API for CPU/GPU codesign simulations. A script builds one or more `RunSpec` values, runs them through the deterministic Go simulator, writes YAML artifacts, and optionally compares cases.
 
-This API is side-effectful by design: `run`, `runSweep`, and `writeArtifacts` execute simulations and may write files. For that reason, `require("codesign")` is not exposed while loading research project `.js` files. Use it in explicit go-go-goja REPLs, jsverbs scripts, workbench runtimes, xgoja-generated binaries, or CLI-backed experiment workflows where execution is expected.
-
-## Generate an xgoja workbench host
-
-The repository includes an xgoja/v2 provider package for both JavaScript modules and an example generated host. Use it when you want a standalone binary with `run`, `repl`, and `jsverbs` commands:
+Use the CLI as the primary runner:
 
 ```bash
-xgoja doctor -f examples/xgoja/researchctl-jsverbs/xgoja.yaml
-xgoja gen-dts -f examples/xgoja/researchctl-jsverbs/xgoja.yaml --out /tmp/researchctl-jsverbs.d.ts
-xgoja build -f examples/xgoja/researchctl-jsverbs/xgoja.yaml
-./dist/researchctl-jsverbs verbs codesign run-canonical
+researchctl experiment run experiments-js/ch10-pipelining/pipelined-overlap.js \
+  --out /tmp/researchctl-js-first/ch10-pipelining/pipelined-overlap \
+  --events \
+  --project-id researchctl-codesign-study
 ```
 
-This is an explicit workbench runtime, so it may expose `codesign`. Project `.js` loading remains restricted to the safe `researchctl` module.
+Project `.js` loading remains restricted to `require("researchctl")`; it must not execute simulations. Experiment `.js` files are explicit execution and may use `require("codesign")`.
 
-## Build and run one experiment
-
-A `CodesignRun` combines topology, workload, policy, and metrics. The fluent builder returns a plain run spec through `toSpec()` and can execute directly through `run()`.
+## Minimal experiment program
 
 ```javascript
 const codesign = require("codesign");
+const ctx = codesign.context();
 
-const run = codesign.runSpec("two-device break-even")
-  .experiment("EXP-001")
-  .backend("cpu-sim")
-  .topology(t => t
-    .cpu("cpu0", { speed: 1 })
-    .accelerator("accel0", { speed: 10, setupNs: 500 }))
-  .workload(w => w
-    .fixed({ count: 100, interarrivalNs: 100 })
-    .stage("infer", {
-      computeUnits: 10000,
-      supportedDevices: ["cpu0", "accel0"],
-    }))
-  .policy("min_finish_time")
-  .metrics(m => m
-    .latencyP95()
-    .tasksByDevice()
-    .deviceUtilization());
+function buildRun(computeUnits) {
+  return codesign.runSpec(`offload compute=${computeUnits}`)
+    .experiment("EXP-OFFLOAD")
+    .backend("cpu-sim")
+    .topology(t => t
+      .cpu("cpu0", { speed: 1 })
+      .accelerator("accel0", { speed: 10, setupNs: 500 }))
+    .workload(w => w
+      .fixed({ count: 100, interarrivalNs: 100 })
+      .stage("infer", { computeUnits, supportedDevices: ["cpu0", "accel0"] }))
+    .policy("min_finish_time")
+    .metrics(m => m.latencyP95("latency_p95").tasksByDevice("tasks_by_device"));
+}
 
-const result = run.run({ runId: "run-001" });
-console.log(codesign.summarize(result));
-```
-
-The builder uses scoped callbacks so each part of the model has its own vocabulary. This keeps topology methods away from workload methods and makes fragments easy to compose.
-
-## Validate before running
-
-Validation catches missing experiment IDs, invalid devices, unsupported workload stages, and unknown metric types before the simulator starts.
-
-```javascript
+const run = buildRun(10000);
 const validation = run.validate();
-if (validation.issues.length > 0) {
+if (validation.issues.length) {
   throw new Error(JSON.stringify(validation.issues, null, 2));
 }
-```
 
-Use `codesign.validateRun(spec)` when the input is a plain object rather than a builder.
-
-## Write artifacts
-
-`writeArtifacts` writes the normalized run spec, run manifest, and optionally the full event stream. Use it when a workbench run should become evidence for a research graph.
-
-```javascript
-const result = codesign.run(run, { runId: "artifact-run" });
+const result = run.run({ runId: ctx.runId || "offload-10000" });
 const written = codesign.writeArtifacts(run, result, {
-  out: "artifacts",
-  events: true,
-  startedAt: "2026-07-01T12:00:00Z",
-  projectId: "researchctl-codesign-study",
+  out: ctx.out,
+  events: ctx.events,
+  projectId: ctx.projectId,
 });
 
-console.log(written.manifestPath);
-console.log(written.manifest.configHash);
+codesign.writeYamlArtifact("experiment_summary", {
+  experimentId: "EXP-OFFLOAD",
+  runId: result.runId,
+  metrics: result.metrics,
+  artifacts: written,
+}, { out: ctx.out, path: "experiment_summary.yaml" });
 ```
 
-Manifests include workload type, device types, metrics, event count, config hash, and artifact references. Sweep-generated manifests also include `parentSweepId` and `sweptValues`.
+## YAML artifacts
 
-## Use richer workloads
+`writeArtifacts` writes generated evidence:
 
-Workloads generate request arrivals. The simulator consumes workload requests through the Go workload registry, so new workload families do not require rewriting the simulator loop.
-
-```javascript
-codesign.runSpec("bursty traffic")
-  .experiment("EXP-BURST")
-  .backend("cpu-sim")
-  .topology(t => t.cpu("cpu0").gpu("gpu0"))
-  .workload(w => w
-    .bursty({ bursts: 3, burstSize: 20, intraBurstInterarrivalNs: 10, gapNs: 5000 })
-    .stage("infer", { computeUnits: 8000, supportedDevices: ["cpu0", "gpu0"] }))
-  .policy("min_finish_time")
-  .metrics(m => m.latencyP95().tasksByDevice());
+```text
+experiments/<experimentId>/runs/<runId>_<backend>/run.yaml
+experiments/<experimentId>/runs/<runId>_<backend>/run_manifest.yaml
+experiments/<experimentId>/runs/<runId>_<backend>/events.yaml   # when events:true
 ```
 
-| Workload | Use it when | Key options |
-| --- | --- | --- |
-| `fixed` | You need deterministic evenly spaced arrivals. | `count`, `interarrivalNs` |
-| `poisson` | You want deterministic pseudo-random interarrival times. | `count`, `meanInterarrivalNs`, `seed` |
-| `bursty` | You want request bursts separated by quiet periods. | `bursts`, `burstSize`, `intraBurstInterarrivalNs`, `gapNs` |
-| `trace` | You already have explicit arrival timestamps. | `arrivalsNs` |
-| `openLoop` | You want explicit externally paced arrivals. | `count`, `interarrivalNs` |
-| `closedLoop` | You want deterministic client/request expansion with think time. | `clients`, `requestsPerClient`, `requests`, `thinkNs` |
+The runner also writes program provenance:
 
-## Run sweeps
-
-Sweeps expand axes over a base run spec. They are useful for comparing sensitivity to accelerator speed, setup cost, request count, stage size, memory bandwidth, or policy options.
-
-```javascript
-const base = codesign.runSpec("offload base")
-  .experiment("EXP-SWEEP")
-  .backend("cpu-sim")
-  .topology(t => t.cpu("cpu0").nvidiaBlackwell("gpu0", { speed: 20 }))
-  .workload(w => w
-    .fixed({ count: 100, interarrivalNs: 100 })
-    .stage("infer", { computeUnits: 10000, bytesIn: 1024, supportedDevices: ["cpu0", "gpu0"] }))
-  .policy("min_finish_time")
-  .metrics(m => m.latencyP95().tasksByDevice().deviceUtilization());
-
-const sweep = codesign.sweepSpec("offload-speed-sweep")
-  .base(base)
-  .axis("gpuSpeed", "topology.devices.gpu0.config.speed", [10, 20, 40])
-  .axis("computeUnits", "workload.stages.infer.computeUnits", [5000, 10000]);
-
-const sweepResult = sweep.run({ out: "artifacts", events: false });
-console.log(sweepResult.cases.length); // 6
+```text
+program/program_manifest.yaml
 ```
 
-Supported sweep paths intentionally cover the common experiment knobs: `backend`, workload fields, named workload stage fields, policy config, and named device config.
+`run.yaml` is a normalized data projection of the run. It is not the source of truth. The source of truth is the JavaScript program.
 
-## Compare sweep results
+## Plain JavaScript loops for sweeps
 
-`compareMetric` turns sweep output into rows relative to a baseline case. Use `lowerIsBetter: true` for latency, duration, and memory pressure metrics. Use `lowerIsBetter: false` for throughput or score metrics where larger is better.
+There is no sweep builder API. Use ordinary loops.
 
 ```javascript
-const comparison = codesign.compareMetric(sweepResult, "latency_p95", {
-  baselineCase: "case-001",
+const cases = [];
+for (const speed of [5, 10, 20]) {
+  const run = buildRun({ speed });
+  const result = run.run({ runId: `speed-${speed}` });
+  codesign.writeArtifacts(run, result, { out: ctx.out, events: false, projectId: ctx.projectId });
+  cases.push({
+    caseId: `speed-${speed}`,
+    runId: result.runId,
+    values: { speed },
+    metrics: result.metrics,
+  });
+}
+
+const comparison = codesign.compareMetric({ sweepId: "speed-loop", cases }, "latency_p95", {
+  baselineCase: "speed-5",
   lowerIsBetter: true,
 });
 
-for (const row of comparison.rows) {
-  console.log(row.caseId, row.metricValue, row.improvement);
-}
-
-console.log(comparison.reductions.mean);
+codesign.writeYamlArtifact("experiment_summary", {
+  cases,
+  comparison,
+}, { out: ctx.out, path: "experiment_summary.yaml" });
 ```
 
-## Use device families and device-derived metrics
+Loops are more expressive than a path-mutation sweep DSL and are callback-safe because every case runs in the same JavaScript runtime that registered its callbacks.
 
-Device-family builders are presets over the same underlying device specs. They make notebooks more expressive while still producing plain `DeviceSpec` values.
+## Register callback provenance
+
+Callback devices, policies, and metrics are functions. `run.yaml` can record `type: js_device` and `callbackId`, but it cannot record the function body. Register helper sources explicitly so `program_manifest.yaml` is useful.
 
 ```javascript
-const run = codesign.runSpec("device families")
-  .experiment("EXP-FAMILY")
-  .backend("cpu-sim")
-  .topology(t => t
-    .cpu("cpu0", { speed: 1 })
-    .appleMSeries("m3", { speed: 12 })
-    .nvidiaBlackwell("b200", { speed: 80, bandwidthBytesPerNs: 8192 }))
-  .workload(w => w
-    .fixed({ count: 50, interarrivalNs: 100 })
-    .stage("infer", { computeUnits: 12000, bytesIn: 4096, supportedDevices: ["cpu0", "m3", "b200"] }))
-  .policy("min_finish_time")
-  .metrics(m => m.taskTimeByDevice().deviceUtilization());
+const { pipelinedDevice } = require("../lib/devices");
+codesign.registerSource("../lib/devices.js");
+codesign.registerCallbackSource("device", "pipe0", "../lib/devices.js:pipelinedDevice");
 ```
 
-The current simulator remains a deterministic CPU-side model. Family names and config fields make studies readable and preserve provenance; they are not a substitute for a hardware backend.
-
-## Extend with JavaScript callbacks
-
-Callback devices, policies, and metrics are for workbench exploration before a concept deserves a Go implementation. Keep callbacks deterministic if you want reproducible artifacts.
+Then use the callback device:
 
 ```javascript
-const callbackRun = codesign.runSpec("callback prototype")
-  .experiment("EXP-CALLBACK")
+codesign.runSpec("pipelined overlap")
+  .experiment("EXP-PIPE")
   .backend("cpu-sim")
-  .topology(t => t
-    .cpu("cpu0")
-    .jsDevice("js0", (phase, task, state, fallback) => ({
-      startNs: fallback.startNs,
-      durationNs: 1,
-      finishNs: fallback.startNs + 1,
-      score: fallback.startNs + 1,
-    }), { speed: 100 }))
-  .workload(w => w
-    .fixed({ count: 2, interarrivalNs: 0 })
-    .stage("infer", { computeUnits: 100, supportedDevices: ["cpu0", "js0"] }))
-  .policyCallback("choose-js", () => "js0")
-  .metrics(m => m.callback("completed", events => ({
-    value: events.filter(e => e.eventType === "request_completed").length,
-    unit: "requests",
-  })));
+  .topology(t => t.use(pipelinedDevice("pipe0", {
+    speed: 20,
+    bandwidthBytesPerNs: 8,
+  })))
 ```
 
-Move callbacks into Go when they become part of the product runtime. Go implementations are easier to test, lint, document, and reuse from the CLI.
+## Use YAML helpers from scripts
+
+The runtime intentionally does not expose `fs`, `path`, `process`, or `crypto`. Use narrow Go-side helpers instead:
+
+```javascript
+const config = codesign.loadYaml("experiments-js/configs/case-table.yaml");
+const yamlText = codesign.toYaml({ ok: true });
+codesign.writeYamlArtifact("case_table", config, { out: ctx.out, path: "case_table.yaml" });
+```
+
+## Device families and callbacks
+
+Device-family builders are presets over device specs:
+
+```javascript
+.topology(t => t
+  .cpu("cpu0", { speed: 1 })
+  .appleMSeries("m3", { speed: 12 })
+  .nvidiaBlackwell("b200", { speed: 80, bandwidthBytesPerNs: 8192 }))
+```
+
+Use callbacks for exploratory formulas before promoting them to Go:
+
+```javascript
+.jsDevice("js0", (phase, task, state, fallback) => ({
+  startNs: fallback.startNs,
+  durationNs: 1,
+  finishNs: fallback.startNs + 1,
+  score: fallback.startNs + 1,
+}), { speed: 100 })
+```
+
+Keep callbacks deterministic: no wall-clock time, no unseeded randomness, and no hidden external state.
 
 ## Troubleshooting
 
 | Problem | Cause | Solution |
 | --- | --- | --- |
-| `require("codesign")` fails in a project `.js` file | Project loading intentionally exposes only `researchctl`. | Run the script in an explicit workbench/jsverbs runtime, or use the CLI experiment commands. |
-| `run()` reports validation issues | The spec is missing required fields or references an unknown device, policy, metric, or workload type. | Call `toSpec()` and inspect topology, workload stages, policy, and metrics. |
-| A sweep path fails | Sweep path support is deliberate, not a generic object mutator. | Use supported paths such as `workload.count`, `workload.stages.<id>.computeUnits`, or `topology.devices.<id>.config.speed`. |
-| Callback behavior is not reproducible | The callback uses randomness, time, or external state. | Pass a seed through config or move the behavior to a deterministic Go implementation. |
-| Artifacts appear in the current directory | `sweep.run({ out: "" })` or `writeArtifacts({ out: "" })` falls back to `.`. | Pass an explicit output directory. |
+| `researchctl experiment run foo.yaml` fails | YAML is no longer an authoring input. | Run an `experiment.js` program. |
+| `require("codesign")` fails in a project `.js` file | Project loading exposes only `researchctl`. | Use `researchctl experiment run <experiment.js>`. |
+| Callback artifacts are not reproducible | Source files were not registered. | Call `registerSource` and `registerCallbackSource`. |
+| Artifacts appear in the current directory | No `--out` or `ctx.out` was provided. | Pass `--out` to the CLI and use `ctx.out` in scripts. |
+| A comparison has missing metrics | A case row did not include the metric id. | Ensure every loop case pushes `metrics: result.metrics`. |
 
-## See Also
+## See also
 
 - `codesign-js-api-reference`
 - `codesign-experiments`

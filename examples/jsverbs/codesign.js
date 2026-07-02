@@ -116,39 +116,48 @@ __verb__("buildWorkloadVariants", {
   short: "Run fixed, poisson, bursty, trace, open-loop, and closed-loop workload examples"
 });
 
-function speedSweepBuilder() {
-  const base = codesign.runSpec("offload sweep base")
-    .experiment("EXP-SWEEP")
-    .backend("cpu-sim")
-    .topology(t => t.cpu("cpu0", { speed: 1 }).nvidiaBlackwell("gpu0", { speed: 20, bandwidthBytesPerNs: 4096 }))
-    .workload(w => w
-      .fixed({ count: 10, interarrivalNs: 100 })
-      .stage("infer", { computeUnits: 1000, bytesIn: 1024, supportedDevices: ["cpu0", "gpu0"] }))
-    .policy("min_finish_time")
-    .metrics(m => m.latencyP95().tasksByDevice().deviceUtilization());
-
-  return codesign.sweepSpec("offload-speed-sweep")
-    .base(base)
-    .axis("gpuSpeed", "topology.devices.gpu0.config.speed", [10, 20, 40])
-    .axis("computeUnits", "workload.stages.infer.computeUnits", [500, 1000]);
+function speedLoopCases({ write = false, out = "artifacts/jsverbs/sweeps" } = {}) {
+  const cases = [];
+  let idx = 0;
+  for (const gpuSpeed of [10, 20, 40]) {
+    for (const computeUnits of [500, 1000]) {
+      idx++;
+      const caseId = "case-" + String(idx).padStart(3, "0");
+      const run = codesign.runSpec("offload loop " + caseId)
+        .experiment("EXP-SWEEP")
+        .backend("cpu-sim")
+        .topology(t => t.cpu("cpu0", { speed: 1 }).nvidiaBlackwell("gpu0", { speed: gpuSpeed, bandwidthBytesPerNs: 4096 }))
+        .workload(w => w
+          .fixed({ count: 10, interarrivalNs: 100 })
+          .stage("infer", { computeUnits, bytesIn: 1024, supportedDevices: ["cpu0", "gpu0"] }))
+        .policy("min_finish_time")
+        .metrics(m => m.latencyP95().tasksByDevice().deviceUtilization());
+      const result = run.run({ runId: "loop-" + caseId });
+      if (write) {
+        codesign.writeArtifacts(run, result, { out, events: false });
+      }
+      cases.push({ caseId, runId: result.runId, values: { gpuSpeed, computeUnits }, metrics: result.metrics, manifest: { runId: result.runId } });
+    }
+  }
+  return { sweepId: "plain-js-speed-loop", cases };
 }
 
 function expandSpeedSweep() {
-  const cases = speedSweepBuilder().expand();
+  const result = speedLoopCases({ write: false });
   return {
-    caseCount: cases.length,
-    firstCase: cases[0],
-    lastCaseValues: cases[cases.length - 1].values
+    caseCount: result.cases.length,
+    firstCase: result.cases[0],
+    lastCaseValues: result.cases[result.cases.length - 1].values
   };
 }
 
 __verb__("expandSpeedSweep", {
-  short: "Expand the speed/compute Cartesian sweep without running it"
+  short: "Build the speed/compute Cartesian case table without writing artifacts"
 });
 
 function runSpeedSweep(out) {
   const outputRoot = out || "artifacts/jsverbs/sweeps";
-  const result = speedSweepBuilder().run({ out: outputRoot, events: false });
+  const result = speedLoopCases({ write: true, out: outputRoot });
   return {
     sweepId: result.sweepId,
     caseCount: result.cases.length,
@@ -158,14 +167,14 @@ function runSpeedSweep(out) {
 }
 
 __verb__("runSpeedSweep", {
-  short: "Run the speed/compute sweep and write per-case artifacts",
+  short: "Run the speed/compute loop and write per-case YAML artifacts",
   fields: {
-    out: { type: "string", default: "artifacts/jsverbs/sweeps", description: "Output directory for generated sweep artifacts" }
+    out: { type: "string", default: "artifacts/jsverbs/sweeps", description: "Output directory for generated loop artifacts" }
   }
 });
 
 function compareSpeedSweep() {
-  const result = speedSweepBuilder().run({ out: "artifacts/jsverbs/compare", events: false });
+  const result = speedLoopCases({ write: true, out: "artifacts/jsverbs/compare" });
   const comparison = codesign.compareMetric(result, "latency_p95", {
     baselineCase: "case-001",
     lowerIsBetter: true
@@ -179,7 +188,7 @@ function compareSpeedSweep() {
 }
 
 __verb__("compareSpeedSweep", {
-  short: "Run a sweep and compare latency_p95 against the first case"
+  short: "Run a plain JavaScript loop and compare latency_p95 against the first case"
 });
 
 function deviceFamilyRun() {
@@ -282,7 +291,7 @@ function writeCanonicalArtifacts(out) {
 }
 
 __verb__("writeCanonicalArtifacts", {
-  short: "Run the canonical simulation and write run.yaml, manifest, and events.jsonl",
+  short: "Run the canonical simulation and write run.yaml, run_manifest.yaml, and events.yaml",
   fields: {
     out: { type: "string", default: "artifacts/jsverbs/runs", description: "Output directory for generated run artifacts" }
   }
@@ -292,7 +301,7 @@ function summarizeCodesignApiSurface() {
   return {
     runSpec: buildRunSpec().kind,
     workloadVariants: buildWorkloadVariants().length,
-    sweepCases: speedSweepBuilder().expand().length,
+    sweepCases: speedLoopCases({ write: false }).cases.length,
     callbackCompletedRequests: callbackRun().completedRequests
   };
 }
