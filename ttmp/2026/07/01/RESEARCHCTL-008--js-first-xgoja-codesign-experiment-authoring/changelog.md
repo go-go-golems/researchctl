@@ -34,3 +34,12 @@ Validated and staged JS-first experiments for ch17 disaggregation (D1-D3) and ch
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch17-disaggregation/DESIGN.md — ch17 design
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch18-kv-cache/DESIGN.md — ch18 design
 
+
+## 2026-07-01
+
+Implemented the full 36-experiment program via 6 parallel subagents (one per chapter group) + demo-first reference; fixed 2 SIGTERM-timeout agents; smoke-tested all 36 (pass); aggregated results into a validated-results vault article (go-go-parc 86c721e).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/experiments-js/ch10-pipelining/pipelined-overlap.js — Canonical reference demo for the JS-first workflow
+

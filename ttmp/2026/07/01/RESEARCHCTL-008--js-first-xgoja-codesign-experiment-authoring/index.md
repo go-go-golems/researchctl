@@ -13,13 +13,18 @@ Topics:
 DocType: index
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: experiments-js/lib/devices.js
+      Note: Shared JS device fragments (pipelined/divergence/accessPattern/reuse) used by all experiments
+    - Path: experiments-js/lib/metrics.js
+      Note: Shared JS metric fragments (goodput/tailLatency/idleFraction/throughput)
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-07-01T14:15:53.149654979-07:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # JS-first xgoja codesign experiment authoring
 

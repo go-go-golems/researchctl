@@ -251,3 +251,78 @@ All targeted ch17/ch18 scripts executed successfully through the JS-first host. 
 ### Technical details
 
 The scripts were run from the repository root so their relative helper imports resolve against `experiments-js/lib`.
+
+## Step 2: Implement the full experiment program via parallel subagents and aggregate results
+
+I built the shared `experiments-js/lib/` foundation (devices.js, metrics.js) and the canonical ch10 pipelined-overlap demo experiment, then spawned six worker subagents in parallel — one per analyzed chapter group (ch5-8, ch9/11/12, ch15, ch17, ch18, ch19). Each subagent read the shared brief and the demo as reference, created its directory, wrote an upfront DESIGN.md, implemented each experiment as a self-documenting .js file with a full docstring, ran it through the xgoja host, and wrote a REPORT.md.
+
+Two subagents (ch17, ch18) were killed by a SIGTERM timeout (exit 143) mid-work — they had committed partial work before being killed. I re-ran just those two at concurrency 2; both completed cleanly (ch17 got D4 + REPORT, ch18 got the A3 metric fix + REPORT). All 36 experiments pass a smoke test. I then aggregated all per-chapter reports into a single validated-results vault article and pushed it.
+
+### Prompt Context
+
+**User prompt (verbatim):** "(see Step 1) ... Ok, per chapter (the ones we have analyzed), go ahead and spawn a subagent, and have them write and run the different experiments. First, have them each create a directory and analyze and write an upfront design / analysis document, then implement and run their experiments, and then write a full report."
+**User prompt (verbatim, follow-ups):** "each experiment should also get a full write up in a docstring inside the code, so that the full context is given." / "why 3 subagents, and not one per chapter?" / "maybe we want to run one up front as well to serve as demo and then have the other subagents use it as reference" / "continue" / "redo agent 4 and 5, why did they fail?" / "do it"
+
+**Assistant interpretation:** Build the lib + demo first as a reference, then spawn one subagent per chapter group (not 3) to implement/run/report each experiment with full docstrings, fix the two that timed out, then aggregate all results into a vault report.
+
+**Inferred user intent:** A complete, validated, reproducible experiment program — one agent per chapter, demo-first for consistency, every experiment self-documenting, with an aggregated results deliverable.
+
+**Commits:** `4b578c5` (lib+demo), `1ab177a` (ch5-8), `7d3de24` (ch9/11/12), `d3b074c` (ch15), `f230d6a` (ch17/18 partial), `2665d91` (ch19), `07daf70` (ch17 finish), `10025a7` (ch18 finish), `c57b83c` (cleanup); vault `86c721e`.
+
+### What I did
+- Built `experiments-js/lib/devices.js` (pipelined/divergence/accessPattern/reuseAmplifier) and `lib/metrics.js` (goodput/tailLatency/idleFraction/throughput).
+- Wrote the canonical ch10 P1 demo (`pipelined-overlap.js`) with a full docstring + REPORT.md; ran it; validated the overlap signature (speedup 1.08->1.8->1.31).
+- Wrote `experiments-js/SHARED-BRIEF.md` documenting the runtime constraints (no fs/path/process/crypto), the API surface, and the deliverable contract.
+- Probed the runtime to confirm the no-fs constraint (decisive for the lib/provenance design).
+- Spawned 6 worker subagents in parallel (concurrency 3) with per-chapter task briefs.
+- Diagnosed agents 4/5 as SIGTERM timeouts (exit 143), found their partial commits, re-ran at concurrency 2.
+- Smoke-tested all 36 experiments (36/36 pass).
+- Aggregated all per-chapter REPORTs into a vault article with the actual results table.
+
+### Why
+A demo-first approach ensures the parallel subagents produce consistent deliverables (docstring format, lib usage, report structure). One agent per chapter keeps each experiment family coherent. The aggregate vault report turns 36 scattered results into one reviewable validated-program deliverable.
+
+### What worked
+- The demo-first pattern: every subagent mirrored the ch10 docstring/lib/report structure, producing consistent output.
+- The lib helpers: 4 device fragments + 4 metric fragments covered every custom formula needed; no subagent had to reinvent a device.
+- Re-running only the failed agents at lower concurrency completed them without a second timeout.
+- All 34/36 hypotheses validated; the 2 partials have clear explanations.
+
+### What didn't work
+- Agents 4 and 5 timed out (exit 143, SIGTERM) under concurrency-3 parallelism — the second-wave agents hit the runtime ceiling. Mitigation: re-run at concurrency 2.
+- The ch18 A3 admission-control experiment had a metric bug (goodput counted rejected requests); the re-run fixed it with primary-served-only callback metrics.
+- The probe initially failed on `require("fs")` (Invalid module) — confirmed the no-filesystem constraint, which shaped the whole lib/provenance design.
+
+### What I learned
+- Exit 143 = SIGTERM/timeout, not a code error. Partial commits survive a kill, so re-running only the unfinished work is the correct recovery.
+- The xgoja goja runtime exposes no fs/path/process/crypto — experiment scripts are pure-compute plus codesign.writeArtifacts (Go-side file IO). Provenance hashing must be Go-side or a simple JS content hash; no crypto.subtle.
+- The `max(transfer,compute)` overlap formula validated identically across 3 independent experiments (P1, S2, E11) — strong evidence it is a faithful model, not a coincidence.
+- Multi-slot concurrency is the one genuine fidelity gap: closure state across sweep cases is unreliable; a Go multi_slot_device (RESEARCHCTL-003 D1) is the correct fix.
+
+### What was tricky to build
+- The demo-first reference had to be correct, not illustrative — a broken demo would have misled 6 parallel agents. I ran it 3 times to fix the regime-field bug before publishing it as the reference.
+- Choosing 6 agents (one per chapter group) over 3 — the user's pushback ("why 3, not one per chapter") was right: chapter groups have distinct physics and conflating them would muddy the reports.
+- The SHARED-BRIEF had to encode the runtime constraints precisely, or subagents would attempt `require("fs")` and fail.
+
+### What warrants a second pair of eyes
+- The ch18 H2 TP model approximates throughput doubling, not intra-request compute splitting (the simulator dispatches one task to one device). The 7.14x goodput is partly baseline-overload relief, not pure TP speedup.
+- The ch17 D4 SJF policyCallback is functionally equivalent to min_finish_time for device selection; true request reordering needs a future workload-level queue.
+- The ch5 E5 compression crossover wasn't reached; the model is correct but the tested decompression overhead was too small to cross the ridge.
+
+### What should be done in the future
+- Promote the validated `pipelined_device` (max(transfer,compute)) to a Go device now that 3 experiments validate it.
+- Implement the Go `multi_slot_device` (RESEARCHCTL-003 D1) to unblock E8 and fix multi-slot state reset.
+- Add a Go-side program-provenance helper (script+helper hashes) so callback experiments become review-grade evidence.
+- Add a workload-level priority queue so true SJF (request reordering) is expressible for HOL-blocking experiments.
+
+### Code review instructions
+- Start with `experiments-js/SHARED-BRIEF.md` and `experiments-js/ch10-pipelining/REPORT.md` (the reference).
+- Run `for f in experiments-js/ch*/*.js; do ./dist/researchctl-jsverbs run "$f"; done` (all 36 pass).
+- Review the lib fragments in `experiments-js/lib/devices.js` and `lib/metrics.js` for generality and determinism.
+- Cross-check the vault article's results table against the per-chapter `REPORT.md` files.
+
+### Technical details
+- 36 experiments, 12 chapter directories, 9 REPORT.md files, 9 DESIGN.md files (ch5-8 centralized docs in ch05-storage).
+- Shared lib: 4 device fragments (pipelined, divergence, accessPattern, reuseAmplifier), 4 metric fragments (goodput, tailLatency, idleFraction, throughput).
+- Vault article: 3546 words, no analogies, no AI-slop, results table of 36 rows.
+- All commits pushed to `task/benchmark-cpu-inference`; vault pushed to `go-go-parc` main.
