@@ -1,0 +1,188 @@
+---
+Title: Investigation diary
+Ticket: RESEARCHCTL-009
+Status: active
+Topics:
+    - cpu-gpu-codesign
+    - go-go-goja
+    - xgoja
+    - javascript-bindings
+    - experiments
+    - simulation
+    - refactor
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md
+      Note: Primary design deliverable described by the diary
+    - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/tasks.md
+      Note: Ticket task state for the hard cutover design
+ExternalSources: []
+Summary: Chronological diary for the hard JS-only codesign experiment-authoring cutover design.
+LastUpdated: 2026-07-01T00:00:00Z
+WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
+WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
+---
+
+
+# Diary
+
+## Goal
+
+Capture the investigation and design work for hard-cutting codesign experiment authoring to JavaScript-only programs, with sweeps expressed as JavaScript loops and generated evidence written as YAML artifacts. This diary records the prompts, source evidence, decisions, commands run, and follow-up implementation guidance for RESEARCHCTL-009.
+
+## Step 1: Create hard-cutover ticket and intern-facing design guide
+
+I created RESEARCHCTL-009 after reassessing the previous JS-first/YAML split against the user's updated constraints: no compatibility leftovers, sweeps as plain JavaScript loops, and YAML retained as the artifact format. The resulting guide keeps the useful middle of the existing system — the Go simulator, `RunSpec` as typed IR, and the JavaScript callback runtime — while removing the old public YAML run/sweep/scaffold authoring paths.
+
+The main conclusion is that YAML should remain generated evidence, not authored executable input. JavaScript experiment programs become the only source of truth because the experiments depend on function-valued devices, policies, metrics, and comparisons. The guide also identifies the current sweep implementation as a correctness mismatch: the Go sweep executor uses the built-in registry, while JavaScript callbacks are registered only in the callback-aware goja module runtime.
+
+### Prompt Context
+
+**User prompt (verbatim):** "sweeps as plain js loop. hard cutover, no compatibility leftovers. still, keep yaml instead of json for any artifacts, we can load them as yaml from javascript too anyway."
+
+**User prompt (verbatim, follow-up):** "create a new docmgr ticket, and Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable."
+
+**Assistant interpretation:** Create a new docmgr ticket and write a detailed intern-facing design/implementation guide for a no-backwards-compatibility JS-only codesign experiment cutover. The guide must specify JavaScript loops instead of sweep YAML, preserve YAML as generated artifact format, and explain the relevant system architecture, APIs, pseudocode, implementation phases, and file references. Upload the resulting documentation bundle to reMarkable.
+
+**Inferred user intent:** The user wants to turn the successful JS-first experiment convention into the only supported product path, eliminating the confusing YAML/JS split while preserving human-readable YAML evidence artifacts.
+
+**Commit (code):** N/A — this step is documentation/design only.
+
+### What I did
+
+- Created docmgr ticket `RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring`.
+- Added design doc `design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md`.
+- Added diary doc `reference/01-investigation-diary.md`.
+- Created ticket evidence script `scripts/01-source-evidence.sh` that prints line-numbered source excerpts for the current CLI, spec package, artifact writer, sweep executor, JS module exports, callback builders, callback registry, xgoja provider, and shared JS-first brief.
+- Re-read the RESEARCHCTL-008 intern guide and diary to understand the previous JS-first recommendation and what changed under the new hard-cutover constraint.
+- Inspected and cited these key source files:
+  - `cmd/researchctl/cmds/experiment.go` — old YAML-centered commands.
+  - `pkg/codesign/spec/types.go` — `RunSpec` IR and YAML codec.
+  - `pkg/codesign/artifacts/manifest.go` — current mixed YAML/JSON artifact writer.
+  - `pkg/codesign/sweeps/sweeps.go` — old path-mutation sweep engine using built-ins.
+  - `pkg/gojamodules/codesign/module.go` — JS module exports.
+  - `pkg/gojamodules/codesign/builders.go` — builder API and callback registration surface.
+  - `pkg/gojamodules/codesign/callbacks.go` — callback-aware registry.
+  - `pkg/gojamodules/codesign/api.go` — callback-aware `codesign.run(...)` path.
+  - `pkg/xgoja/providers/researchctl/researchctl.go` — xgoja provider modules.
+  - `experiments-js/SHARED-BRIEF.md` — current JS-first constraints.
+- Wrote a detailed design guide with:
+  - executive summary;
+  - problem statement and scope;
+  - current-state source evidence;
+  - proposed architecture diagram;
+  - new CLI contract;
+  - JavaScript experiment template;
+  - plain-JS sweep loop model;
+  - YAML-only artifact contract;
+  - YAML loading helper API from JavaScript;
+  - keep/refactor/remove matrix;
+  - five decision records;
+  - phased implementation plan;
+  - test strategy and validation checklist;
+  - file references.
+
+### Why
+
+The previous architecture was correct to move experiments toward JavaScript, but it still left YAML as an optional legacy/input path. Under the user's updated constraint, keeping that split would preserve the confusion. The hard cutover simplifies the model: `.js` files are programs, `RunSpec` is internal IR, and YAML files are generated review artifacts.
+
+Sweeps specifically should be JavaScript loops because a sweep over callback devices must run inside the same goja module runtime that registered the callbacks. The current Go sweep engine calls `builtin.NewRegistry()` and therefore cannot faithfully execute `js_device`, `js_policy`, or `js_metric` cases.
+
+### What worked
+
+- `docmgr ticket create-ticket` and `docmgr doc add` created the workspace and documents cleanly.
+- The source evidence confirmed the architectural mismatch clearly:
+  - CLI `experiment run` reads YAML and uses a built-in registry.
+  - JS `codesign.run` uses `moduleRuntime.registry()`, which registers callback devices, policies, and metrics.
+  - Go `sweeps.Execute` uses `builtin.NewRegistry()`, so user-facing sweeps are not callback-safe.
+- The user's YAML preference fits cleanly when YAML is treated as generated evidence rather than authored executable input.
+- The existing `experiments-js/` program style already matches the proposed authoring model; most future implementation work is CLI/artifact/runtime cleanup, not rewriting the experiments.
+
+### What didn't work
+
+- No command failure occurred in this step.
+- The only design correction was conceptual: the previous assistant's recommendation to keep YAML/JSON as optional legacy inputs is now too conservative because the user explicitly asked for no compatibility leftovers.
+
+### What I learned
+
+- The important distinction is not JavaScript versus YAML as syntax. The important distinction is source program versus generated evidence.
+- `RunSpec` should not be removed. It is a typed simulator IR, not inherently a YAML commitment.
+- YAML artifacts can remain valuable for review, and JavaScript can load them through a narrow Go-side `codesign.loadYaml(path)` helper without exposing general filesystem APIs.
+- Removing `CodesignSweep` from the user surface is simpler than trying to retrofit callback-aware registries into a path-mutation DSL.
+
+### What was tricky to build
+
+- The tricky part was reconciling two seemingly opposite requirements: remove YAML from authoring, but keep YAML for artifacts. The solution is to define YAML's role precisely. YAML is allowed after execution as durable evidence; it is not allowed before execution as the executable experiment definition.
+- Another subtle point is artifact provenance. A generated `run.yaml` can record `type: js_device` and `callbackId`, but it cannot record the JavaScript function body. The guide therefore requires `program_manifest.yaml` with entry/helper hashes and callback source references.
+- Event output required a deliberate decision because the existing system writes `events.jsonl`. The user asked for YAML artifacts, so the design specifies `events.yaml` as either a YAML sequence or YAML document stream.
+
+### What warrants a second pair of eyes
+
+- Review whether `codesign.loadYaml(path)` should allow repository-root reads, artifact-root reads, or only artifact-root reads.
+- Review whether `events.yaml` should be a single YAML sequence or a YAML document stream for large event traces.
+- Review whether the runner should reuse xgoja provider code directly or implement a smaller goja runner package that installs only the `codesign` module for experiments.
+- Review whether `codesign.sweepSpec`, `runSweep`, and `expandSweep` should be deleted immediately or hidden for one internal test-only step before removal.
+
+### What should be done in the future
+
+- Implement `researchctl experiment run <experiment.js>` in-process.
+- Remove `run-sweep`, `scaffold-run`, and YAML run input branches.
+- Convert artifacts to YAML-only outputs: `run.yaml`, `run_manifest.yaml`, `program_manifest.yaml`, `events.yaml`, and `experiment_summary.yaml`.
+- Add `codesign.context()`, `loadYaml`, `toYaml`, `writeYamlArtifact`, `registerSource`, and `registerCallbackSource`.
+- Convert tests and docs to JavaScript-only authoring.
+- Run all `experiments-js/ch*/` scripts through the new CLI.
+
+### Code review instructions
+
+- Start with `design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md`.
+- Pay special attention to:
+  - the current-state evidence section;
+  - the sweep decision record;
+  - the YAML artifact contract;
+  - the phased implementation guide.
+- Run `scripts/01-source-evidence.sh` to reproduce the line-numbered source evidence.
+- When implementation begins, review `cmd/researchctl/cmds/experiment.go`, `pkg/codesign/artifacts/manifest.go`, `pkg/gojamodules/codesign/module.go`, and `pkg/gojamodules/codesign/api.go` first.
+
+### Technical details
+
+Commands run:
+
+```bash
+cd /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl
+
+docmgr status --summary-only
+
+docmgr ticket create-ticket \
+  --ticket RESEARCHCTL-009 \
+  --title "Hard cutover codesign experiments to JS-only authoring" \
+  --topics cpu-gpu-codesign,go-go-goja,xgoja,javascript-bindings,experiments,simulation,refactor
+
+docmgr doc add \
+  --ticket RESEARCHCTL-009 \
+  --doc-type design-doc \
+  --title "Hard Cutover Guide: JS-only codesign experiment authoring with YAML artifacts"
+
+docmgr doc add \
+  --ticket RESEARCHCTL-009 \
+  --doc-type reference \
+  --title "Investigation diary"
+```
+
+Evidence script path:
+
+```text
+ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/scripts/01-source-evidence.sh
+```
+
+Core design target:
+
+```text
+Authoring source of truth:        experiment.js
+Internal simulator IR:            codesignspec.RunSpec structs
+Generated durable artifacts:      YAML files
+Sweep mechanism:                  ordinary JavaScript loops
+Project graph config pointer:     path to experiment.js
+No compatibility leftovers:       no hand-authored run.yaml or sweep.yaml entrypoints
+```

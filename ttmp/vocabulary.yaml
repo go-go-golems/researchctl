@@ -33,6 +33,8 @@ topics:
       description: Discrete-event / analytical simulation of hardware scheduling
     - slug: xgoja
       description: xgoja generated goja runtime provider and binary tooling
+    - slug: refactor
+      description: Refactoring and cleanup plans for existing code paths
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
