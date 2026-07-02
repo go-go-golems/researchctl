@@ -250,34 +250,37 @@ func TestCodesignDeviceFamiliesAndDeviceMetrics(t *testing.T) {
 	}
 }
 
-func TestCodesignSweepAndComparisonAPI(t *testing.T) {
+func TestCodesignPlainLoopComparisonAPI(t *testing.T) {
 	rt := newRuntime(t)
-	tmp := t.TempDir()
-	payload, _ := json.Marshal(tmp)
 	out := evalJSON[struct {
 		CaseCount   int     `json:"caseCount"`
 		Baseline    string  `json:"baseline"`
 		Improvement float64 `json:"improvement"`
 		Mean        float64 `json:"mean"`
-	}](t, rt, "codesign.sweep.compare", `
+	}](t, rt, "codesign.loop.compare", `
 		const codesign = require("codesign");
-		const base = codesign.runSpec("sweep-base")
-		  .experiment("EXP-SWEEP")
-		  .backend("cpu-sim")
-		  .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 }))
-		  .workload(w => w.fixed({ count: 3, interarrivalNs: 0 }).stage("infer", { computeUnits: 100, supportedDevices: ["cpu0", "accel0"] }))
-		  .policy("min_finish_time")
-		  .metrics(m => m.latencyP95());
-		const sweep = codesign.sweepSpec("SWEEP")
-		  .base(base)
-		  .axis("speed", "topology.devices.accel0.config.speed", [5, 10]);
-		const result = sweep.run({ out: `+string(payload)+` });
-		const cmp = codesign.compareMetric(result, "latency_p95", { baselineCase: "case-001", lowerIsBetter: true });
+		function buildRun(speed) {
+		  return codesign.runSpec("loop-case-" + speed)
+		    .experiment("EXP-LOOP")
+		    .backend("cpu-sim")
+		    .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed, setupNs: 500 }))
+		    .workload(w => w.fixed({ count: 3, interarrivalNs: 0 }).stage("infer", { computeUnits: 100, supportedDevices: ["cpu0", "accel0"] }))
+		    .policy("min_finish_time")
+		    .metrics(m => m.latencyP95());
+		}
+		const cases = [];
+		[5, 10].forEach((speed, idx) => {
+		  const caseId = "case-" + String(idx + 1).padStart(3, "0");
+		  const result = buildRun(speed).run({ runId: "LOOP-" + caseId });
+		  cases.push({ caseId, runId: result.runId, values: { speed }, metrics: result.metrics, manifest: { runId: result.runId } });
+		});
+		const loopResult = { sweepId: "plain-js-loop", cases };
+		const cmp = codesign.compareMetric(loopResult, "latency_p95", { baselineCase: "case-001", lowerIsBetter: true });
 		const reductions = codesign.reduceValues(cmp.rows.map(r => r.metricValue));
-		return { caseCount: result.cases.length, baseline: cmp.baselineCase, improvement: cmp.rows[1].improvement, mean: reductions.mean };
+		return { caseCount: loopResult.cases.length, baseline: cmp.baselineCase, improvement: cmp.rows[1].improvement, mean: reductions.mean };
 	`)
 	if out.CaseCount != 2 || out.Baseline != "case-001" || out.Improvement == 0 || out.Mean == 0 {
-		t.Fatalf("bad sweep comparison: %#v", out)
+		t.Fatalf("bad loop comparison: %#v", out)
 	}
 }
 

@@ -45,3 +45,13 @@ Phase 3: converted codesign artifacts to YAML manifests/events, added program_ma
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/artifacts/program.go — Program manifest provenance
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/api.go — JS YAML/provenance APIs
 
+
+## 2026-07-01
+
+Phase 4: removed JavaScript sweep builder/runner exports and replaced sweep API test with plain JavaScript loop comparison
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module.go — Removed sweep exports
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/module_test.go — Plain-loop comparison coverage
+

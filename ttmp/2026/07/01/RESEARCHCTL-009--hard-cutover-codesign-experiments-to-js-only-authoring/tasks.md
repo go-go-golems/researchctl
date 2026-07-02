@@ -36,10 +36,10 @@
 
 ## Phase 4: Remove sweep/spec compatibility leftovers
 
-- [ ] Remove or stop exporting `codesign.sweepSpec`, `runSweep`, and `expandSweep`
-- [ ] Replace sweep API tests with plain JavaScript loop tests
-- [ ] Remove user-facing YAML run/sweep readers from CLI flow
-- [ ] Keep `RunSpec` structs and validation as internal IR
+- [x] Remove or stop exporting `codesign.sweepSpec`, `runSweep`, and `expandSweep`
+- [x] Replace sweep API tests with plain JavaScript loop tests
+- [x] Remove user-facing YAML run/sweep readers from CLI flow
+- [x] Keep `RunSpec` structs and validation as internal IR
 
 ## Phase 5: Docs, examples, and end-to-end validation
 

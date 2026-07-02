@@ -26,9 +26,6 @@ func (module) Loader(vm *goja.Runtime, moduleObj *goja.Object) {
 	rt := &moduleRuntime{vm: vm, callbackDevices: map[string]goja.Value{}, callbackPolicies: map[string]goja.Value{}, callbackMetrics: map[string]goja.Value{}}
 	exports := moduleObj.Get("exports").(*goja.Object)
 	rt.mustSet(exports, "runSpec", rt.runSpec)
-	rt.mustSet(exports, "sweepSpec", rt.sweepSpec)
-	rt.mustSet(exports, "expandSweep", rt.expandSweep)
-	rt.mustSet(exports, "runSweep", rt.runSweep)
 	rt.mustSet(exports, "compareMetric", rt.compareMetric)
 	rt.mustSet(exports, "reduceValues", rt.reduceValues)
 	rt.mustSet(exports, "validateRun", rt.validateRun)

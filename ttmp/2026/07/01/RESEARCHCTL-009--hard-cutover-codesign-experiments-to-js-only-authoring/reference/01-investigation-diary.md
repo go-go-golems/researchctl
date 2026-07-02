@@ -31,7 +31,13 @@ RelatedFiles:
         codesign.context implementation
         Phase 3 YAML helper and provenance registration APIs
     - Path: pkg/gojamodules/codesign/module.go
-      Note: codesign.context export
+      Note: |-
+        codesign.context export
+        Phase 4 removed sweep exports from the JS module
+    - Path: pkg/gojamodules/codesign/module_test.go
+      Note: Phase 4 plain-loop comparison test replacing sweep builder test
+    - Path: pkg/gojamodules/codesign/typescript.go
+      Note: Phase 4 TypeScript surface without sweep builders
     - Path: pkg/workbench/server/workbench.go
       Note: Updated workbench event reader to YAML events
     - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md
@@ -44,6 +50,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 
@@ -579,4 +586,104 @@ A script registers provenance explicitly:
 ```javascript
 codesign.registerSource("./lib/devices.js");
 codesign.registerCallbackSource("device", "js0", "./lib/devices.js:fastDevice");
+```
+
+## Step 5: Implement Phase 4 JavaScript sweep API removal
+
+I removed the JavaScript-facing sweep builder and runner API from `require("codesign")`. The lower-level Go `pkg/codesign/sweeps` package remains for now as internal infrastructure and tests, but the user-facing JavaScript module no longer exports `sweepSpec`, `runSweep`, or `expandSweep`.
+
+The replacement pattern is an ordinary JavaScript loop that builds and runs each case explicitly, then passes a loop-produced result object to `codesign.compareMetric`. This keeps the useful comparison reducer while removing the path-mutation sweep DSL from the experiment authoring surface.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Continue implementing the hard-cutover requirement that sweeps are plain JavaScript loops with no compatibility leftovers in the JS API.
+
+**Inferred user intent:** Make the API itself teach the desired model: loops are programs, sweeps are not separate YAML or builder specs.
+
+**Commit (code):** pending — Phase 4 JS sweep API removal commit will follow this diary update.
+
+### What I did
+
+- Removed `sweepSpec`, `expandSweep`, and `runSweep` exports from `pkg/gojamodules/codesign/module.go`.
+- Removed `pkg/gojamodules/codesign/sweep.go` from the JavaScript module package.
+- Replaced `TestCodesignSweepAndComparisonAPI` with `TestCodesignPlainLoopComparisonAPI`.
+- Updated TypeScript declarations and the declaration golden file:
+  - removed `SweepSpec`, `SweepCase`, `SweepOptions`, and `SweepSpecBuilder`;
+  - introduced a smaller `ComparisonResult` shape for loop-produced results;
+  - updated `compareMetric` to accept `ComparisonResult`.
+- Confirmed there are no remaining `sweepSpec`, `runSweep`, or `expandSweep` references under `pkg/gojamodules/codesign`.
+- Updated `tasks.md` to mark Phase 4 complete.
+
+### Why
+
+The current Go sweep engine uses static path mutation and a built-in registry. That is the wrong abstraction for callback experiments whose behavior lives in JavaScript functions registered in a goja runtime. Plain loops are clearer, callback-safe, and more general.
+
+### What worked
+
+Focused tests pass:
+
+```bash
+GOWORK=off go test ./pkg/gojamodules/codesign ./pkg/codesign/compare ./pkg/codesign/sweeps -count=1
+```
+
+Output:
+
+```text
+ok  	github.com/go-go-golems/researchctl/pkg/gojamodules/codesign	0.021s
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/compare	0.002s
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/sweeps	0.003s
+```
+
+The new module test builds two cases with `[5, 10].forEach(...)`, runs each one with a stable run id, creates a `{ sweepId, cases }` object, and passes that object to `codesign.compareMetric`.
+
+### What didn't work
+
+No command failure occurred in this step. Documentation and examples still mention `sweepSpec` and will be handled in Phase 5.
+
+### What I learned
+
+- `compareMetric` does not actually require the sweep builder; it only needs a result object with `cases`, `metrics`, and case ids. This made it easy to preserve comparison functionality while removing sweep authoring.
+- Keeping lower-level Go sweep tests passing is useful until we decide whether to delete the `pkg/codesign/sweeps` package entirely. The hard-cutover requirement was about user-facing authoring, and the JS module no longer exposes the old sweep API.
+
+### What was tricky to build
+
+- The key distinction was user surface versus internal package. Removing the JavaScript exports and generated declarations satisfies the no-compatibility authoring requirement without forcing an unrelated large deletion of lower-level Go packages in the same commit.
+- The TypeScript surface needed a replacement type for `compareMetric`; otherwise removing `SweepResult` would also remove the reducer from useful plain-loop workflows.
+
+### What warrants a second pair of eyes
+
+- Review whether `pkg/codesign/sweeps` should remain internal or be deleted in a later cleanup. It is no longer exposed through CLI or JS module authoring.
+- Review whether `ComparisonResult` should be renamed to `CaseTable` or `RunCasesResult` to avoid preserving sweep vocabulary.
+
+### What should be done in the future
+
+- Update docs and examples to remove `sweepSpec`, `runSweep`, `CodesignSweep`, and YAML sweep examples.
+- Convert examples/jsverbs/codesign.js to a plain-loop example or remove the sweep example.
+
+### Code review instructions
+
+- Start with `pkg/gojamodules/codesign/module.go` and confirm only `runSpec`/`run` style APIs remain.
+- Review the deleted `pkg/gojamodules/codesign/sweep.go` to confirm no remaining caller needs it.
+- Review `pkg/gojamodules/codesign/module_test.go` for the plain-loop comparison test.
+- Validate with:
+
+```bash
+GOWORK=off go test ./pkg/gojamodules/codesign ./pkg/codesign/compare ./pkg/codesign/sweeps -count=1
+```
+
+### Technical details
+
+The replacement loop shape is:
+
+```javascript
+const cases = [];
+[5, 10].forEach((speed, idx) => {
+  const caseId = "case-" + String(idx + 1).padStart(3, "0");
+  const result = buildRun(speed).run({ runId: "LOOP-" + caseId });
+  cases.push({ caseId, runId: result.runId, values: { speed }, metrics: result.metrics, manifest: { runId: result.runId } });
+});
+const loopResult = { sweepId: "plain-js-loop", cases };
+const cmp = codesign.compareMetric(loopResult, "latency_p95", { baselineCase: "case-001", lowerIsBetter: true });
 ```
