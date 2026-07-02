@@ -14,3 +14,13 @@ Created hard JS-only codesign experiment cutover guide with YAML artifact contra
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md — Primary design deliverable
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/reference/01-investigation-diary.md — Chronological work record
 
+
+## 2026-07-01
+
+Phase 1: added in-process JS experiment runner with codesign.context, relative require support, callback-device fixture tests, and .js-only input rejection
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/experimentjs/runner.go — New JS experiment runner
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/experimentjs/runner_test.go — Runner validation tests
+

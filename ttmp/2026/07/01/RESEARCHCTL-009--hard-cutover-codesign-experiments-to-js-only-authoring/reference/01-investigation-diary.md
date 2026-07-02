@@ -14,6 +14,14 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: pkg/codesign/experimentjs/runner.go
+      Note: Phase 1 in-process JavaScript experiment runner
+    - Path: pkg/codesign/experimentjs/runner_test.go
+      Note: Phase 1 runner behavior tests
+    - Path: pkg/gojamodules/codesign/api.go
+      Note: codesign.context implementation
+    - Path: pkg/gojamodules/codesign/module.go
+      Note: codesign.context export
     - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md
       Note: Primary design deliverable described by the diary
     - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/tasks.md
@@ -24,6 +32,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 # Diary
@@ -185,4 +194,127 @@ Generated durable artifacts:      YAML files
 Sweep mechanism:                  ordinary JavaScript loops
 Project graph config pointer:     path to experiment.js
 No compatibility leftovers:       no hand-authored run.yaml or sweep.yaml entrypoints
+```
+
+## Step 2: Implement Phase 1 in-process JavaScript experiment runner
+
+I implemented the first code phase of the hard cutover: an in-process JavaScript experiment runner that executes `.js` files with only the `codesign` module exposed, preserves script-relative `require(...)`, injects a narrow runtime context, and rejects non-JavaScript inputs. This turns the existing xgoja proof pattern into reusable Go code that the CLI can call in the next phase.
+
+The key design choice was to execute the entry script through `rt.Require.Require(entryPath)` instead of reading the file and calling `vm.RunScript`. That mirrors xgoja's `builtin.run` implementation and preserves CommonJS behavior such as `module.exports`, `__filename`, `__dirname`, module cache behavior, and relative require anchoring.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Continue from the hard-cutover design and begin implementing the ticket task by task, committing focused slices and maintaining a detailed diary.
+
+**Inferred user intent:** Move from design to implementation without losing traceability; each phase should have tests, a diary record, and a focused commit.
+
+**Commit (code):** pending — Phase 1 runner implementation commit will follow this diary update.
+
+### What I did
+
+- Added `pkg/codesign/experimentjs/runner.go`.
+- Added `pkg/codesign/experimentjs/runner_test.go`.
+- Added `codesign.context()` to the JavaScript module export surface.
+- Updated TypeScript declarations and the declaration golden file for `RuntimeContext` and `context()`.
+- Added a module-level test confirming that `codesign.context()` defaults to an empty object when no runner context is injected.
+- Implemented runner behavior:
+  - resolve the entry script to an absolute path;
+  - reject non-`.js` paths;
+  - derive module roots with `engine.RequireOptionWithModuleRootsFromScript(entry, engine.DefaultModuleRootsOptions())`;
+  - create a go-go-goja runtime exposing only `codesign`;
+  - inject `__codesignContext` via a runtime initializer;
+  - execute the script through `rt.Require.Require(entry)`.
+- Added tests for:
+  - a simple JS experiment using `codesign.context()` and `codesign.writeArtifacts`;
+  - a callback-device experiment that imports a local helper with `require("./lib/devices")`;
+  - rejection of a `.yaml` input path.
+- Updated `tasks.md` to mark Phase 1 complete.
+
+### Why
+
+The hard cutover needs a stable in-process runner before the CLI can switch from YAML input to JavaScript input. Reusing the xgoja-style module loading path reduces risk because it matches the execution model already proven by `./dist/researchctl-jsverbs run <file.js>`.
+
+### What worked
+
+- The new runner correctly executes JavaScript files with `require("codesign")`.
+- The runner supports relative helper imports through the script-derived module roots.
+- Callback devices and callback metrics work inside the runner because the `codesign` module runtime registers callback types into its own registry.
+- Focused tests pass with `GOWORK=off`:
+
+```bash
+GOWORK=off go test ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign -count=1
+```
+
+Output:
+
+```text
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/experimentjs	0.007s
+ok  	github.com/go-go-golems/researchctl/pkg/gojamodules/codesign	0.024s
+```
+
+### What didn't work
+
+- Running tests without `GOWORK=off` failed because the workspace file has an older Go version than the modules require:
+
+```text
+go: module ../go-go-goja listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../glazed listed in go.work file requires go >= 1.25.0, but go.work lists go 1.25; to update it:
+	go work use
+go: module . listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+```
+
+I did not edit `go.work` because that is a workspace-level concern outside this ticket. I reran with `GOWORK=off`, matching the existing researchctl build convention from prior work.
+
+### What I learned
+
+- The go-go-goja engine already provides the correct script-root helper: `engine.RequireOptionWithModuleRootsFromScript`.
+- xgoja's `builtin.run` is the right behavioral reference: it requires the entry file as a module instead of running it as raw text.
+- Injecting a Go struct directly into goja would expose Go-style field names, so the runner injects a plain map with JavaScript-style keys (`out`, `events`, `projectId`, `runId`, `strict`).
+
+### What was tricky to build
+
+- The main sharp edge was preserving relative `require(...)`. A raw `vm.RunScript` call can execute a file but does not provide the same CommonJS module context as `require`. The xgoja source confirmed that the generated host calls `rt.Require.Require(scriptPath)`, so the runner follows that pattern.
+- Another subtlety was the runtime context shape. The script API should be `ctx.out`, not `ctx.Out`; therefore the injected value is a `map[string]any` even though the Go result uses a typed `RuntimeContext` struct.
+
+### What warrants a second pair of eyes
+
+- Review whether `researchctl experiment run` should expose only `codesign` or also `researchctl` in the experiment runtime. The current Phase 1 runner intentionally exposes only `codesign` to keep project graph loading and experiment execution separate.
+- Review whether the runner result should capture a script-produced summary in Phase 2 or whether scripts should continue printing their own machine-readable summaries.
+
+### What should be done in the future
+
+- Wire `cmd/researchctl/cmds/experiment.go` to call `experimentjs.RunFile`.
+- Remove `run-sweep` and `scaffold-run` from the command tree.
+- Add YAML-only artifacts and program provenance in Phase 3.
+
+### Code review instructions
+
+- Start with `pkg/codesign/experimentjs/runner.go` and read `RunFile`.
+- Then read `pkg/codesign/experimentjs/runner_test.go` to see the expected script contract.
+- Review `pkg/gojamodules/codesign/api.go` and `module.go` for the `context()` export.
+- Validate with:
+
+```bash
+GOWORK=off go test ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign -count=1
+```
+
+### Technical details
+
+The runner intentionally follows this flow:
+
+```go
+requireOpt, err := engine.RequireOptionWithModuleRootsFromScript(entry, engine.DefaultModuleRootsOptions())
+factory, err := engine.NewRuntimeFactoryBuilder().
+    WithRequireOptions(requireOpt).
+    UseModuleMiddleware(engine.MiddlewareOnly("codesign")).
+    WithRuntimeInitializers(contextInitializer{ctx: runtimeCtx}).
+    Build()
+...
+_, err = rt.Owner.Call(ctx, "codesign.experiment.run", func(_ context.Context, vm *goja.Runtime) (any, error) {
+    return rt.Require.Require(entry)
+})
 ```

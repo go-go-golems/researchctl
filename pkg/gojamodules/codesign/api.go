@@ -141,3 +141,11 @@ func (m *moduleRuntime) summarize(v goja.Value) (string, error) {
 	}
 	return strings.Join(parts, ", "), nil
 }
+
+func (m *moduleRuntime) context() any {
+	value := m.vm.Get("__codesignContext")
+	if value == nil || goja.IsUndefined(value) || goja.IsNull(value) {
+		return map[string]any{}
+	}
+	return value.Export()
+}

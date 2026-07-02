@@ -12,6 +12,7 @@ export interface Event { runId: string; eventId: string; eventType: string; tsNs
 export interface MetricResult { id: string; value: unknown; unit?: string; }
 export interface RunResult { runId: string; events: Event[]; metrics: MetricResult[]; }
 export interface RunOptions { runId?: string; }
+export interface RuntimeContext { entry?: string; out?: string; events?: boolean; projectId?: string; runId?: string; strict?: boolean; }
 export interface ManifestOptions { startedAt?: string; projectId?: string; }
 export interface WriteArtifactsOptions extends ManifestOptions { out?: string; events?: boolean; }
 export interface ArtifactRef { type: string; path: string; description?: string; }
@@ -44,3 +45,4 @@ export function manifest(input: RunSpecLike, result: RunResult, options?: Manife
 export function writeArtifacts(input: RunSpecLike, result: RunResult, options?: WriteArtifactsOptions): WriteResult;
 export function configHash(input: RunSpecLike): string;
 export function summarize(result: RunResult): string;
+export function context(): RuntimeContext;

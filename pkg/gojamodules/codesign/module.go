@@ -38,6 +38,7 @@ func (module) Loader(vm *goja.Runtime, moduleObj *goja.Object) {
 	rt.mustSet(exports, "writeArtifacts", rt.writeArtifacts)
 	rt.mustSet(exports, "configHash", rt.configHash)
 	rt.mustSet(exports, "summarize", rt.summarize)
+	rt.mustSet(exports, "context", rt.context)
 }
 
 func init() { modules.Register(&module{}) }

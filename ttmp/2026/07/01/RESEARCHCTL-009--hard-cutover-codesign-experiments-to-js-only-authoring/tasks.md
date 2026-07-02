@@ -12,11 +12,11 @@
 
 ## Phase 1: In-process JavaScript experiment runner
 
-- [ ] Add `pkg/codesign/experimentjs` runner package
-- [ ] Execute `.js` experiment files with `require("codesign")` and relative `require(...)`
-- [ ] Provide a narrow runtime context to scripts (`codesign.context()`)
-- [ ] Reject non-`.js` experiment inputs
-- [ ] Add fixture tests for simple JS execution and callback-device execution
+- [x] Add `pkg/codesign/experimentjs` runner package
+- [x] Execute `.js` experiment files with `require("codesign")` and relative `require(...)`
+- [x] Provide a narrow runtime context to scripts (`codesign.context()`)
+- [x] Reject non-`.js` experiment inputs
+- [x] Add fixture tests for simple JS execution and callback-device execution
 
 ## Phase 2: CLI hard cutover
 

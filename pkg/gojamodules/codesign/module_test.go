@@ -113,6 +113,17 @@ func TestCodesignFragmentsAndToSpec(t *testing.T) {
 	}
 }
 
+func TestCodesignContextDefaultsToEmptyObject(t *testing.T) {
+	rt := newRuntime(t)
+	out := evalJSON[map[string]any](t, rt, "codesign.context", `
+		const codesign = require("codesign");
+		return codesign.context();
+	`)
+	if len(out) != 0 {
+		t.Fatalf("expected empty default context, got %#v", out)
+	}
+}
+
 func TestCodesignObjectAPIAndValidation(t *testing.T) {
 	rt := newRuntime(t)
 	out := evalJSON[struct {
