@@ -24,3 +24,13 @@ Phase 1: added in-process JS experiment runner with codesign.context, relative r
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/experimentjs/runner.go — New JS experiment runner
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/experimentjs/runner_test.go — Runner validation tests
 
+
+## 2026-07-01
+
+Phase 2: changed experiment CLI to run JavaScript experiment programs, removed public run-sweep/scaffold-run commands, and added command tests for JS-only behavior
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/commands_test.go — Command coverage for the cutover
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/experiment.go — CLI hard cutover
+

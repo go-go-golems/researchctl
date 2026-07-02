@@ -14,6 +14,10 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: cmd/researchctl/cmds/commands_test.go
+      Note: Phase 2 command tests for JS run
+    - Path: cmd/researchctl/cmds/experiment.go
+      Note: Phase 2 CLI hard cutover from YAML run specs to JS experiment programs
     - Path: pkg/codesign/experimentjs/runner.go
       Note: Phase 1 in-process JavaScript experiment runner
     - Path: pkg/codesign/experimentjs/runner_test.go
@@ -32,6 +36,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 
@@ -316,5 +321,108 @@ factory, err := engine.NewRuntimeFactoryBuilder().
 ...
 _, err = rt.Owner.Call(ctx, "codesign.experiment.run", func(_ context.Context, vm *goja.Runtime) (any, error) {
     return rt.Require.Require(entry)
+})
+```
+
+## Step 3: Implement Phase 2 CLI hard cutover
+
+I replaced the public experiment command surface so `researchctl experiment run` now accepts JavaScript experiment programs instead of hand-authored YAML run specs. I also removed the public `run-sweep` and `scaffold-run` commands from the command tree, leaving `import-manifest` as the only non-run subcommand for the moment.
+
+This is the first visible hard-cutover change: a YAML file passed to `researchctl experiment run` now fails before any simulator work starts. A JavaScript program is required, and the command delegates execution to the Phase 1 `experimentjs.RunFile` runner.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Continue implementing the hard-cutover ticket in focused phases; after adding the runner, wire the CLI to it and remove old compatibility commands.
+
+**Inferred user intent:** Eliminate the YAML/JS split in the actual product command surface, not only in docs.
+
+**Commit (code):** pending — Phase 2 CLI commit will follow this diary update.
+
+### What I did
+
+- Rewrote `cmd/researchctl/cmds/experiment.go`:
+  - `NewExperimentCommand` now registers only `run` and `import-manifest`.
+  - `NewExperimentRunCommand` now uses `Use: "run <experiment.js>"`.
+  - The run command calls `experimentjs.RunFile`.
+  - The run command exposes `--out`, `--events`, `--run-id`, `--project-id`, `--strict`, and `--output`.
+  - Removed the public run-sweep command implementation.
+  - Removed the public scaffold-run command implementation and its helper functions.
+- Updated `cmd/researchctl/cmds/commands_test.go`:
+  - Added a CLI test that creates a temporary JavaScript experiment and runs it through `researchctl experiment run`.
+  - Added a CLI test proving YAML input is rejected with the `.js` error.
+  - Added a CLI help test proving `run-sweep` and `scaffold-run` are absent.
+- Updated `tasks.md` to mark Phase 2 complete.
+
+### Why
+
+The hard cutover must be enforced at the command boundary. If the old `run <run-spec.yaml>`, `run-sweep`, and `scaffold-run` commands remain visible, users will keep treating YAML as an authoring format. Removing those commands makes JavaScript experiment programs the only supported authoring path.
+
+### What worked
+
+Focused tests pass:
+
+```bash
+GOWORK=off go test ./cmd/researchctl/cmds ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign -count=1
+```
+
+Output:
+
+```text
+ok  	github.com/go-go-golems/researchctl/cmd/researchctl/cmds	0.075s
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/experimentjs	0.012s
+ok  	github.com/go-go-golems/researchctl/pkg/gojamodules/codesign	0.038s
+```
+
+The CLI test verifies that the JavaScript program receives `ctx.runId`, `ctx.projectId`, `ctx.out`, and `ctx.events`, runs a `codesign.runSpec`, and writes artifacts.
+
+### What didn't work
+
+No new command failure occurred in this step. The old JSON artifact names remain in the tests for now (`run_manifest.json`, `events.jsonl`) because YAML-only artifacts are Phase 3, not Phase 2.
+
+### What I learned
+
+- Removing `scaffold-run` also removes the only consumer of several helper functions in `experiment.go`, so the file becomes much simpler.
+- The run command itself does not need to inspect file extensions. Keeping `.js` validation inside `experimentjs.RunFile` centralizes the input contract.
+
+### What was tricky to build
+
+- The main sequencing issue was avoiding Phase 3 leakage. The hard CLI cutover is separate from YAML-only artifact conversion. The tests intentionally still expect the current artifact file names so Phase 2 stays reviewable and focused.
+- Another sharp edge is `import-manifest`: it still reads the current JSON manifest format. The design allows preserving it temporarily, but Phase 3 must update it to generated YAML manifests.
+
+### What warrants a second pair of eyes
+
+- Review whether `--output` should remain capable of JSON for the command result after the YAML artifact cutover. The artifacts will be YAML; command stdout can still be machine-readable JSON if useful, but the design leans YAML-first.
+- Review whether `import-manifest` should be updated in Phase 3 or removed if generated YAML manifests are not yet importable.
+
+### What should be done in the future
+
+- Convert artifact writer outputs to YAML-only names.
+- Add program provenance so the JavaScript source is captured next to generated `run.yaml`.
+- Update documentation to remove the old YAML command examples.
+
+### Code review instructions
+
+- Start with `cmd/researchctl/cmds/experiment.go` and confirm only `run` and `import-manifest` are registered.
+- Review `cmd/researchctl/cmds/commands_test.go` for the new command contract tests.
+- Validate with:
+
+```bash
+GOWORK=off go test ./cmd/researchctl/cmds ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign -count=1
+```
+
+### Technical details
+
+The new command delegates to the runner:
+
+```go
+result, err := experimentjs.RunFile(cmd.Context(), experimentjs.Options{
+    EntryPath: args[0],
+    OutDir:    outDir,
+    Events:    writeEvents,
+    ProjectID: projectID,
+    RunID:     runID,
+    Strict:    strict,
 })
 ```

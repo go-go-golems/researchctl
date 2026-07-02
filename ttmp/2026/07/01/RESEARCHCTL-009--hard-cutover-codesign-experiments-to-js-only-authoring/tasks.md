@@ -20,11 +20,11 @@
 
 ## Phase 2: CLI hard cutover
 
-- [ ] Replace `researchctl experiment run <run-spec.yaml>` with `researchctl experiment run <experiment.js>`
-- [ ] Remove public `run-sweep` command
-- [ ] Remove public `scaffold-run` command
-- [ ] Preserve `import-manifest` only if it reads generated manifests
-- [ ] Add command tests proving old YAML inputs fail and old commands are absent
+- [x] Replace `researchctl experiment run <run-spec.yaml>` with `researchctl experiment run <experiment.js>`
+- [x] Remove public `run-sweep` command
+- [x] Remove public `scaffold-run` command
+- [x] Preserve `import-manifest` only if it reads generated manifests
+- [x] Add command tests proving old YAML inputs fail and old commands are absent
 
 ## Phase 3: YAML-only artifacts and provenance
 

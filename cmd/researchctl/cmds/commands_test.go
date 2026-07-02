@@ -119,44 +119,58 @@ func TestServeCommandIsRegistered(t *testing.T) {
 	}
 }
 
-func TestExperimentRunCommand(t *testing.T) {
+func TestExperimentRunCommandRunsJavaScriptExperiment(t *testing.T) {
 	root := t.TempDir()
-	out, err := execute("experiment", "run", "../../../testdata/codesign/valid_two_device/run.yaml", "--out", root, "--run-id", "run-test", "--events", "--output", "json")
+	script := filepath.Join(root, "experiment.js")
+	if err := os.WriteFile(script, []byte(`
+const codesign = require("codesign");
+const ctx = codesign.context();
+const run = codesign.runSpec("cli js experiment")
+  .experiment("EXP-CLI-JS")
+  .backend("cpu-sim")
+  .topology(t => t.cpu("cpu0", { speed: 1 }))
+  .workload(w => w.fixed({ count: 2, interarrivalNs: 0 }).stage("infer", { computeUnits: 10, supportedDevices: ["cpu0"] }))
+  .policy("first_available")
+  .metrics(m => m.requestCount("requests"));
+const result = run.run({ runId: ctx.runId || "cli-run" });
+codesign.writeArtifacts(run, result, { out: ctx.out, events: ctx.events, projectId: ctx.projectId });
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	outDir := filepath.Join(root, "out")
+	out, err := execute("experiment", "run", script, "--out", outDir, "--run-id", "run-test", "--project-id", "PROJ", "--events", "--output", "json")
 	if err != nil {
 		t.Fatalf("experiment run failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, `"manifestPath"`) || !strings.Contains(out, `"runId": "run-test"`) {
+	if !strings.Contains(out, `"entry"`) || !strings.Contains(out, `"runId": "run-test"`) {
 		t.Fatalf("bad experiment run output: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(root, "experiments", "EXP-001", "runs", "run-test_cpu-sim", "run_manifest.json")); err != nil {
+	base := filepath.Join(outDir, "experiments", "EXP-CLI-JS", "runs", "run-test_cpu-sim")
+	if _, err := os.Stat(filepath.Join(base, "run_manifest.json")); err != nil {
 		t.Fatalf("expected manifest: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(root, "experiments", "EXP-001", "runs", "run-test_cpu-sim", "events.jsonl")); err != nil {
+	if _, err := os.Stat(filepath.Join(base, "events.jsonl")); err != nil {
 		t.Fatalf("expected events: %v", err)
 	}
 }
 
-func TestExperimentRunCommandInvalidSpec(t *testing.T) {
-	out, err := execute("experiment", "run", "../../../testdata/codesign/invalid_missing_root/run.yaml", "--out", t.TempDir(), "--output", "json")
+func TestExperimentRunCommandRejectsYAML(t *testing.T) {
+	out, err := execute("experiment", "run", "../../../testdata/codesign/valid_two_device/run.yaml", "--out", t.TempDir(), "--output", "json")
 	if err == nil {
-		t.Fatalf("expected invalid run spec error")
+		t.Fatalf("expected YAML experiment input to be rejected")
 	}
-	if !strings.Contains(out, "unsupported_schema_version") {
-		t.Fatalf("expected validation output, got %s", out)
+	if !strings.Contains(out, "only accepts .js") {
+		t.Fatalf("expected .js rejection, got %s", out)
 	}
 }
 
-func TestExperimentScaffoldRunCommand(t *testing.T) {
-	root := t.TempDir()
-	out, err := execute("experiment", "scaffold-run", "../../../testdata/fixtures/valid_simulation_sprint/project.yaml", "EXP-001", "--out", root, "--output", "json")
+func TestExperimentLegacyRunSweepAndScaffoldCommandsAreAbsent(t *testing.T) {
+	out, err := execute("experiment", "--help")
 	if err != nil {
-		t.Fatalf("scaffold run failed: %v\n%s", err, out)
+		t.Fatalf("experiment help failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, `"experimentId": "EXP-001"`) {
-		t.Fatalf("bad scaffold output: %s", out)
-	}
-	if _, err := os.Stat(filepath.Join(root, "experiments", "EXP-001", "run.yaml")); err != nil {
-		t.Fatalf("expected scaffolded run spec: %v", err)
+	if strings.Contains(out, "run-sweep") || strings.Contains(out, "scaffold-run") {
+		t.Fatalf("legacy commands should be absent, got help: %s", out)
 	}
 }
 
