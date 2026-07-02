@@ -1,14 +1,51 @@
 # Tasks
 
-## TODO
+## Phase 0: Documentation baseline
 
 - [x] Create RESEARCHCTL-009 ticket workspace
 - [x] Capture line-numbered source evidence for the current JS/YAML split
 - [x] Write intern-facing hard-cutover design and implementation guide
 - [x] Write chronological investigation diary
 - [x] Relate key source files and ticket artifacts
-- [ ] Implement `researchctl experiment run <experiment.js>` in-process
-- [ ] Remove YAML run/sweep/scaffold authoring commands
-- [ ] Convert codesign artifacts to YAML-only outputs
-- [ ] Add program provenance and YAML helper APIs to the JS runtime
-- [ ] Convert docs/tests to JS-only experiment authoring
+- [x] Upload design bundle to reMarkable
+- [x] Commit documentation baseline
+
+## Phase 1: In-process JavaScript experiment runner
+
+- [ ] Add `pkg/codesign/experimentjs` runner package
+- [ ] Execute `.js` experiment files with `require("codesign")` and relative `require(...)`
+- [ ] Provide a narrow runtime context to scripts (`codesign.context()`)
+- [ ] Reject non-`.js` experiment inputs
+- [ ] Add fixture tests for simple JS execution and callback-device execution
+
+## Phase 2: CLI hard cutover
+
+- [ ] Replace `researchctl experiment run <run-spec.yaml>` with `researchctl experiment run <experiment.js>`
+- [ ] Remove public `run-sweep` command
+- [ ] Remove public `scaffold-run` command
+- [ ] Preserve `import-manifest` only if it reads generated manifests
+- [ ] Add command tests proving old YAML inputs fail and old commands are absent
+
+## Phase 3: YAML-only artifacts and provenance
+
+- [ ] Convert run manifests from `run_manifest.json` to `run_manifest.yaml`
+- [ ] Convert event traces from `events.jsonl` to `events.yaml`
+- [ ] Add `program_manifest.yaml` with entry/helper hashes and callback source references
+- [ ] Add JavaScript APIs: `loadYaml`, `toYaml`, `writeYamlArtifact`, `registerSource`, `registerCallbackSource`
+- [ ] Update artifact tests and golden files
+
+## Phase 4: Remove sweep/spec compatibility leftovers
+
+- [ ] Remove or stop exporting `codesign.sweepSpec`, `runSweep`, and `expandSweep`
+- [ ] Replace sweep API tests with plain JavaScript loop tests
+- [ ] Remove user-facing YAML run/sweep readers from CLI flow
+- [ ] Keep `RunSpec` structs and validation as internal IR
+
+## Phase 5: Docs, examples, and end-to-end validation
+
+- [ ] Update codesign user guide and API reference to JS-only authoring
+- [ ] Update `experiments-js/SHARED-BRIEF.md` for the new CLI and YAML artifact contract
+- [ ] Update or remove xgoja-jsverbs references that imply it is the primary experiment runner
+- [ ] Run representative `experiments-js/ch*/` scripts through `researchctl experiment run`
+- [ ] Run `go test ./...`
+- [ ] Update diary, changelog, doc relations, and commit final implementation state
