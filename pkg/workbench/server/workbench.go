@@ -343,7 +343,7 @@ func handleArtifactEvents(config Config) http.HandlerFunc {
 			writeJSONError(w, http.StatusBadRequest, err)
 			return
 		}
-		events, err := artifacts.ReadEventsJSONL(path)
+		events, err := artifacts.ReadEventsYAML(path)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, err)
 			return

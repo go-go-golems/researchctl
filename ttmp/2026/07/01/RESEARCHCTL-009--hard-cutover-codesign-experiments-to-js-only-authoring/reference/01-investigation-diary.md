@@ -18,14 +18,22 @@ RelatedFiles:
       Note: Phase 2 command tests for JS run
     - Path: cmd/researchctl/cmds/experiment.go
       Note: Phase 2 CLI hard cutover from YAML run specs to JS experiment programs
+    - Path: pkg/codesign/artifacts/manifest.go
+      Note: Phase 3 YAML run manifest and events artifact writer
+    - Path: pkg/codesign/artifacts/program.go
+      Note: Phase 3 program provenance manifest schema and hashing helpers
     - Path: pkg/codesign/experimentjs/runner.go
       Note: Phase 1 in-process JavaScript experiment runner
     - Path: pkg/codesign/experimentjs/runner_test.go
       Note: Phase 1 runner behavior tests
     - Path: pkg/gojamodules/codesign/api.go
-      Note: codesign.context implementation
+      Note: |-
+        codesign.context implementation
+        Phase 3 YAML helper and provenance registration APIs
     - Path: pkg/gojamodules/codesign/module.go
       Note: codesign.context export
+    - Path: pkg/workbench/server/workbench.go
+      Note: Updated workbench event reader to YAML events
     - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/design-doc/01-hard-cutover-guide-js-only-codesign-experiment-authoring-with-yaml-artifacts.md
       Note: Primary design deliverable described by the diary
     - Path: ttmp/2026/07/01/RESEARCHCTL-009--hard-cutover-codesign-experiments-to-js-only-authoring/tasks.md
@@ -36,6 +44,7 @@ LastUpdated: 2026-07-01T00:00:00Z
 WhatFor: Record why RESEARCHCTL-009 hard-cuts YAML experiment authoring while preserving YAML artifacts
 WhenToUse: Read before implementing the experiment CLI, artifact writer, sweep removal, or JS runtime helper changes
 ---
+
 
 
 
@@ -425,4 +434,149 @@ result, err := experimentjs.RunFile(cmd.Context(), experimentjs.Options{
     RunID:     runID,
     Strict:    strict,
 })
+```
+
+## Step 4: Implement Phase 3 YAML artifacts and program provenance
+
+I converted the core codesign artifact layer from mixed YAML/JSON outputs to YAML-only outputs and added the first program-provenance layer for JavaScript experiments. Run artifacts now write `run_manifest.yaml` and `events.yaml`, and the JavaScript experiment runner writes `program/program_manifest.yaml` with the entry script hash, explicitly registered helper source hashes, runtime module information, and callback source references.
+
+This step also added narrow YAML helper APIs to `require("codesign")`: `toYaml`, `loadYaml`, `writeYamlArtifact`, `registerSource`, and `registerCallbackSource`. These preserve the no-`fs` runtime boundary while still allowing scripts to load and write YAML through controlled Go-side APIs.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Continue the hard-cutover implementation by making generated evidence YAML-only and adding provenance for JavaScript callback experiments.
+
+**Inferred user intent:** Ensure that removing YAML authoring does not remove YAML reviewability; generated artifacts should remain YAML, and JavaScript callbacks should become reproducible evidence rather than untracked runtime behavior.
+
+**Commit (code):** pending — Phase 3 artifact/provenance commit will follow this diary update.
+
+### What I did
+
+- Updated `pkg/codesign/artifacts/manifest.go`:
+  - `WriteManifest` now writes YAML.
+  - `ReadManifest` now reads YAML with known-field checking.
+  - Replaced JSONL event helpers with `WriteEventsYAML` and `ReadEventsYAML`.
+  - `WriteRunArtifacts` now emits `run_manifest.yaml` and optional `events.yaml`.
+  - Event artifact refs now use type `events_yaml`.
+- Added `pkg/codesign/artifacts/program.go`:
+  - `ProgramManifest`;
+  - `SourceRef`;
+  - `RuntimeRef`;
+  - `CallbackSource`;
+  - `WriteProgramManifest`;
+  - `SourceRefForPath` and SHA256 hashing helpers.
+- Extended `pkg/codesign/experimentjs/runner.go`:
+  - reads `__codesignRegisteredSources` and `__codesignRegisteredCallbackSources` after script execution;
+  - resolves registered helper paths relative to cwd or the entry script directory;
+  - writes `program/program_manifest.yaml` into the output root;
+  - returns the program manifest path in the runner result.
+- Extended `pkg/gojamodules/codesign/api.go` and `module.go`:
+  - `toYaml(value)`;
+  - `loadYaml(path)`;
+  - `writeYamlArtifact(type, value, options)`;
+  - `registerSource(path)`;
+  - `registerCallbackSource(kind, id, source)`.
+- Updated TypeScript declarations and golden declaration output.
+- Replaced `offload_breakeven_manifest.golden.json` with `offload_breakeven_manifest.golden.yaml`.
+- Updated artifact tests, runner tests, CLI tests, bridge tests, and the workbench artifact endpoint test data to use YAML artifact names.
+- Updated `tasks.md` to mark Phase 3 complete.
+
+### Why
+
+The hard-cutover design says YAML should remain as generated evidence. This phase implements that directly. It also fixes the most important reproducibility gap in JS callback experiments: `run.yaml` can name a `js_device`, but only `program_manifest.yaml` can identify the JavaScript source file that defined its callback.
+
+### What worked
+
+Focused tests pass:
+
+```bash
+GOWORK=off go test ./pkg/codesign/artifacts ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign ./cmd/researchctl/cmds ./pkg/research/experimentrun -count=1
+GOWORK=off go test ./pkg/workbench/server -run TestExperimentAndArtifactEndpoints -count=1
+```
+
+Output:
+
+```text
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/artifacts	0.046s
+ok  	github.com/go-go-golems/researchctl/pkg/codesign/experimentjs	0.007s
+ok  	github.com/go-go-golems/researchctl/pkg/gojamodules/codesign	0.029s
+ok  	github.com/go-go-golems/researchctl/cmd/researchctl/cmds	0.051s
+ok  	github.com/go-go-golems/researchctl/pkg/research/experimentrun	0.002s
+ok  	github.com/go-go-golems/researchctl/pkg/workbench/server	0.016s
+```
+
+The runner callback test now registers `./lib/devices.js` and a `fastDevice` callback source, then verifies the generated program manifest contains `CodesignProgramManifest` and `fastDevice`.
+
+### What didn't work
+
+A broader workbench package test still fails independently:
+
+```bash
+GOWORK=off go test ./pkg/workbench/server -count=1
+```
+
+Failure:
+
+```text
+--- FAIL: TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules (0.01s)
+    server_test.go:72: expected protobuf JSON schemaVersion in create response, got 
+```
+
+This failure is unrelated to the artifact YAML conversion; the specific artifact endpoint test that exercises manifest/event reads passes. I did not attempt to fix the REPL/protobuf session test as part of this ticket slice.
+
+### What I learned
+
+- YAML-only artifact conversion is mostly localized to the artifact package, but consumers such as import planning and workbench event reading must switch paths and readers too.
+- `ConfigHash` can still use canonical JSON internally without exposing JSON as an artifact. It hashes the Go value, not a user-facing file.
+- Explicit provenance registration is a practical first step. It avoids writing a JavaScript dependency parser before the artifact format is useful.
+
+### What was tricky to build
+
+- The main sequencing hazard was avoiding partial compatibility: if `ReadEventsJSONL` stayed around, new code might continue to use JSONL. I renamed the active helpers to `ReadEventsYAML` and `WriteEventsYAML` and updated code references.
+- The program manifest cannot automatically know all helper files in this first implementation. Scripts must call `codesign.registerSource(...)` and `codesign.registerCallbackSource(...)`. That is deliberate and reviewable, but it must be documented before people rely on provenance.
+- Registered source paths can be relative either to cwd or to the experiment entry directory. The runner handles both to support scripts run from the repo root and scripts that register local helpers with `./lib/...`.
+
+### What warrants a second pair of eyes
+
+- Review the path access policy for `loadYaml(path)`. It currently reads a cleaned path directly; a future hardening pass may restrict reads to the output root, repo root, or script directory.
+- Review whether `program_manifest.yaml` should be written under `<out>/program/` or duplicated under each experiment-id directory when one script produces multiple experiment IDs.
+- Review whether `run_manifest.yaml` should include an artifact ref to `program_manifest.yaml` immediately, or whether the top-level runner result is sufficient until manifest aggregation exists.
+
+### What should be done in the future
+
+- Update all docs and examples to refer to `run_manifest.yaml`, `events.yaml`, and `program_manifest.yaml`.
+- Add source/callback registration calls to shared experiment libraries or templates.
+- Decide whether `import-manifest` should accept only YAML paths after docs are updated.
+
+### Code review instructions
+
+- Start with `pkg/codesign/artifacts/manifest.go` for YAML artifact changes.
+- Then read `pkg/codesign/artifacts/program.go` for the program manifest schema.
+- Review `pkg/codesign/experimentjs/runner.go` for provenance collection and source path resolution.
+- Review `pkg/gojamodules/codesign/api.go` for the new JavaScript helper APIs.
+- Validate with:
+
+```bash
+GOWORK=off go test ./pkg/codesign/artifacts ./pkg/codesign/experimentjs ./pkg/gojamodules/codesign ./cmd/researchctl/cmds ./pkg/research/experimentrun -count=1
+GOWORK=off go test ./pkg/workbench/server -run TestExperimentAndArtifactEndpoints -count=1
+```
+
+### Technical details
+
+Generated artifact names now follow this shape:
+
+```text
+experiments/<experimentId>/runs/<runId>_<backend>/run.yaml
+experiments/<experimentId>/runs/<runId>_<backend>/run_manifest.yaml
+experiments/<experimentId>/runs/<runId>_<backend>/events.yaml
+program/program_manifest.yaml
+```
+
+A script registers provenance explicitly:
+
+```javascript
+codesign.registerSource("./lib/devices.js");
+codesign.registerCallbackSource("device", "js0", "./lib/devices.js:fastDevice");
 ```

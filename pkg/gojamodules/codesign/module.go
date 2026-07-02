@@ -39,6 +39,11 @@ func (module) Loader(vm *goja.Runtime, moduleObj *goja.Object) {
 	rt.mustSet(exports, "configHash", rt.configHash)
 	rt.mustSet(exports, "summarize", rt.summarize)
 	rt.mustSet(exports, "context", rt.context)
+	rt.mustSet(exports, "toYaml", rt.toYaml)
+	rt.mustSet(exports, "loadYaml", rt.loadYaml)
+	rt.mustSet(exports, "writeYamlArtifact", rt.writeYamlArtifact)
+	rt.mustSet(exports, "registerSource", rt.registerSource)
+	rt.mustSet(exports, "registerCallbackSource", rt.registerCallbackSource)
 }
 
 func init() { modules.Register(&module{}) }

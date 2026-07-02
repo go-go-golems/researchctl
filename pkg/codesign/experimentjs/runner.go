@@ -9,6 +9,7 @@ import (
 
 	"github.com/dop251/goja"
 	"github.com/go-go-golems/go-go-goja/pkg/engine"
+	"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
 	_ "github.com/go-go-golems/researchctl/pkg/gojamodules/codesign"
 )
 
@@ -31,9 +32,10 @@ type RuntimeContext struct {
 }
 
 type Result struct {
-	Entry   string         `json:"entry" yaml:"entry"`
-	Out     string         `json:"out" yaml:"out"`
-	Context RuntimeContext `json:"context" yaml:"context"`
+	Entry               string         `json:"entry" yaml:"entry"`
+	Out                 string         `json:"out" yaml:"out"`
+	ProgramManifestPath string         `json:"programManifestPath,omitempty" yaml:"programManifestPath,omitempty"`
+	Context             RuntimeContext `json:"context" yaml:"context"`
 }
 
 func RunFile(ctx context.Context, opts Options) (*Result, error) {
@@ -75,14 +77,106 @@ func RunFile(ctx context.Context, opts Options) (*Result, error) {
 	}
 	defer func() { _ = rt.Close(context.Background()) }()
 
+	var registeredSources []string
+	var registeredCallbacks []artifacts.CallbackSource
 	_, err = rt.Owner.Call(ctx, "codesign.experiment.run", func(_ context.Context, vm *goja.Runtime) (any, error) {
-		_ = vm
-		return rt.Require.Require(entry)
+		if _, err := rt.Require.Require(entry); err != nil {
+			return nil, err
+		}
+		registeredSources = exportStringSlice(vm, "__codesignRegisteredSources")
+		registeredCallbacks = exportCallbackSources(vm, "__codesignRegisteredCallbackSources")
+		return nil, nil
 	})
 	if err != nil {
 		return nil, fmt.Errorf("run experiment script %s: %w", entry, err)
 	}
-	return &Result{Entry: filepath.ToSlash(entry), Out: filepath.ToSlash(absOut), Context: runtimeCtx}, nil
+	programManifestPath, err := writeProgramManifest(absOut, entry, registeredSources, registeredCallbacks)
+	if err != nil {
+		return nil, err
+	}
+	return &Result{Entry: filepath.ToSlash(entry), Out: filepath.ToSlash(absOut), ProgramManifestPath: programManifestPath, Context: runtimeCtx}, nil
+}
+
+func writeProgramManifest(outDir, entry string, registeredSources []string, callbacks []artifacts.CallbackSource) (string, error) {
+	entryRef, err := artifacts.SourceRefForPath(entry)
+	if err != nil {
+		return "", err
+	}
+	sources := make([]artifacts.SourceRef, 0, len(registeredSources))
+	seen := map[string]struct{}{entryRef.Path: {}}
+	for _, source := range registeredSources {
+		resolved, err := resolveSourcePath(entry, source)
+		if err != nil {
+			return "", err
+		}
+		ref, err := artifacts.SourceRefForPath(resolved)
+		if err != nil {
+			return "", err
+		}
+		if _, ok := seen[ref.Path]; ok {
+			continue
+		}
+		seen[ref.Path] = struct{}{}
+		sources = append(sources, ref)
+	}
+	manifest := artifacts.ProgramManifest{
+		SchemaVersion: artifacts.ManifestSchemaVersion,
+		Kind:          artifacts.ProgramManifestKind,
+		Entry:         entryRef,
+		LocalSources:  sources,
+		Runtime:       artifacts.RuntimeRef{Command: "researchctl experiment run", SelectedModules: []string{"codesign"}},
+		Callbacks:     callbacks,
+	}
+	rel := filepath.ToSlash(filepath.Join("program", "program_manifest.yaml"))
+	path := filepath.Join(outDir, filepath.FromSlash(rel))
+	if err := artifacts.WriteProgramManifest(path, manifest); err != nil {
+		return "", err
+	}
+	return rel, nil
+}
+
+func resolveSourcePath(entry, source string) (string, error) {
+	if strings.TrimSpace(source) == "" {
+		return "", fmt.Errorf("registered source path is empty")
+	}
+	if filepath.IsAbs(source) {
+		return filepath.Clean(source), nil
+	}
+	cwdCandidate, err := filepath.Abs(source)
+	if err == nil {
+		if _, statErr := os.Stat(cwdCandidate); statErr == nil {
+			return cwdCandidate, nil
+		}
+	}
+	entryCandidate := filepath.Join(filepath.Dir(entry), source)
+	if _, err := os.Stat(entryCandidate); err != nil {
+		return "", fmt.Errorf("registered source %q not found relative to cwd or entry dir: %w", source, err)
+	}
+	return filepath.Clean(entryCandidate), nil
+}
+
+func exportStringSlice(vm *goja.Runtime, name string) []string {
+	value := vm.Get(name)
+	if value == nil || goja.IsUndefined(value) || goja.IsNull(value) {
+		return nil
+	}
+	var out []string
+	if err := vm.ExportTo(value, &out); err != nil {
+		return nil
+	}
+	return out
+}
+
+func exportCallbackSources(vm *goja.Runtime, name string) []artifacts.CallbackSource {
+	value := vm.Get(name)
+	if value == nil || goja.IsUndefined(value) || goja.IsNull(value) {
+		return nil
+	}
+	var out []artifacts.CallbackSource
+	if err := vm.ExportTo(value, &out); err != nil {
+		return nil
+	}
+	return out
 }
 
 type contextInitializer struct {

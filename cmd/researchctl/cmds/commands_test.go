@@ -146,10 +146,10 @@ codesign.writeArtifacts(run, result, { out: ctx.out, events: ctx.events, project
 		t.Fatalf("bad experiment run output: %s", out)
 	}
 	base := filepath.Join(outDir, "experiments", "EXP-CLI-JS", "runs", "run-test_cpu-sim")
-	if _, err := os.Stat(filepath.Join(base, "run_manifest.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(base, "run_manifest.yaml")); err != nil {
 		t.Fatalf("expected manifest: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(base, "events.jsonl")); err != nil {
+	if _, err := os.Stat(filepath.Join(base, "events.yaml")); err != nil {
 		t.Fatalf("expected events: %v", err)
 	}
 }
@@ -175,7 +175,7 @@ func TestExperimentLegacyRunSweepAndScaffoldCommandsAreAbsent(t *testing.T) {
 }
 
 func TestExperimentImportManifestCommand(t *testing.T) {
-	out, err := execute("experiment", "import-manifest", "../../../testdata/fixtures/codesign_manifest_project/project.yaml", "../../../pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.json", "--dry-run", "--output", "json")
+	out, err := execute("experiment", "import-manifest", "../../../testdata/fixtures/codesign_manifest_project/project.yaml", "../../../pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.yaml", "--dry-run", "--output", "json")
 	if err != nil {
 		t.Fatalf("import manifest failed: %v\n%s", err, out)
 	}

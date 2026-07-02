@@ -1,12 +1,10 @@
 package artifacts
 
 import (
-	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,6 +15,7 @@ import (
 	"github.com/go-go-golems/researchctl/pkg/codesign/registry"
 	"github.com/go-go-golems/researchctl/pkg/codesign/simulator"
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
+	"gopkg.in/yaml.v3"
 )
 
 const ManifestSchemaVersion = 1
@@ -92,9 +91,13 @@ func WriteManifest(path string, manifest RunManifest) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	enc := json.NewEncoder(f)
-	enc.SetIndent("", "  ")
-	return enc.Encode(manifest)
+	enc := yaml.NewEncoder(f)
+	enc.SetIndent(2)
+	if err := enc.Encode(manifest); err != nil {
+		_ = enc.Close()
+		return err
+	}
+	return enc.Close()
 }
 
 func ReadManifest(path string) (*RunManifest, error) {
@@ -104,15 +107,15 @@ func ReadManifest(path string) (*RunManifest, error) {
 	}
 	defer func() { _ = f.Close() }()
 	var manifest RunManifest
-	dec := json.NewDecoder(f)
-	dec.DisallowUnknownFields()
+	dec := yaml.NewDecoder(f)
+	dec.KnownFields(true)
 	if err := dec.Decode(&manifest); err != nil {
 		return nil, err
 	}
 	return &manifest, nil
 }
 
-func WriteEventsJSONL(path string, stream events.Stream) error {
+func WriteEventsYAML(path string, stream events.Stream) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -121,36 +124,28 @@ func WriteEventsJSONL(path string, stream events.Stream) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	w := bufio.NewWriter(f)
-	enc := json.NewEncoder(w)
-	for _, event := range stream {
-		if err := enc.Encode(event); err != nil {
-			return err
-		}
+	enc := yaml.NewEncoder(f)
+	enc.SetIndent(2)
+	if err := enc.Encode(stream); err != nil {
+		_ = enc.Close()
+		return err
 	}
-	return w.Flush()
+	return enc.Close()
 }
 
-func ReadEventsJSONL(path string) (events.Stream, error) {
+func ReadEventsYAML(path string) (events.Stream, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = f.Close() }()
-	dec := json.NewDecoder(f)
 	var out events.Stream
-	for {
-		var event events.Event
-		err := dec.Decode(&event)
-		if err == nil {
-			out = append(out, event)
-			continue
-		}
-		if err == io.EOF {
-			return out, nil
-		}
+	dec := yaml.NewDecoder(f)
+	dec.KnownFields(true)
+	if err := dec.Decode(&out); err != nil {
 		return nil, err
 	}
+	return out, nil
 }
 
 func WriteRunArtifacts(root string, runSpec *codesignspec.RunSpec, result *simulator.RunResult, opts WriteOptions) (WriteResult, error) {
@@ -164,18 +159,18 @@ func WriteRunArtifacts(root string, runSpec *codesignspec.RunSpec, result *simul
 		return WriteResult{}, err
 	}
 	runSpecRel := filepath.ToSlash(filepath.Join(runDir, "run.yaml"))
-	manifestRel := filepath.ToSlash(filepath.Join(runDir, "run_manifest.json"))
+	manifestRel := filepath.ToSlash(filepath.Join(runDir, "run_manifest.yaml"))
 	if err := writeRunSpec(filepath.Join(root, filepath.FromSlash(runSpecRel)), runSpec); err != nil {
 		return WriteResult{}, err
 	}
 	manifest.Artifacts = append(manifest.Artifacts, ArtifactRef{Type: "run_spec", Path: runSpecRel, Description: "Codesign run specification"})
 	eventsRel := ""
 	if opts.WriteEvents {
-		eventsRel = filepath.ToSlash(filepath.Join(runDir, "events.jsonl"))
-		if err := WriteEventsJSONL(filepath.Join(root, filepath.FromSlash(eventsRel)), result.Events); err != nil {
+		eventsRel = filepath.ToSlash(filepath.Join(runDir, "events.yaml"))
+		if err := WriteEventsYAML(filepath.Join(root, filepath.FromSlash(eventsRel)), result.Events); err != nil {
 			return WriteResult{}, err
 		}
-		manifest.Artifacts = append(manifest.Artifacts, ArtifactRef{Type: "events_jsonl", Path: eventsRel, Description: "Full codesign event stream"})
+		manifest.Artifacts = append(manifest.Artifacts, ArtifactRef{Type: "events_yaml", Path: eventsRel, Description: "Full codesign event stream"})
 	}
 	if err := WriteManifest(filepath.Join(root, filepath.FromSlash(manifestRel)), manifest); err != nil {
 		return WriteResult{}, err

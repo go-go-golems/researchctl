@@ -28,11 +28,11 @@
 
 ## Phase 3: YAML-only artifacts and provenance
 
-- [ ] Convert run manifests from `run_manifest.json` to `run_manifest.yaml`
-- [ ] Convert event traces from `events.jsonl` to `events.yaml`
-- [ ] Add `program_manifest.yaml` with entry/helper hashes and callback source references
-- [ ] Add JavaScript APIs: `loadYaml`, `toYaml`, `writeYamlArtifact`, `registerSource`, `registerCallbackSource`
-- [ ] Update artifact tests and golden files
+- [x] Convert run manifests from `run_manifest.json` to `run_manifest.yaml`
+- [x] Convert event traces from `events.jsonl` to `events.yaml`
+- [x] Add `program_manifest.yaml` with entry/helper hashes and callback source references
+- [x] Add JavaScript APIs: `loadYaml`, `toYaml`, `writeYamlArtifact`, `registerSource`, `registerCallbackSource`
+- [x] Update artifact tests and golden files
 
 ## Phase 4: Remove sweep/spec compatibility leftovers
 

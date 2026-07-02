@@ -1,7 +1,7 @@
 {
   "projectName": "Codesign manifest project",
   "experimentId": "EXP-001",
-  "manifestPath": "experiments/EXP-001/runs/run-test/run_manifest.json",
+  "manifestPath": "experiments/EXP-001/runs/run-test/run_manifest.yaml",
   "patches": [
     {
       "operation": "add-evidence",
@@ -16,7 +16,7 @@
           "H-001"
         ],
         "artifactRefs": [
-          "experiments/EXP-001/runs/run-test/run_manifest.json"
+          "experiments/EXP-001/runs/run-test/run_manifest.yaml"
         ],
         "metadata": {
           "backend": "cpu-sim",

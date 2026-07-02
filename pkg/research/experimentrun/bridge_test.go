@@ -24,11 +24,11 @@ func TestPlanManifestImport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read project: %v", err)
 	}
-	manifest, err := artifacts.ReadManifest(filepath.Join("..", "..", "codesign", "artifacts", "testdata", "offload_breakeven_manifest.golden.json"))
+	manifest, err := artifacts.ReadManifest(filepath.Join("..", "..", "codesign", "artifacts", "testdata", "offload_breakeven_manifest.golden.yaml"))
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
-	plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: "experiments/EXP-001/runs/run-test/run_manifest.json"})
+	plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: "experiments/EXP-001/runs/run-test/run_manifest.yaml"})
 	if err != nil {
 		t.Fatalf("plan import: %v", err)
 	}
@@ -52,11 +52,11 @@ func TestPlanManifestImportGolden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read project: %v", err)
 	}
-	manifest, err := artifacts.ReadManifest(filepath.Join("..", "..", "codesign", "artifacts", "testdata", "offload_breakeven_manifest.golden.json"))
+	manifest, err := artifacts.ReadManifest(filepath.Join("..", "..", "codesign", "artifacts", "testdata", "offload_breakeven_manifest.golden.yaml"))
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
-	plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: "experiments/EXP-001/runs/run-test/run_manifest.json"})
+	plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: "experiments/EXP-001/runs/run-test/run_manifest.yaml"})
 	if err != nil {
 		t.Fatalf("plan import: %v", err)
 	}

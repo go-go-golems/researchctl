@@ -124,6 +124,30 @@ func TestCodesignContextDefaultsToEmptyObject(t *testing.T) {
 	}
 }
 
+func TestCodesignYAMLHelpersAndSourceRegistration(t *testing.T) {
+	rt := newRuntime(t)
+	tmp := t.TempDir()
+	payload, _ := json.Marshal(tmp)
+	out := evalJSON[struct {
+		LoadedName string `json:"loadedName"`
+		Artifact   string `json:"artifact"`
+		YAML       string `json:"yaml"`
+	}](t, rt, "codesign.yaml.helpers", `
+		const codesign = require("codesign");
+		codesign.registerSource("lib/devices.js");
+		codesign.registerCallbackSource("device", "d0", "lib/devices.js:device");
+		const ref = codesign.writeYamlArtifact("experiment_summary", { name: "summary", ok: true }, { out: `+string(payload)+` });
+		const loaded = codesign.loadYaml(`+string(payload)+` + "/" + ref.path);
+		return { loadedName: loaded.name, artifact: ref.path, yaml: codesign.toYaml({ a: 1 }) };
+	`)
+	if out.LoadedName != "summary" || out.Artifact != "experiment_summary.yaml" || !strings.Contains(out.YAML, "a: 1") {
+		t.Fatalf("bad YAML helper output: %#v", out)
+	}
+	if _, err := os.Stat(filepath.Join(tmp, "experiment_summary.yaml")); err != nil {
+		t.Fatalf("expected YAML artifact: %v", err)
+	}
+}
+
 func TestCodesignObjectAPIAndValidation(t *testing.T) {
 	rt := newRuntime(t)
 	out := evalJSON[struct {

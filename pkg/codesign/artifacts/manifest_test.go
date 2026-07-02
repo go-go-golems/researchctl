@@ -1,7 +1,6 @@
 package artifacts_test
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -12,6 +11,7 @@ import (
 	"github.com/go-go-golems/researchctl/pkg/codesign/builtin"
 	"github.com/go-go-golems/researchctl/pkg/codesign/simulator"
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
+	"gopkg.in/yaml.v3"
 )
 
 func runFixture(t *testing.T) (*codesignspec.RunSpec, *simulator.RunResult) {
@@ -40,7 +40,7 @@ func TestManifestRoundTrip(t *testing.T) {
 	if manifest.SchemaVersion != artifacts.ManifestSchemaVersion || manifest.RunID != "run-test" || manifest.ExperimentID != "EXP-001" || manifest.EventCount != 502 || manifest.ConfigHash == "" {
 		t.Fatalf("bad manifest: %#v", manifest)
 	}
-	path := filepath.Join(t.TempDir(), "run_manifest.json")
+	path := filepath.Join(t.TempDir(), "run_manifest.yaml")
 	if err := artifacts.WriteManifest(path, manifest); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
@@ -53,13 +53,13 @@ func TestManifestRoundTrip(t *testing.T) {
 	}
 }
 
-func TestEventsJSONLRoundTrip(t *testing.T) {
+func TestEventsYAMLRoundTrip(t *testing.T) {
 	_, result := runFixture(t)
-	path := filepath.Join(t.TempDir(), "events.jsonl")
-	if err := artifacts.WriteEventsJSONL(path, result.Events); err != nil {
+	path := filepath.Join(t.TempDir(), "events.yaml")
+	if err := artifacts.WriteEventsYAML(path, result.Events); err != nil {
 		t.Fatalf("write events: %v", err)
 	}
-	decoded, err := artifacts.ReadEventsJSONL(path)
+	decoded, err := artifacts.ReadEventsYAML(path)
 	if err != nil {
 		t.Fatalf("read events: %v", err)
 	}
@@ -74,6 +74,9 @@ func TestWriteRunArtifacts(t *testing.T) {
 	writeResult, err := artifacts.WriteRunArtifacts(root, run, result, artifacts.WriteOptions{StartedAt: time.Unix(100, 0).UTC(), WriteEvents: true})
 	if err != nil {
 		t.Fatalf("write artifacts: %v", err)
+	}
+	if filepath.Base(writeResult.ManifestPath) != "run_manifest.yaml" || filepath.Base(writeResult.EventsPath) != "events.yaml" {
+		t.Fatalf("expected YAML artifacts, got manifest=%s events=%s", writeResult.ManifestPath, writeResult.EventsPath)
 	}
 	for _, rel := range []string{writeResult.RunSpecPath, writeResult.ManifestPath, writeResult.EventsPath} {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
@@ -95,23 +98,22 @@ func TestGoldenManifestShape(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := json.MarshalIndent(manifest, "", "  ")
+	got, err := yaml.Marshal(manifest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got = append(got, '\n')
-	golden, err := os.ReadFile(filepath.Join("testdata", "offload_breakeven_manifest.golden.json"))
+	golden, err := os.ReadFile(filepath.Join("testdata", "offload_breakeven_manifest.golden.yaml"))
 	if err != nil {
 		t.Fatalf("read golden: %v", err)
 	}
-	var gotJSON, goldenJSON any
-	if err := json.Unmarshal(got, &gotJSON); err != nil {
+	var gotYAML, goldenYAML any
+	if err := yaml.Unmarshal(got, &gotYAML); err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(golden, &goldenJSON); err != nil {
+	if err := yaml.Unmarshal(golden, &goldenYAML); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(gotJSON, goldenJSON) {
+	if !reflect.DeepEqual(gotYAML, goldenYAML) {
 		t.Fatalf("manifest mismatch\nwant: %s\ngot: %s", string(golden), string(got))
 	}
 }

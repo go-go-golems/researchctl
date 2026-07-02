@@ -34,3 +34,14 @@ Phase 2: changed experiment CLI to run JavaScript experiment programs, removed p
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/commands_test.go — Command coverage for the cutover
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/experiment.go — CLI hard cutover
 
+
+## 2026-07-01
+
+Phase 3: converted codesign artifacts to YAML manifests/events, added program_manifest.yaml provenance, and exposed YAML/provenance JS helper APIs
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/artifacts/manifest.go — YAML artifact writer
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/artifacts/program.go — Program manifest provenance
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/codesign/api.go — JS YAML/provenance APIs
+

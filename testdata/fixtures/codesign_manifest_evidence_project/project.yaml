@@ -34,7 +34,7 @@ evidence:
     status: processed
     supports: [H-001]
     artifactRefs:
-      - experiments/EXP-001/runs/run-test_cpu-sim/run_manifest.json
+      - experiments/EXP-001/runs/run-test_cpu-sim/run_manifest.yaml
     metadata:
       backend: cpu-sim
       runId: run-test

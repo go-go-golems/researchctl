@@ -18,6 +18,7 @@ export interface RuntimeContext { entry?: string; out?: string; events?: boolean
 export interface ManifestOptions { startedAt?: string; projectId?: string; }
 export interface WriteArtifactsOptions extends ManifestOptions { out?: string; events?: boolean; }
 export interface ArtifactRef { type: string; path: string; description?: string; }
+export interface WriteYamlArtifactOptions { out?: string; path?: string; }
 export interface RunManifest { schemaVersion: number; runId: string; experimentId: string; projectId?: string; backend: string; workloadType?: string; deviceTypes?: Record<string, string>; parentSweepId?: string; sweptValues?: JsonObject; startedAt: string; eventCount: number; metrics: MetricResult[]; artifacts?: ArtifactRef[]; configHash?: string; }
 export interface WriteResult { rootDir: string; runDir: string; runSpecPath: string; manifestPath: string; eventsPath?: string; manifest: RunManifest; }
 export interface AxisSpec { name: string; path: string; values: unknown[]; }
@@ -47,4 +48,9 @@ export function manifest(input: RunSpecLike, result: RunResult, options?: Manife
 export function writeArtifacts(input: RunSpecLike, result: RunResult, options?: WriteArtifactsOptions): WriteResult;
 export function configHash(input: RunSpecLike): string;
 export function summarize(result: RunResult): string;
-export function context(): RuntimeContext;`
+export function context(): RuntimeContext;
+export function toYaml(value: unknown): string;
+export function loadYaml(path: string): unknown;
+export function writeYamlArtifact(type: string, value: unknown, options?: WriteYamlArtifactOptions): ArtifactRef;
+export function registerSource(path: string): void;
+export function registerCallbackSource(kind: "device" | "policy" | "metric", id: string, source: string): void;`

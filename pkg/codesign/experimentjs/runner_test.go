@@ -33,11 +33,14 @@ codesign.writeArtifacts(run, result, { out: ctx.out, events: ctx.events, project
 	if err != nil {
 		t.Fatalf("RunFile: %v", err)
 	}
-	if res.Context.Out == "" || !strings.HasSuffix(res.Entry, "experiment.js") {
+	if res.Context.Out == "" || !strings.HasSuffix(res.Entry, "experiment.js") || res.ProgramManifestPath != "program/program_manifest.yaml" {
 		t.Fatalf("bad result: %#v", res)
 	}
+	if _, err := os.Stat(filepath.Join(outDir, filepath.FromSlash(res.ProgramManifestPath))); err != nil {
+		t.Fatalf("expected program manifest: %v", err)
+	}
 	base := filepath.Join(outDir, "experiments", "EXP-JS-RUNNER", "runs", "stable-run_cpu-sim")
-	for _, name := range []string{"run.yaml", "run_manifest.json", "events.jsonl"} {
+	for _, name := range []string{"run.yaml", "run_manifest.yaml", "events.yaml"} {
 		if _, err := os.Stat(filepath.Join(base, name)); err != nil {
 			t.Fatalf("expected %s: %v", name, err)
 		}
@@ -66,6 +69,8 @@ module.exports = { fastDevice };
 const codesign = require("codesign");
 const { fastDevice } = require("./lib/devices");
 const ctx = codesign.context();
+codesign.registerSource("./lib/devices.js");
+codesign.registerCallbackSource("device", "js0", "./lib/devices.js:fastDevice");
 const run = codesign.runSpec("callback js experiment")
   .experiment("EXP-JS-CALLBACK")
   .backend("cpu-sim")
@@ -78,11 +83,19 @@ if (result.metrics[0].value !== 3) throw new Error("bad callback metric");
 codesign.writeArtifacts(run, result, { out: ctx.out });
 `)
 
-	if _, err := RunFile(context.Background(), Options{EntryPath: entry, OutDir: outDir}); err != nil {
+	res, err := RunFile(context.Background(), Options{EntryPath: entry, OutDir: outDir})
+	if err != nil {
 		t.Fatalf("RunFile callback: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "experiments", "EXP-JS-CALLBACK", "runs", "callback-run_cpu-sim", "run.yaml")); err != nil {
 		t.Fatalf("expected callback run artifact: %v", err)
+	}
+	manifest, err := os.ReadFile(filepath.Join(outDir, filepath.FromSlash(res.ProgramManifestPath)))
+	if err != nil {
+		t.Fatalf("read program manifest: %v", err)
+	}
+	if !strings.Contains(string(manifest), "CodesignProgramManifest") || !strings.Contains(string(manifest), "fastDevice") {
+		t.Fatalf("bad program manifest:\n%s", string(manifest))
 	}
 }
 
