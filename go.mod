@@ -1,6 +1,6 @@
 module github.com/go-go-golems/researchctl
 
-go 1.26.1
+go 1.26.5
 
 require (
 	github.com/dop251/goja v0.0.0-20260629171413-2a84ae0cf10d

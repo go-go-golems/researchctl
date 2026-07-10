@@ -38,19 +38,23 @@ func resolveWorkspacePath(workspace string, requested string, allowMissingLeaf b
 	}
 	realCheckPath, err := filepath.EvalSymlinks(checkPath)
 	if err != nil {
-		if os.IsNotExist(err) && allowMissingLeaf {
-			realCheckPath = workspaceReal
-		} else {
-			return "", fmt.Errorf("resolve path symlinks: %w", err)
-		}
+		return "", fmt.Errorf("resolve path symlinks: %w", err)
 	}
 	if !isWithin(workspaceReal, realCheckPath) {
 		return "", fmt.Errorf("path escapes workspace")
 	}
-	if !isWithin(workspaceReal, candidate) {
+	if !allowMissingLeaf {
+		return realCheckPath, nil
+	}
+
+	remainingPath, err := filepath.Rel(checkPath, candidate)
+	if err != nil || filepath.IsAbs(remainingPath) || strings.HasPrefix(remainingPath, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path escapes workspace")
 	}
-	return candidate, nil
+	if remainingPath == "." {
+		return realCheckPath, nil
+	}
+	return filepath.Join(realCheckPath, remainingPath), nil
 }
 
 func nearestExistingAncestor(path string) string {

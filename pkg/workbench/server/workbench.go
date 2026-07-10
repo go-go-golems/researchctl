@@ -416,7 +416,10 @@ func loadProjectFromRequest(ctx context.Context, config Config, req projectReque
 }
 
 func loadInlineProject(ctx context.Context, config Config, req projectRequest) (*spec.ResearchProjectSpec, func(), error) {
-	ext := inlineProjectExtension(req.SourceKind)
+	ext, err := inlineProjectExtension(req.SourceKind)
+	if err != nil {
+		return nil, nil, err
+	}
 	tmpDir, err := os.MkdirTemp(config.Workspace, ".researchctl-inline-*")
 	if err != nil {
 		return nil, nil, err
@@ -435,20 +438,16 @@ func loadInlineProject(ctx context.Context, config Config, req projectRequest) (
 	return project, cleanup, nil
 }
 
-func inlineProjectExtension(sourceKind string) string {
+func inlineProjectExtension(sourceKind string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(sourceKind)) {
 	case "", "inline", "js", "javascript":
-		return ".js"
+		return ".js", nil
 	case "json":
-		return ".json"
+		return ".json", nil
 	case "yaml", "yml":
-		return ".yaml"
+		return ".yaml", nil
 	default:
-		ext := strings.TrimSpace(sourceKind)
-		if !strings.HasPrefix(ext, ".") {
-			ext = "." + ext
-		}
-		return ext
+		return "", fmt.Errorf("unsupported inline project source kind %q", sourceKind)
 	}
 }
 

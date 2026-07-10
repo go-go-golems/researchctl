@@ -74,9 +74,8 @@ researchctl apply <project> --dry-run       # preview generated files
 researchctl apply <project> --out ./out     # write generated files safely
 researchctl check-done <id> --project <p>    # run completion rules for one entity
 researchctl render <report-id> --project <p>  # render a Markdown report
-researchctl experiment scaffold-run <project> <experiment-id> --out .
-researchctl experiment run <run.yaml> --out artifacts --events
-researchctl experiment import-manifest <project> <manifest.json> --dry-run
+researchctl experiment run <experiment.js> --out artifacts --events
+researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
 ```
 
 ## Safe filesystem writer

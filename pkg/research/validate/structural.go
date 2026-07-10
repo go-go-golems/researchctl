@@ -59,14 +59,38 @@ func validateUniqueIDs(result *Result, idx *graph.Index) {
 	}
 }
 
+var referenceTargetKinds = map[string]graph.NodeKind{
+	"asks":              graph.KindQuestion,
+	"hypotheses":        graph.KindHypothesis,
+	"sourceRefs":        graph.KindSource,
+	"testedBy":          graph.KindExperiment,
+	"evidence":          graph.KindEvidence,
+	"decisions":         graph.KindDecision,
+	"dependsOn":         graph.KindWorkPackage,
+	"blocks":            graph.KindWorkPackage,
+	"workPackages":      graph.KindWorkPackage,
+	"linkedHypotheses":  graph.KindHypothesis,
+	"linkedExperiments": graph.KindExperiment,
+	"supports":          graph.KindHypothesis,
+	"rejects":           graph.KindHypothesis,
+	"inconclusiveFor":   graph.KindHypothesis,
+	"supersedes":        graph.KindDecision,
+	"followUps":         graph.KindWorkPackage,
+}
+
 func validateReferences(result *Result, idx *graph.Index) {
 	for _, ref := range idx.Refs {
 		if ref.To == "" {
 			result.Error("empty_reference", ref.Path, ref.From, fmt.Sprintf("%s reference is empty", ref.Kind))
 			continue
 		}
-		if _, ok := idx.Find(ref.To); !ok {
+		node, ok := idx.Find(ref.To)
+		if !ok {
 			result.Error("missing_reference", ref.Path, ref.From, fmt.Sprintf("%s references missing id %q", ref.Kind, ref.To))
+			continue
+		}
+		if expectedKind, typed := referenceTargetKinds[ref.Kind]; typed && node.Kind != expectedKind {
+			result.Error("invalid_reference_kind", ref.Path, ref.From, fmt.Sprintf("%s reference %q must target a %s, got %s", ref.Kind, ref.To, expectedKind, node.Kind))
 		}
 	}
 }

@@ -123,6 +123,18 @@ func TestFileReadWriteAndUnsafePathRejection(t *testing.T) {
 	if unsafeRec.Code != http.StatusBadRequest {
 		t.Fatalf("expected unsafe path rejection, got %d body %s", unsafeRec.Code, unsafeRec.Body.String())
 	}
+
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("not in the workspace"), 0o644); err != nil {
+		t.Fatalf("write outside fixture: %v", err)
+	}
+	if err := os.Symlink(outside, filepath.Join(workbench.Config().Workspace, "outside")); err != nil {
+		t.Fatalf("create escaping symlink: %v", err)
+	}
+	symlinkRec := postJSON(workbench, "/api/workbench/files/read", `{"path":"outside/secret.txt"}`)
+	if symlinkRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected escaping symlink rejection, got %d body %s", symlinkRec.Code, symlinkRec.Body.String())
+	}
 }
 
 func TestProjectEndpointsAndLoaderSafety(t *testing.T) {
@@ -160,6 +172,11 @@ module.exports = project("Workbench project")
 	inlineRec := postJSON(workbench, "/api/workbench/projects/validate", inlineBody)
 	if inlineRec.Code != http.StatusOK || (!strings.Contains(inlineRec.Body.String(), `"issues":[]`) && !strings.Contains(inlineRec.Body.String(), `"issues":null`)) {
 		t.Fatalf("validate inline project: status %d body %s", inlineRec.Code, inlineRec.Body.String())
+	}
+
+	invalidKindRec := postJSON(workbench, "/api/workbench/projects/validate", `{"source":"{}","sourceKind":"../../outside"}`)
+	if invalidKindRec.Code != http.StatusBadRequest || !strings.Contains(invalidKindRec.Body.String(), "unsupported inline project source kind") {
+		t.Fatalf("expected unsupported inline source kind rejection, got status %d body %s", invalidKindRec.Code, invalidKindRec.Body.String())
 	}
 
 	blockedSource := `const codesign = require("codesign"); module.exports = {};`

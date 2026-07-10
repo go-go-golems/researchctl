@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/go-go-golems/researchctl/pkg/workbench/server"
 	"github.com/rs/zerolog/log"
@@ -36,7 +37,12 @@ func NewServeCommand() *cobra.Command {
 			defer func() { _ = workbench.Close() }()
 
 			fmt.Fprintf(cmd.ErrOrStderr(), "researchctl workbench listening on http://%s\n", addr)
-			return http.ListenAndServe(addr, workbench)
+			return (&http.Server{
+				Addr:              addr,
+				Handler:           workbench,
+				ReadHeaderTimeout: 5 * time.Second,
+				IdleTimeout:       60 * time.Second,
+			}).ListenAndServe()
 		},
 	}
 

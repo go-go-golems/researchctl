@@ -84,6 +84,32 @@ func TestInvalidFixtureGoldenOutputs(t *testing.T) {
 	}
 }
 
+func TestReferenceTargetKindsAreValidated(t *testing.T) {
+	project := &spec.ResearchProjectSpec{
+		SchemaVersion: spec.SupportedSchemaVersion,
+		Kind:          spec.KindResearchProject,
+		Name:          "Wrong reference kind",
+		Goals: []spec.GoalSpec{{
+			ID:       "GOAL-1",
+			Title:    "A goal is not a hypothesis",
+			Status:   spec.StatusPlanned,
+			Priority: spec.PriorityP1,
+		}},
+		Experiments: []spec.ExperimentSpec{{
+			ID:         "EXP-1",
+			Title:      "Experiment with an invalid hypothesis reference",
+			Status:     spec.StatusPlanned,
+			Priority:   spec.PriorityP1,
+			Hypotheses: []spec.ID{"GOAL-1"},
+		}},
+	}
+
+	result := validate.ValidateProject(project)
+	if !hasCode(result, "invalid_reference_kind") {
+		t.Fatalf("expected invalid_reference_kind, got %#v", result.Issues)
+	}
+}
+
 func TestNilProjectFails(t *testing.T) {
 	result := validate.ValidateProject(nil)
 	if result.OK() || !hasCode(result, "nil_project") {

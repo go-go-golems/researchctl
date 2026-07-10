@@ -114,7 +114,7 @@ func (summaryBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string, er
 	}
 	sort.Slice(kinds, func(i, j int) bool { return kinds[i] < kinds[j] })
 	for _, k := range kinds {
-		b.WriteString(fmt.Sprintf("| %s | %d |\n", k, counts[k]))
+		fmt.Fprintf(&b, "| %s | %d |\n", k, counts[k])
 	}
 	return b.String(), nil
 }
@@ -128,7 +128,7 @@ func (hypothesesBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string,
 	count := 0
 	for _, n := range nodesFor(ctx, graph.KindHypothesis) {
 		h := n.Source.(*spec.HypothesisSpec)
-		b.WriteString(fmt.Sprintf("- **%s** (%s, %s): %s\n", h.ID, h.Status, h.Confidence, h.Claim))
+		fmt.Fprintf(&b, "- **%s** (%s, %s): %s\n", h.ID, h.Status, h.Confidence, h.Claim)
 		count++
 	}
 	if count == 0 {
@@ -146,7 +146,7 @@ func (experimentsBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string
 	count := 0
 	for _, n := range nodesFor(ctx, graph.KindExperiment) {
 		e := n.Source.(*spec.ExperimentSpec)
-		b.WriteString(fmt.Sprintf("- **%s** (%s): %s\n", e.ID, e.Status, e.Title))
+		fmt.Fprintf(&b, "- **%s** (%s): %s\n", e.ID, e.Status, e.Title)
 		if len(e.Metrics) > 0 {
 			b.WriteString("  - Metrics: ")
 			parts := []string{}
@@ -172,7 +172,7 @@ func (evidenceBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string, e
 	count := 0
 	for _, n := range nodesFor(ctx, graph.KindEvidence) {
 		e := n.Source.(*spec.EvidenceSpec)
-		b.WriteString(fmt.Sprintf("- **%s** (%s/%s): %s\n", e.ID, e.Kind, e.Status, e.Summary))
+		fmt.Fprintf(&b, "- **%s** (%s/%s): %s\n", e.ID, e.Kind, e.Status, e.Summary)
 		count++
 	}
 	if count == 0 {
@@ -194,7 +194,7 @@ func (decisionsBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string, 
 		if conclusion == "" {
 			conclusion = "TBD"
 		}
-		b.WriteString(fmt.Sprintf("- **%s** (%s, %s): %s\n", d.ID, d.Status, d.Confidence, conclusion))
+		fmt.Fprintf(&b, "- **%s** (%s, %s): %s\n", d.ID, d.Status, d.Confidence, conclusion)
 		count++
 	}
 	if count == 0 {
@@ -216,9 +216,9 @@ func (sourceCardsBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string
 		if loc == "" {
 			loc = s.LocalPath
 		}
-		b.WriteString(fmt.Sprintf("### %s\n\n- ID: `%s`\n- Kind: `%s`\n- Status: `%s`\n- Location: `%s`\n\n", s.Title, s.ID, s.Kind, s.Status, loc))
+		fmt.Fprintf(&b, "### %s\n\n- ID: `%s`\n- Kind: `%s`\n- Status: `%s`\n- Location: `%s`\n\n", s.Title, s.ID, s.Kind, s.Status, loc)
 		for _, c := range s.Claims {
-			b.WriteString(fmt.Sprintf("- Claim `%s` (%s): %s\n", c.ID, c.Confidence, c.Text))
+			fmt.Fprintf(&b, "- Claim `%s` (%s): %s\n", c.ID, c.Confidence, c.Text)
 		}
 		b.WriteString("\n")
 		count++
@@ -245,7 +245,7 @@ func (codesignMetricsBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (st
 		}
 		backend, _ := e.Metadata["backend"].(string)
 		for _, metric := range metadataMetrics(e.Metadata["metrics"]) {
-			b.WriteString(fmt.Sprintf("| %s | %s | %s | %s | %s |\n", e.ID, backend, metric.ID, formatMetricValue(metric.Value), metric.Unit))
+			fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n", e.ID, backend, metric.ID, formatMetricValue(metric.Value), metric.Unit)
 			count++
 		}
 	}
@@ -311,17 +311,17 @@ func (risksBlock) RenderReportBlock(ctx plugin.ReportBlockContext) (string, erro
 		switch v := n.Source.(type) {
 		case *spec.DecisionSpec:
 			if strings.TrimSpace(v.ReversalCondition) != "" {
-				b.WriteString(fmt.Sprintf("- **%s**: %s\n", v.ID, v.ReversalCondition))
+				fmt.Fprintf(&b, "- **%s**: %s\n", v.ID, v.ReversalCondition)
 				count++
 			}
 		case *spec.HypothesisSpec:
 			if strings.TrimSpace(v.ReversalCondition) != "" {
-				b.WriteString(fmt.Sprintf("- **%s**: %s\n", v.ID, v.ReversalCondition))
+				fmt.Fprintf(&b, "- **%s**: %s\n", v.ID, v.ReversalCondition)
 				count++
 			}
 		case *spec.WorkPackageSpec:
 			if v.Status == spec.StatusBlocked {
-				b.WriteString(fmt.Sprintf("- **%s** is blocked: %s\n", v.ID, v.Title))
+				fmt.Fprintf(&b, "- **%s** is blocked: %s\n", v.ID, v.Title)
 				count++
 			}
 		}

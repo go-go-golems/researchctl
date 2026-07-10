@@ -90,6 +90,7 @@ func NewPoisson(spec codesignspec.WorkloadSpec) (registry.Workload, error) {
 		return nil, fmt.Errorf("poisson workload meanInterarrivalNs must be positive")
 	}
 	seed := int64(number(spec.Config, "seed", 1))
+	// #nosec G404 -- simulations require a reproducible pseudo-random arrival sequence.
 	rng := rand.New(rand.NewSource(seed))
 	requests := make([]registry.Request, 0, spec.Count)
 	arrival := int64(0)

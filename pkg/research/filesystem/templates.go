@@ -194,7 +194,7 @@ func mdArtifacts(items []spec.ArtifactExpectationSpec) string {
 		if it.Required {
 			req = "required"
 		}
-		b.WriteString(fmt.Sprintf("- `%s` (%s): %s\n", it.Type, req, blank(it.Description, "TBD")))
+		fmt.Fprintf(&b, "- `%s` (%s): %s\n", it.Type, req, blank(it.Description, "TBD"))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -212,7 +212,7 @@ func mdMetrics(items []spec.MetricExpectationSpec) string {
 		if unit == "" {
 			unit = "unitless"
 		}
-		b.WriteString(fmt.Sprintf("- `%s` (%s, %s)\n", it.Name, unit, req))
+		fmt.Fprintf(&b, "- `%s` (%s, %s)\n", it.Name, unit, req)
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -222,7 +222,7 @@ func mdClaims(items []spec.SourceClaimSpec) string {
 	}
 	var b strings.Builder
 	for _, it := range items {
-		b.WriteString(fmt.Sprintf("- `%s` (%s): %s\n", it.ID, it.Confidence, it.Text))
+		fmt.Fprintf(&b, "- `%s` (%s): %s\n", it.ID, it.Confidence, it.Text)
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -232,7 +232,7 @@ func mdBlocks(items []spec.ReportBlockSpec) string {
 	}
 	var b strings.Builder
 	for _, it := range items {
-		b.WriteString(fmt.Sprintf("- `%s`: %s\n", it.Type, strings.Join(idsToStrings(it.Refs), ", ")))
+		fmt.Fprintf(&b, "- `%s`: %s\n", it.Type, strings.Join(idsToStrings(it.Refs), ", "))
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
