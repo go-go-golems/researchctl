@@ -283,6 +283,7 @@ type ViewSpec struct {
 }
 
 func ReadProject(path string) (*ResearchProjectSpec, error) {
+	// codeql[go/path-injection] -- ReadProject is intentionally a local-file library API; network-facing callers validate their paths at the boundary.
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err

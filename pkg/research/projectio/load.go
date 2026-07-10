@@ -17,6 +17,7 @@ import (
 func LoadProject(ctx context.Context, path string) (*spec.ResearchProjectSpec, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".yaml", ".yml", ".json", "":
+		// codeql[go/path-injection] -- this is the explicit local file argument of the CLI/library API; HTTP callers must resolve it inside their workspace first.
 		return spec.ReadProject(path)
 	case ".js", ".cjs":
 		return LoadProjectJS(ctx, path)

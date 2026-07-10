@@ -425,6 +425,7 @@ func loadInlineProject(ctx context.Context, config Config, req projectRequest) (
 		return nil, nil, err
 	}
 	cleanup := func() { _ = os.RemoveAll(tmpDir) }
+	// codeql[go/path-injection] -- ext is selected from the fixed extension allowlist in inlineProjectExtension.
 	path := filepath.Join(tmpDir, "project"+ext)
 	if err := os.WriteFile(path, []byte(req.Source), 0o600); err != nil {
 		cleanup()
