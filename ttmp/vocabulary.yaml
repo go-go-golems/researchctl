@@ -35,6 +35,10 @@ topics:
       description: xgoja generated goja runtime provider and binary tooling
     - slug: refactor
       description: Refactoring and cleanup plans for existing code paths
+    - slug: codeql
+      description: CodeQL static-analysis configuration, models, and findings
+    - slug: security
+      description: Application security boundaries, scanning, and remediation
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
