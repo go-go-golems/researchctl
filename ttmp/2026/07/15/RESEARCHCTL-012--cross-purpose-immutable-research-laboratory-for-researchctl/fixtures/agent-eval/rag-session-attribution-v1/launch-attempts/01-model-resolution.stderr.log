@@ -1,0 +1,5 @@
+Warning: No models match pattern "umans/umans-coder"
+Warning: No models match pattern "umans/umans-qwen3.6-35b-a3b"
+Warning: No models match pattern "umans/umans-kimi-k2.7"
+Warning: No models match pattern "umans/umans-glm-5.2"
+Error: Model "umans/umans-glm-5.2" not found. Use --list-models to see available models.

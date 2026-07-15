@@ -1,0 +1,25 @@
+{
+  "scenario_id": "rag-session-attribution-v1",
+  "worker_session_id": "019f660a-3432-7af5-9d80-74180578f966",
+  "implementation": {
+    "framework": "codex",
+    "session_id": "019f4805-c991-70b3-ae0d-855c389d79d7",
+    "source_path": "/home/manuel/.codex/sessions/2026/07/09/rollout-2026-07-09T13-56-06-019f4805-c991-70b3-ae0d-855c389d79d7.jsonl",
+    "recorded_cwd": "/home/manuel/code/wesen/2026-07-09--transcript-rag-sol2"
+  },
+  "review": {
+    "framework": "codex",
+    "session_id": "019f5e08-100c-7bf1-93df-c003cbc25b91"
+  },
+  "investigation": {
+    "framework": "pi",
+    "session_id": "019f65bf-9627-7e26-a849-a419a1f86134"
+  },
+  "target_repository": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system",
+  "target_head_at_capture": "9056ecd276395e03b4ac563d2eb98535391710be",
+  "required_worker_queries": 5,
+  "expected_worker_turns": 33,
+  "expected_worker_tool_calls": 48,
+  "expected_worker_tool_failures": 1,
+  "expected_evaluation_score": "39/45"
+}

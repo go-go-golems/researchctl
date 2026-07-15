@@ -1,0 +1,38 @@
+[
+{
+  "calls": 34,
+  "operation_type": "EXECUTE",
+  "success": 1,
+  "tool_name": "bash"
+}
+, {
+  "calls": 7,
+  "operation_type": "NEW",
+  "success": 1,
+  "tool_name": "write"
+}
+, {
+  "calls": 2,
+  "operation_type": "NEW",
+  "success": 1,
+  "tool_name": "bash"
+}
+, {
+  "calls": 2,
+  "operation_type": "READ",
+  "success": 1,
+  "tool_name": "bash"
+}
+, {
+  "calls": 2,
+  "operation_type": "READ",
+  "success": 1,
+  "tool_name": "read"
+}
+, {
+  "calls": 1,
+  "operation_type": "NEW",
+  "success": 0,
+  "tool_name": "write"
+}
+]

@@ -1,0 +1,530 @@
+---
+Title: Investigation diary
+Ticket: RESEARCHCTL-012
+Status: active
+Topics:
+    - researchctl
+    - experiments
+    - architecture
+    - javascript-bindings
+    - implementation-guide
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - Path: abs:///home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md
+      Note: Revised go-minitrace attribution workflow at skill commit 58bc1a3
+    - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/fixture-manifest.yaml
+      Note: Observed skill-plus-diary fixture, corrected identity model, checksums, and acceptance contract
+ExternalSources: []
+Summary: Chronological investigation record for designing the cross-purpose researchctl laboratory, including repository evidence, command and test outcomes, architectural decisions, documentation work, validation, and delivery preparation.
+LastUpdated: 2026-07-15T13:45:00-04:00
+WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
+WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
+---
+
+
+# Diary
+
+## Goal
+
+This diary records the investigation and design of a cross-purpose immutable research laboratory in `researchctl`. The target system combines researchctl's mutable claim/evidence/decision graph and workbench with generic immutable specification, append-only run, compatibility validation, manifest, runner, and adjudication semantics derived from the RAG evaluation system. The intended consumers are CPU/GPU codesign experiments, RAG retrieval experiments, and fresh-agent skill-improvement experiments analyzed through go-minitrace and diaries.
+
+## Step 1: Inspect researchctl and RAG experiment architectures
+
+The first step established what each repository already owns and where the real boundaries are. I inspected recent commits, command surfaces, package trees, JavaScript builders, experiment services, artifact catalogs, tests, and ticket design documents in both worktrees. The evidence showed that the projects are complementary: researchctl is already a strong research control plane, while RAG has the stronger durable execution model.
+
+The investigation also tested the relevant package surfaces rather than relying on source reading alone. Researchctl's graph, validation, filesystem, renderer, command, and workbench packages pass. The RAG laboratory package also passes in module-isolated mode, but the parent workspace metadata is stale and prevents the default workspace test command.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a new docmgr ticket in the researchctl reposiroty worktree I gave you in the workspace above, and Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable."
+
+**Assistant interpretation:** Create a new ticket in the supplied researchctl worktree, investigate researchctl and the recent RAG laboratory implementation, produce an exhaustive intern-facing architecture and implementation guide with evidence and concrete APIs, maintain a chronological diary, validate the ticket, and deliver the document bundle to reMarkable.
+
+**Inferred user intent:** Establish a durable implementation plan for consolidating the best generic RAG experiment semantics into researchctl so that one platform can manage codesign, RAG, and coding-agent skill experiments without duplicating run identity, persistence, reporting, and workbench infrastructure.
+
+### What I did
+
+- Inspected repository state and recent history:
+  - `git log --date=short --pretty=format:'%h %ad %s' -15`
+  - `git status --short --branch`
+  - `rg --files` and focused symbol searches.
+- Read the researchctl research graph and JS builders:
+  - `pkg/research/spec/types.go`
+  - `pkg/gojamodules/researchctl/builders.go`
+  - `pkg/research/filesystem/plan.go`
+  - `pkg/research/filesystem/templates.go`
+- Read the current codesign-specific execution path:
+  - `cmd/researchctl/cmds/experiment.go`
+  - `pkg/research/experimentrun/bridge.go`
+  - `pkg/codesign/experimentjs/runner.go`
+  - `cmd/researchctl/doc/full-research-cycle-cli.md`
+- Read extension and workbench surfaces:
+  - `pkg/research/plugin/registry.go`
+  - `pkg/research/render/render.go`
+  - `pkg/workbench/server/`
+- Read RAG immutable specification and run code:
+  - `internal/experimentspec/specification.go`
+  - `internal/services/experimentrun/service.go`
+  - `internal/db/migrations.go`
+  - `pkg/raglab/types.go`
+  - `pkg/raglab/builder.go`
+  - `pkg/raglab/catalog.go`
+  - uncommitted `pkg/raglab/laboratory.go` and test.
+- Read the RAG DSL and immutable-run ticket documents under `RAGEVAL-RAG-DSL-001` and `RAGEVAL-TTC-LAB-001`.
+- Ran the researchctl core test subset:
+
+```bash
+GOWORK=off go test \
+  ./pkg/research/... \
+  ./cmd/researchctl/cmds/... \
+  ./pkg/workbench/...
+```
+
+- Retried the RAG laboratory tests outside the stale parent workspace:
+
+```bash
+GOWORK=off go test ./pkg/raglab/...
+```
+
+### Why
+
+- The proposed consolidation must reuse real working seams rather than inventing abstractions from names alone.
+- Recent commit history matters because the RAG laboratory contracts changed on 2026-07-14 and some façade code remains uncommitted.
+- Tests distinguish source-level plausibility from code that actually compiles and behaves as expected.
+- Line-anchored source evidence is required for an intern-oriented design that future reviewers can audit.
+
+### What worked
+
+- Researchctl's reusable core is healthy. All inspected graph, validation, filesystem, renderer, command, and workbench tests passed.
+- The current CLI help confirmed the exact coupling: `researchctl experiment` is explicitly “Run and import CPU/GPU codesign experiments.”
+- The RAG laboratory package passed with `GOWORK=off`, confirming that the package code is valid independently of the parent workspace.
+- The RAG service provides strong generic invariants:
+  - specification normalization and fingerprint conflict checks;
+  - reuse of identical immutable specifications;
+  - distinct run creation;
+  - ordered events;
+  - no events/traces after terminal summary;
+  - write-once terminal summaries.
+- Researchctl already has the correct high-level graph vocabulary and deterministic workspace planner.
+
+### What didn't work
+
+The initial RAG package test failed before compilation because the parent `go.work` file declares an older Go version than its modules require.
+
+**Command:**
+
+```bash
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+go test ./pkg/raglab/...
+```
+
+**Exact error:**
+
+```text
+go: module ../glazed listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../go-go-goja listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module . listed in go.work file requires go >= 1.26.5, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../geppetto listed in go.work file requires go >= 1.26.3, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../pinocchio listed in go.work file requires go >= 1.26.3, but go.work lists go 1.25; to update it:
+	go work use
+```
+
+**Resolution:** Re-ran the package test as `GOWORK=off go test ./pkg/raglab/...`; it passed. This isolates the failure to workspace metadata. The parent workspace still needs alignment before cross-workspace integration tests.
+
+The recent RAG `Laboratory` façade and Goja module directory are untracked in the supplied worktree. They cannot be treated as stable imported APIs. The design therefore uses them as evidence while basing migration on committed immutable-spec/run services and tests.
+
+### What I learned
+
+- `researchctl` can be used immediately as the planning, validation, filesystem, rendering, and workbench layer, but its current experiment runner cannot execute arbitrary domains.
+- The current `pkg/research/experimentrun` name hides a codesign manifest patch planner, not a run ledger. The package should move or be renamed before introducing generic run persistence.
+- The research graph and execution ledger must have different mutation rules. Conflating them would either freeze legitimate research updates or allow historical run evidence to change.
+- RAG's artifact compatibility design is reusable as an interface pattern, but its artifact kinds must remain in the RAG adapter.
+- Generic manifests and external runners are the cleanest cross-repository boundary because importing every domain into researchctl would create release and dependency coupling.
+- Diaries are experiment interventions in agent evaluation; baseline, skill, and skill-plus-diary must be separately identified.
+
+### What was tricky to build
+
+The hardest architectural boundary was separating generic RAG functionality from RAG vocabulary. The symptoms of a bad split are easy to recognize: a core `ExperimentSpecification` containing `ChunkSetID` or `EmbeddingSetID` would immediately make codesign and agent evaluation second-class consumers. The solution was to extract the invariants—canonicalization, immutable input references, compatibility interfaces, append-only events, traces, summaries, and adjudication—while keeping RAG lineage checks in a domain adapter.
+
+The second difficult boundary was evidence attachment. The current codesign import command plans mutations to the project graph, but authored `project.js` cannot be safely machine-edited. The proposed solution is a project/experiment/run link table in the laboratory database. Reports and the workbench join the mutable graph with immutable run evidence; human authors can later promote stable interpretations into explicit `EvidenceSpec` and decision nodes.
+
+The third difficult boundary was legacy identity. RAG already has persisted content-derived IDs. A new generic envelope can change canonical bytes even when the underlying experiment is unchanged. The design therefore requires Phase 0 golden fixtures, versioned identity schemes, stored canonical JSON, and explicit external-identity mapping before migration.
+
+### What warrants a second pair of eyes
+
+- Whether domain adapters or the core should own the final specification fingerprint algorithm.
+- Whether the external runner should reuse devctl stdio v2 rather than define `researchctl-runner/v1`.
+- Whether project/run links belong in the shared laboratory DB or a project-local overlay.
+- Whether generic metrics should permit corrections as new rows, adjudications, or both.
+- The security boundary around runner executables, local paths, environment variables, and secrets.
+- Legacy RAG identity preservation and rollback strategy.
+- The public JS namespace: top-level `research.lab()` versus a separate `require("researchctl/lab")` module.
+
+### What should be done in the future
+
+- Align the parent `go.work` version before integrated tests.
+- Commit or supersede the untracked RAG laboratory façade.
+- Start implementation with canonical fixture freezing, not code movement.
+- Decide the runner protocol after comparing devctl v2 semantics.
+- Keep compatibility aliases until codesign and RAG parity tests pass.
+
+### Code review instructions
+
+- Start with `pkg/research/spec/types.go:56-73` and `141-153` to understand researchctl's graph and experiment plan.
+- Then read `cmd/researchctl/cmds/experiment.go:13-83` and `pkg/research/experimentrun/bridge.go:32-67` to see current codesign coupling.
+- Read RAG `internal/services/experimentrun/service.go:80-118`, `167-239`, and `241+` for immutable specification/run behavior.
+- Read `pkg/raglab/catalog.go:19-68` for the generic catalog/domain-validation split.
+- Validate with:
+
+```bash
+cd /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl
+GOWORK=off go test ./pkg/research/... ./cmd/researchctl/cmds/... ./pkg/workbench/...
+
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./pkg/raglab/...
+```
+
+### Technical details
+
+The proposed core package family is `pkg/lab/{spec,artifacts,ledger,manifest,runner,domain}` plus `laboratory.go`. The core specification contains domain/version, generic immutable inputs, normalized domain configuration, metric definitions, factors, provenance, and fingerprint. The SQLite ledger stores immutable specs, distinct runs, ordered events, artifacts, metrics, traces, terminal summaries, adjudications, and project/run links. Domain-specific executors communicate through a versioned manifest and an optional external NDJSON protocol.
+
+## Step 2: Create RESEARCHCTL-012 and write the implementation package
+
+After confirming the architecture, I created the ticket in the supplied researchctl worktree and wrote the primary implementation guide. The guide is intentionally implementation-ready: it includes current-state evidence, a gap analysis, package and SQLite schemas, Go and JavaScript API sketches, lifecycle diagrams, adapter examples for all three domains, decision records, eight implementation phases, tests, commands, risks, alternatives, and an intern reading order.
+
+I also populated the ticket index and twelve tasks so a new engineer can move from architecture review into implementation without reconstructing the sequence from prose.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Materialize the investigation as a structured docmgr ticket with an exhaustive primary design, continuation-friendly diary, implementation tasks, validation, and reMarkable delivery.
+
+**Inferred user intent:** Preserve the architecture as a durable, reviewable implementation package rather than leaving it in conversational output.
+
+### What I did
+
+Created the ticket and documents:
+
+```bash
+docmgr ticket create-ticket \
+  --ticket RESEARCHCTL-012 \
+  --title "Cross-purpose immutable research laboratory for researchctl" \
+  --topics researchctl,experiments,architecture,javascript-bindings,implementation-guide
+
+docmgr doc add --ticket RESEARCHCTL-012 \
+  --doc-type design-doc \
+  --title "Cross-purpose research laboratory architecture and implementation guide"
+
+docmgr doc add --ticket RESEARCHCTL-012 \
+  --doc-type reference \
+  --title "Investigation diary"
+```
+
+Wrote:
+
+- `design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md`
+- `reference/01-investigation-diary.md`
+- `index.md`
+- twelve ordered tasks in `tasks.md`.
+
+### Why
+
+- The ticket provides stable metadata, tasks, changelog, file relations, validation, and searchability.
+- The primary guide is long-term architecture; the diary preserves the sequence, failures, and assumptions that would otherwise disappear.
+- Explicit tasks separate design completion from implementation status.
+
+### What worked
+
+- `docmgr status --summary-only` confirmed the repository's ticket root and vocabulary.
+- Existing topics covered the design; no new vocabulary was required.
+- Ticket and document creation produced the expected index/tasks/changelog/design/reference structure.
+- The design uses evidence-backed claims and names source files and line ranges.
+- The task list reflects the implementation phases and unresolved cross-cutting decisions.
+
+### What didn't work
+
+- N/A for ticket creation and drafting.
+
+### What I learned
+
+- Existing tickets `RESEARCHCTL-009`, `RESEARCHCTL-010`, RAG `RAGEVAL-TTC-LAB-001`, and `RAGEVAL-RAG-DSL-001` form a useful historical chain and should be cited during implementation reviews.
+- The design package is large because the platform spans project semantics, immutable identity, persistence, runners, JavaScript bindings, migration, and UI. Splitting those decisions across unrelated tickets before the shared contracts are approved would increase the risk of incompatible implementations.
+
+### What was tricky to build
+
+The guide needed to remain understandable to an intern without flattening important distinctions. The structure therefore defines terms before introducing schemas, presents observed current state before the proposal, and follows every major contract with domain examples. Decision records make the choices reviewable rather than presenting them as inevitable.
+
+### What warrants a second pair of eyes
+
+- The proposed SQL schema and append-only trigger policy.
+- The project/run link design versus authored EvidenceSpec mutation.
+- The order of codesign and RAG migration phases.
+- The proposed JS API shape and typed wrapper ownership.
+- Whether eight phases are the right delivery granularity or should become multiple implementation tickets after architecture acceptance.
+
+### What should be done in the future
+
+- Review and accept or revise the decision records.
+- Split accepted phases into implementation tickets while preserving RESEARCHCTL-012 as the architecture parent.
+- Keep this diary updated when implementation starts.
+
+### Code review instructions
+
+- Read the primary guide in order through “Gap analysis.”
+- Review “Decision records” before commenting on package layout details.
+- Use “Implementation plan” and “Acceptance matrix” to judge whether the plan is executable.
+- Run `docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30` after any metadata or relation changes.
+
+### Technical details
+
+The design document is approximately 56 KB and includes Mermaid diagrams, Go/JavaScript/SQL/YAML/NDJSON contracts, a generic package tree, Phase 0 through Phase 8, a cross-domain acceptance matrix, and explicit operational commands.
+
+## Step 3: Validate and deliver the ticket package
+
+The completed ticket package was validated before delivery. Frontmatter checks passed for the ticket index, design guide, and diary. `docmgr doctor` reported no findings beyond a clean pass. A reMarkable dry run confirmed the exact bundle inputs, name, table-of-contents depth, and destination before the real upload.
+
+The final bundle contains the ticket index, 1,206-line design guide, 282-line pre-delivery diary, and twelve-item implementation task list. It was uploaded successfully as one PDF.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Verify that the ticket is structurally valid and deliver the complete architecture package to the requested reMarkable destination.
+
+**Inferred user intent:** Make the design available as a durable, readable review artifact outside the repository while preserving the source documents and ticket metadata locally.
+
+### What I did
+
+Ran frontmatter validation:
+
+```bash
+docmgr validate frontmatter --doc <index> --suggest-fixes
+docmgr validate frontmatter --doc <design-doc> --suggest-fixes
+docmgr validate frontmatter --doc <diary> --suggest-fixes
+```
+
+Ran ticket validation:
+
+```bash
+docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30
+```
+
+Dry-ran and uploaded the bundle:
+
+```bash
+remarquee upload bundle --dry-run \
+  <index.md> <design.md> <diary.md> <tasks.md> \
+  --name "RESEARCHCTL-012 Cross Purpose Research Laboratory" \
+  --remote-dir "/ai/2026/07/15/RESEARCHCTL-012" \
+  --toc-depth 2 \
+  --non-interactive
+
+remarquee upload bundle \
+  <index.md> <design.md> <diary.md> <tasks.md> \
+  --name "RESEARCHCTL-012 Cross Purpose Research Laboratory" \
+  --remote-dir "/ai/2026/07/15/RESEARCHCTL-012" \
+  --toc-depth 2 \
+  --non-interactive
+```
+
+### Why
+
+- Frontmatter and doctor validation prevent delivering a malformed or disconnected ticket.
+- The dry run verifies bundle composition and destination without rendering or uploading.
+- Bundling preserves one review artifact with a table of contents rather than four unrelated PDFs.
+
+### What worked
+
+- All three frontmatter validations returned `Frontmatter OK`.
+- `docmgr doctor` returned `✅ All checks passed`.
+- The dry run included all four intended Markdown files and targeted the correct remote directory.
+- The real upload returned:
+
+```text
+OK: uploaded RESEARCHCTL-012 Cross Purpose Research Laboratory.pdf -> /ai/2026/07/15/RESEARCHCTL-012
+```
+
+### What didn't work
+
+- N/A.
+
+### What I learned
+
+- The complete implementation package renders and uploads as one document without additional preprocessing.
+- A depth-2 table of contents is appropriate for the long design while avoiding excessive nesting from lower-level implementation headings.
+
+### What was tricky to build
+
+The delivered package needed to remain navigable despite the design's length. The solution was to bundle the concise index first, the primary guide second, the diary third, and the task list last. This gives the reader orientation before detail and preserves implementation status after the narrative documents.
+
+### What warrants a second pair of eyes
+
+- Review Mermaid rendering and code-block pagination on the reMarkable PDF during substantive architecture review.
+- Confirm the remote reader uses the decision records and phase plan as review checkpoints rather than approving the complete design as one indivisible change.
+
+### What should be done in the future
+
+- If the architecture changes materially, upload a new dated bundle rather than overwriting an annotated review copy.
+- Keep local source docs authoritative; the PDF is a review artifact.
+
+### Code review instructions
+
+- Open with the index and executive summary.
+- Review the six decision records before the eight implementation phases.
+- Use the acceptance matrix to record architecture review outcomes.
+- Resume implementation from task `1h2w` (Phase 0 fixture freeze).
+
+### Technical details
+
+Remote destination: `/ai/2026/07/15/RESEARCHCTL-012`
+
+Uploaded document: `RESEARCHCTL-012 Cross Purpose Research Laboratory.pdf`
+
+## Step 4: Repair the transcript-analysis skill and freeze the first agent-evaluation fixture
+
+The first external validation run was converted from an ad hoc `/tmp` investigation into durable engineering inputs. I repaired the go-minitrace skill using defects observed in the worker transcript, then froze the exact pre-repair skill, prompt, native worker session, reports, diary, SQL, evaluator artifacts, launch failures, expected answer, checksums, and acceptance contract under this ticket.
+
+A native Codex metadata check also corrected the original collision diagnosis. The July 14 files are distinct subagent sessions with unique native IDs and a shared parent thread. The current converter maps those children to the parent normalized identity, which causes archive-path collisions. This correction did not change the implementation attribution, but it changed the skill guidance and regression fixture terminology.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead."
+
+**Assistant interpretation:** Implement the concrete go-minitrace skill improvements, preserve the completed validation run as a regression fixture, validate the artifacts, and publish the resulting skill revision and report correction.
+
+**Inferred user intent:** Move from analysis and documentation into an executable skill-improvement cycle with versioned instructions, reproducible evidence, and a foundation for later baseline and holdout experiments.
+
+**Commit (skill):** `58bc1a3fa9c043dddadc35c12224d796317eb853` — "Improve go-minitrace session attribution workflow"
+
+### What I did
+
+- Rewrote the primary go-minitrace skill into a shorter operational workflow with required command-specific help, current Codex discovery/conversion flags, evidence hierarchy, attribution roles, diary timing, and a completion checklist.
+- Added `references/attribution.md` with a repository-history-first attribution procedure.
+- Added `references/js-query-authoring.md` and moved advanced JavaScript guidance out of the primary skill context.
+- Expanded `references/queries.md` with portable command extraction, repository activity, commit-candidate, file-patch, role-profile, and diary-timing queries.
+- Added and tested `scripts/audit_codex_sources.sh`, which records native IDs, parent IDs, effective normalized IDs, relation, cwd, and path, then exits 2 when sources collide under converter parent normalization.
+- Marked the old discovery and staging scripts as legacy fallbacks and fixed the staging script's subshell counter.
+- Committed and pushed the skill repository at `58bc1a3`.
+- Created `fixtures/agent-eval/rag-session-attribution-v1/` with 32 checksummed files totaling approximately 461 KB.
+- Excluded the 60 MB streaming event-delta file and rebuildable normalized archives; preserved the 300 KB native Pi session.
+- Added `acceptance.sh`, which passes 17/17 checks against the observed run.
+- Reconverted the preserved native session and reran the failure query; it returned the one expected failed `write` call.
+- Corrected the evaluator and Obsidian report to describe parent/subagent normalization rather than native session-ID reuse.
+
+### Why
+
+- Static skill review did not reveal how a fresh agent would respond to stale flags, converter collisions, quoted review transcripts, or weak commit-count semantics.
+- The external run should survive beyond `/tmp` so future researchctl manifest, ledger, evaluator, and adjudication code has a realistic fixture.
+- Native IDs and converter-normalized IDs must remain distinct in the evidence model.
+- The fixture must preserve the exact intervention revision (`064f187`), not the patched skill that resulted from evaluating it.
+
+### What worked
+
+- Pi loaded the revised skill without skill-format warnings.
+- `bash -n` and ShellCheck passed for all skill scripts after correction.
+- The new Codex source audit returned the expected collision and listed the parent plus three native child IDs.
+- A single non-colliding source passed the same audit.
+- The revised commit-candidate SQL ran against the original Codex archive and exposed the current adapter behavior: `tool_name = exec`, `transport_success = 1`, and null normalized exit codes with commands in `arguments_json`.
+- The legacy staging script now reports the correct copied count rather than always reporting zero.
+- Fixture checksums pass, acceptance passes 17/17, and worker transcript reconversion reproduces the one tool failure.
+
+### What didn't work
+
+The first ShellCheck run stopped on the existing parameter-expansion pattern in `stage_codex_by_cwd.sh`:
+
+```text
+In /home/manuel/.pi/agent/skills/go-minitrace-transcript-analysis/scripts/stage_codex_by_cwd.sh line 25:
+  rel="${file#${SOURCE_ROOT}/}"
+              ^------------^ SC2295 (info): Expansions inside ${..} need to be quoted separately, otherwise they match as patterns.
+
+Did you mean:
+  rel="${file#"${SOURCE_ROOT}"/}"
+```
+
+I applied the quoted expansion and reran ShellCheck successfully.
+
+The first source-audit execution failed with exit 5 because root Codex sessions can store `.payload.source` as a string (`"cli"`) rather than an object:
+
+```text
+jq: error (at <stdin>:1): Cannot index string with string "subagent"
+```
+
+I changed the jq expression to test `type == "object"` before reading the subagent path. The collision fixture then exited 2 as designed, and a non-collision fixture exited 0.
+
+A Pi model-list smoke command still emitted warnings for configured Umans model patterns because automatic extensions were disabled. The command exited 0 and produced no skill frontmatter warning; the model warnings belong to Pi settings/provider discovery rather than this skill.
+
+The first ticket validation failed because docmgr treats every `.md` below a ticket as a managed document. Six copied artifacts had no frontmatter:
+
+```text
+[error] YAML/frontmatter syntax error
+Problem: frontmatter delimiters '---' not found
+```
+
+The affected files were the fixture README, prompt, pre-repair skill query reference, worker diary, evaluator report, and worker report. Adding docmgr metadata would have changed supposedly exact artifacts. I renamed the prompt and observed Markdown artifacts to `.txt`, packaged the exact skill snapshot as `skill-snapshot.tar`, and added valid frontmatter only to the fixture guide. The next doctor run reported `missing_numeric_prefix` for `README.md`, so I renamed it `01-fixture-guide.md`, regenerated checksums, and reran doctor. The final result was `✅ All checks passed`.
+
+### What I learned
+
+- The collision is not native session-ID reuse. It is converter canonicalization of child sessions to the parent thread identity.
+- A source audit must handle polymorphic Codex metadata: `.payload.source` can be a string or an object.
+- A regression fixture must snapshot the skill revision used by the worker. Copying the current skill after repair would erase the intervention being evaluated.
+- The native Pi transcript is sufficient to reproduce the evaluator's normalized tool-failure result. Streaming deltas are optional instrumentation and should not be retained by default.
+- Replaying this scenario against live native stores is now contaminated by later investigation sessions and reports. A patched-skill run should wait for isolated source snapshots or use a separate holdout scenario.
+
+### What was tricky to build
+
+The difficult part was preserving three identities without conflation: native Codex child ID, parent thread ID, and converter-normalized session ID. The symptom was four native files producing archives named with the same parent ID. Direct inspection of each first `session_meta` line showed unique child IDs and explicit parent links. The audit script now computes and displays all three values before conversion so an operator can select separate outputs deliberately.
+
+The fixture boundary also required deciding which artifacts are primary. The native transcript, prompt, skill snapshot, worker outputs, evaluator inputs/results, and launch failures are primary. The normalized archive is rebuildable and therefore excluded. The 60 MB event stream contains incremental message deltas but contributes no evidence used by this evaluator, so it is excluded with an explicit manifest reason.
+
+### What warrants a second pair of eyes
+
+- Whether parent-thread normalization in the Codex converter is intended behavior or should preserve child session IDs in archive identity.
+- Whether the effective-identity audit belongs in go-minitrace itself rather than only in the skill.
+- Whether acceptance checks should parse a structured worker answer instead of matching Markdown report text.
+- Whether the fixture should vendor the target repository and bounded native source set before any replay.
+- Whether `researchctl-run-manifest/v1` should represent failed launch attempts as child attempts, events, or artifacts on one run.
+
+### What should be done in the future
+
+- Create a hermetic source snapshot or a new holdout scenario before running the patched skill; the live stores now contain answer-bearing investigation sessions.
+- Add baseline and skill-only repetitions after the scenario boundary is isolated.
+- Import this fixture through the future generic manifest and append-only ledger.
+- Convert evaluator findings into candidate adjudication records rather than accepting model judgments directly.
+- Consider fixing Codex parent/subagent identity handling in go-minitrace itself.
+
+### Code review instructions
+
+- Start with `/home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md` and compare its required preflight and conversion sections with the installed CLI help.
+- Review `references/attribution.md` for the evidence hierarchy and role classification.
+- Review `scripts/audit_codex_sources.sh` with the fixture's collision source list and native `session_meta` lines.
+- Inspect `fixtures/agent-eval/rag-session-attribution-v1/fixture-manifest.yaml`, then run:
+
+```bash
+cd ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1
+sha256sum --check checksums.sha256
+./acceptance.sh
+```
+
+- Rebuild and inspect the worker transcript:
+
+```bash
+go-minitrace convert pi \
+  --source-session observed-run/native-session.jsonl \
+  --output-dir /tmp/researchctl-012-worker-convert
+
+go-minitrace query run \
+  --archive-glob '/tmp/researchctl-012-worker-convert/active/*/*.minitrace.json' \
+  --sql-file observed-run/meta-queries/02-failures.sql \
+  --output json
+```
+
+### Technical details
+
+The fixture's acceptance script validates 17 properties: five required artifacts, implementation identity/source/framework, reviewer and investigator roles, confidence, five worker SQL files, worker session identity, 33 turns, 48 tool calls, 39/45 evaluator score, and the appended parent/subagent correction. The source audit uses exit 0 for no collision, exit 1 for malformed input, and exit 2 for an effective normalized-identity collision.

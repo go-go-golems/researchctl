@@ -1,0 +1,192 @@
+[
+{
+  "args": "{\"input\":\"const r = await tools.exec_command({cmd:\\\"git commit -m \\\\\\\"docs: add TTC RAG baseline experiment design\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\\",\\\"yield_time_ms\\\":30000,\\\"max_output_tokens\\\":30000,\\\"sandbox_permissions\\\":\\\"require_escalated\\\",\\\"justification",
+  "timestamp": "2026-07-14T20:05:44.324Z",
+  "turn": 540
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({cmd:\\\"git commit -m \\\\\\\"feat: import deterministic TTC baseline corpus\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\\",\\\"yield_time_ms\\\":30000,\\\"max_output_tokens\\\":30000,\\\"sandbox_permissions\\\":\\\"require_escalated\\\",\\\"justificati",
+  "timestamp": "2026-07-14T20:38:18.815Z",
+  "turn": 558
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({cmd:\\\"git commit -m \\\\\\\"feat: import deterministic TTC baseline corpus\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\\",\\\"yield_time_ms\\\":30000,\\\"max_output_tokens\\\":30000,\\\"sandbox_permissions\\\":\\\"require_escalated\\\",\\\"justificati",
+  "timestamp": "2026-07-14T20:38:59.490Z",
+  "turn": 559
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({cmd:\\\"git commit --no-verify -m \\\\\\\"feat: import deterministic TTC baseline corpus\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\\",\\\"yield_time_ms\\\":30000,\\\"max_output_tokens\\\":30000,\\\"sandbox_permissions\\\":\\\"require_escalated\\\",\\",
+  "timestamp": "2026-07-14T20:41:21.094Z",
+  "turn": 560
+}
+, {
+  "args": "{\"input\":\"const patch = \\\"*** Begin Patch\\\\n*** Update File: /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs/reference/01-implementation-diary.md\\\\n@@\\\\n-LastUpdated: 2026-07-14T16:30:00-04:00\\\\n+LastUpd",
+  "timestamp": "2026-07-14T20:41:21.094Z",
+  "turn": 560
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: record TTC baseline import\\\\\\\"\\\",\\\"",
+  "timestamp": "2026-07-14T20:42:35.944Z",
+  "turn": 561
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add cmd/rag-eval/cmds/corpus/root.go cmd/rag-eval/cmds/corpus/snapshot_ttc.go internal/db/db.go internal/services/corpussnapshot \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat: add i",
+  "timestamp": "2026-07-14T20:48:00.078Z",
+  "turn": 563
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"docmgr --root ttmp doctor --ticket RAGEVAL-TTC-LAB-001 --stale-after 30 \\u0026\\u0026 git diff --check \\u0026\\u0026 git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\",
+  "timestamp": "2026-07-14T20:48:00.078Z",
+  "turn": 563
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add internal/experiments/canonical.go internal/experiments/canonical_test.go \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat: add canonical artifact fingerprints\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-",
+  "timestamp": "2026-07-14T20:50:34.073Z",
+  "turn": 566
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add internal/chunking/chunker.go internal/chunking/chunker_test.go \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"fix: preserve exact chunk source ranges\\\\\\\" \\u0026\\u0026 git status --short --branch \\u0026\\u0026 git log --one",
+  "timestamp": "2026-07-14T20:51:18.455Z",
+  "turn": 567
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add internal/db/db.go internal/services/immutablechunk \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat: build immutable chunk sets\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\",
+  "timestamp": "2026-07-14T21:05:19.361Z",
+  "turn": 571
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: record canonical chunk artifacts\\\\\\\" \\u0026\\u0026 git status --short --br",
+  "timestamp": "2026-07-14T21:05:19.361Z",
+  "turn": 571
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git status --short \\u0026\\u0026 git diff --check \\u0026\\u0026 git add go.mod go.sum internal/db/db.go internal/services/immutableembedding \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat: add immutable embedding sets\\\\\\\" \\u00",
+  "timestamp": "2026-07-14T21:08:31.186Z",
+  "turn": 575
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git diff --check \\u0026\\u0026 git add cmd/rag-eval/cmds/chunk/root.go cmd/rag-eval/cmds/chunk/build_immutable.go cmd/rag-eval/cmds/embedding/root.go cmd/rag-eval/cmds/embedding/build_immutable.go \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-",
+  "timestamp": "2026-07-14T21:22:55.198Z",
+  "turn": 585
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: record embedding investigation\\\\\\\" \\u0026\\u0026 git status --short --bran",
+  "timestamp": "2026-07-14T21:25:31.313Z",
+  "turn": 587
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: correct embedding run diagnostics\\\\\\\" \\u0026\\u0026 git status --short --b",
+  "timestamp": "2026-07-14T21:35:31.789Z",
+  "turn": 597
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add cmd/rag-eval/cmds/embedding/build_immutable.go ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"fix: bound immutable embedding r",
+  "timestamp": "2026-07-14T21:41:11.591Z",
+  "turn": 604
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: complete embedding operation diary\\\\\\\" \\u0026\\u0026 git status --short --",
+  "timestamp": "2026-07-14T21:44:38.379Z",
+  "turn": 608
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"ticket=ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs\\\\ndocmgr --root ttmp doc relate --doc \\\\\\\"$ticket/reference/01-implementation-diary.md\\\\\\\" --file-note \\\\\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-eva",
+  "timestamp": "2026-07-14T22:34:56.362Z",
+  "turn": 627
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: record Mac embedding completion\\\\\\\" \\u0026\\u0026 git status --short --bra",
+  "timestamp": "2026-07-14T22:35:48.293Z",
+  "turn": 628
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add internal/db/db.go internal/services/immutableretrieval/bm25.go \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat: add immutable BM25 artifacts\\\\\\\" \\u0026\\u0026 git log --oneline -2\\\",\\\"workdir\\\":\\\"/home/manuel/workspace",
+  "timestamp": "2026-07-15T00:21:49.774Z",
+  "turn": 641
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs/reference/01-implementation-diary.md \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: record immutable BM25 checkpoint\\\\\\\"",
+  "timestamp": "2026-07-15T00:21:49.774Z",
+  "turn": 641
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add internal/services/immutableretrieval/vector.go internal/services/immutableretrieval/vector_test.go \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat: add immutable vector fusion retrieval\\\\\\\"\\\",\\\"workdir\\\":\\\"/home/manue",
+  "timestamp": "2026-07-15T00:29:03.953Z",
+  "turn": 647
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs/reference/01-implementation-diary.md \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"docs: record immutable vector retrieval\\\\\\",
+  "timestamp": "2026-07-15T00:29:03.953Z",
+  "turn": 647
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs/scripts/03-build-immutable-bm25.go \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"chore: add immutable BM25 build script\\\\\\\" \\",
+  "timestamp": "2026-07-15T01:10:50.876Z",
+  "turn": 651
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git commit -m \\\\\\\"feat(ticket): record TTC immutable retrieval baseline\\\\\\\" \\u0026\\u0026 git status --short\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\\",\\\"yield_time_ms\\\":30000,\\\"max_output_tokens\\\":5000,\\\"sandbox_permiss",
+  "timestamp": "2026-07-15T01:30:00.446Z",
+  "turn": 659
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs/reference/01-implementation-diary.md \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit --no-verify -m \\\\\\\"feat(ticket): record TTC immutable retriev",
+  "timestamp": "2026-07-15T01:30:32.166Z",
+  "turn": 660
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add internal/db/db.go internal/services/experimentrun/service.go internal/services/experimentrun/service_test.go internal/services/immutableretrieval/bm25_test.go internal/services/immutableretrieval/vector.go ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-labor",
+  "timestamp": "2026-07-15T01:41:19.107Z",
+  "turn": 664
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git commit --no-verify -m \\\\\\\"feat: expose immutable RAG laboratory\\\\\\\" \\u0026\\u0026 git status --short \\u0026\\u0026 git log -2 --oneline\\\",\\\"workdir\\\":\\\"/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system\\\",\\\"yield_time_ms\\\":30000,\\\"max_output_t",
+  "timestamp": "2026-07-15T01:56:54.417Z",
+  "turn": 674
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git commit -m \\\\\\\"refactor: share immutable experiment specification contract\\\\\\\" \\u0026\\u0026 git rev-parse HEAD\\\",\\\"justification\\\":\\\"Do you want to create the first focused commit for the shared immutable experiment specification contract?\\\",\\\"prefix_rule\\\":[\\\"",
+  "timestamp": "2026-07-15T02:44:14.834Z",
+  "turn": 703
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git commit --no-verify -m \\\\\\\"refactor: share immutable experiment specification contract\\\\\\\" \\u0026\\u0026 git rev-parse HEAD\\\",\\\"justification\\\":\\\"Do you want to create the focused commit without hooks because the pinned linter cannot run against the repository's",
+  "timestamp": "2026-07-15T02:46:54.896Z",
+  "turn": 704
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git add ttmp/2026/07/14/RAGEVAL-RAG-DSL-001--typed-fluent-javascript-rag-laboratory-module \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit -m \\\\\\\"docs(ticket): record specification contract checkpoint\\\\\\\" \\u0026",
+  "timestamp": "2026-07-15T02:46:54.896Z",
+  "turn": 704
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git commit --no-verify -m \\\\\\\"feat: add typed RAG laboratory experiment builder\\\\\\\" \\u0026\\u0026 git rev-parse HEAD\\\",\\\"justification\\\":\\\"Do you want to commit the tested pure RAG laboratory builder without hooks because the pinned linter cannot run against Go 1.2",
+  "timestamp": "2026-07-15T02:55:23.833Z",
+  "turn": 707
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git diff --check \\u0026\\u0026 git add ttmp/2026/07/14/RAGEVAL-RAG-DSL-001--typed-fluent-javascript-rag-laboratory-module \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit -m \\\\\\\"docs(ticket): record pure RAG build",
+  "timestamp": "2026-07-15T02:55:23.833Z",
+  "turn": 707
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git diff --check \\u0026\\u0026 git add ttmp/2026/07/14/RAGEVAL-RAG-DSL-001--typed-fluent-javascript-rag-laboratory-module \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit -m \\\\\\\"docs(ticket): record pure RAG build",
+  "timestamp": "2026-07-15T02:55:23.833Z",
+  "turn": 707
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git commit --no-verify -m \\\\\\\"feat: validate RAG artifact compatibility\\\\\\\" \\u0026\\u0026 git rev-parse HEAD\\\",\\\"justification\\\":\\\"Do you want to commit the tested artifact compatibility layer without hooks because the repository's pinned linter cannot run against ",
+  "timestamp": "2026-07-15T03:01:45.831Z",
+  "turn": 710
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git diff --check \\u0026\\u0026 git add ttmp/2026/07/14/RAGEVAL-RAG-DSL-001--typed-fluent-javascript-rag-laboratory-module \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit -m \\\\\\\"docs(ticket): record artifact valid",
+  "timestamp": "2026-07-15T03:01:45.831Z",
+  "turn": 710
+}
+, {
+  "args": "{\"input\":\"const r = await tools.exec_command({\\\"cmd\\\":\\\"git diff --check \\u0026\\u0026 git add ttmp/2026/07/14/RAGEVAL-RAG-DSL-001--typed-fluent-javascript-rag-laboratory-module \\u0026\\u0026 git diff --cached --stat \\u0026\\u0026 git diff --cached --check \\u0026\\u0026 git commit -m \\\\\\\"docs(ticket): record artifact valid",
+  "timestamp": "2026-07-15T03:01:45.831Z",
+  "turn": 710
+}
+]

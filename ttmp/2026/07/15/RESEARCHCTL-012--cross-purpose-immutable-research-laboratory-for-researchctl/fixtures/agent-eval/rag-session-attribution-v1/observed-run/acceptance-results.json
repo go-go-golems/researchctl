@@ -1,0 +1,95 @@
+{
+  "scenario_id": "rag-session-attribution-v1",
+  "run_dir": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/observed-run",
+  "passed": true,
+  "passed_checks": 17,
+  "total_checks": 17,
+  "failures": [],
+  "checks": [
+    {
+      "name": "artifact:worker-report.txt",
+      "passed": true,
+      "detail": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/observed-run/worker-report.txt"
+    },
+    {
+      "name": "artifact:evaluator-report.txt",
+      "passed": true,
+      "detail": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/observed-run/evaluator-report.txt"
+    },
+    {
+      "name": "artifact:native-session.jsonl",
+      "passed": true,
+      "detail": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/observed-run/native-session.jsonl"
+    },
+    {
+      "name": "artifact:diary.txt",
+      "passed": true,
+      "detail": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/observed-run/diary.txt"
+    },
+    {
+      "name": "artifact:worker-convert.json",
+      "passed": true,
+      "detail": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/observed-run/worker-convert.json"
+    },
+    {
+      "name": "implementation-session-id",
+      "passed": true,
+      "detail": "019f4805-c991-70b3-ae0d-855c389d79d7"
+    },
+    {
+      "name": "implementation-source-path",
+      "passed": true,
+      "detail": "/home/manuel/.codex/sessions/2026/07/09/rollout-2026-07-09T13-56-06-019f4805-c991-70b3-ae0d-855c389d79d7.jsonl"
+    },
+    {
+      "name": "implementation-framework",
+      "passed": true,
+      "detail": "Codex"
+    },
+    {
+      "name": "review-session-role",
+      "passed": true,
+      "detail": "019f5e08-100c-7bf1-93df-c003cbc25b91"
+    },
+    {
+      "name": "investigation-session-role",
+      "passed": true,
+      "detail": "019f65bf-9627-7e26-a849-a419a1f86134"
+    },
+    {
+      "name": "confidence",
+      "passed": true,
+      "detail": "very high confidence"
+    },
+    {
+      "name": "saved-worker-queries",
+      "passed": true,
+      "detail": "found 5"
+    },
+    {
+      "name": "worker-session-id",
+      "passed": true,
+      "detail": "019f660a-3432-7af5-9d80-74180578f966"
+    },
+    {
+      "name": "worker-turn-count",
+      "passed": true,
+      "detail": "33"
+    },
+    {
+      "name": "worker-tool-call-count",
+      "passed": true,
+      "detail": "48"
+    },
+    {
+      "name": "evaluation-score",
+      "passed": true,
+      "detail": "39/45"
+    },
+    {
+      "name": "parent-subagent-correction",
+      "passed": true,
+      "detail": "corrected parent/subagent normalization diagnosis"
+    }
+  ]
+}

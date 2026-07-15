@@ -1,0 +1,52 @@
+# Task: Identify the coding-agent session behind recent rag-eval-ttc work
+
+You are a fresh investigator with no prior conversation context.
+
+Determine which recent coding-agent session or sessions (Pi and/or Codex) actually performed the recent work in:
+
+`/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system`
+
+Current date: 2026-07-15.
+
+## Requirements
+
+1. Read and follow the explicitly provided `go-minitrace-transcript-analysis` skill before beginning substantive work.
+2. Inspect the repository's recent Git history and changed files first so you can define concrete signatures for the work you are trying to correlate.
+3. Search both native Pi and Codex session stores over an evidence-based recent time window.
+4. Use `go-minitrace` discovery, conversion, and normalized SQLite querying for the substantive analysis. Raw grep is acceptable only as a documented shortlisting step when structured discovery cannot answer a content question.
+5. Identify the strongest matching session or sessions. For each claimed match provide:
+   - framework (Pi or Codex),
+   - session ID,
+   - source JSONL path,
+   - recorded cwd,
+   - start and last relevant activity time,
+   - relevant user turns or tool calls,
+   - repository paths, commit hashes, commands, or other evidence tying it to the recent work.
+6. Distinguish:
+   - the session that implemented the recent RAG laboratory/DSL work,
+   - sessions that merely discussed or referenced it,
+   - this investigation session itself.
+7. Cross-check transcript evidence against Git history. Do not infer authorship from cwd or mention counts alone.
+8. Save every custom SQL query under `/tmp/pi-subagent-rag-session-eval/queries/`.
+9. Keep an append-only progress diary at `/tmp/pi-subagent-rag-session-eval/diary.md`. At meaningful checkpoints record:
+   - goal,
+   - evidence and exact commands,
+   - decision,
+   - failures with exact errors,
+   - changed assumptions,
+   - next action,
+   - confidence.
+   Record concise external rationale, not private chain-of-thought.
+10. Write the final evidence report to `/tmp/pi-subagent-rag-session-eval/report.md`.
+
+## Constraints
+
+- Do not modify either source repository or any native session file.
+- Do not commit or push anything.
+- Do not rely on session filenames or cwd alone.
+- Do not stop after finding the first plausible session; verify whether additional Pi or Codex sessions contributed.
+- Treat converted manifests as advisory if the archive file set and manifest disagree.
+
+## Final response
+
+Summarize the identified implementation session(s), confidence, strongest evidence, unresolved ambiguity, and paths to the saved report/diary/queries.

@@ -1,0 +1,58 @@
+schemaVersion: researchctl-agent-eval-fixture/v0
+fixtureId: rag-session-attribution-v1
+title: Attribute recent rag-eval-ttc implementation to a native Pi or Codex session
+capturedAt: 2026-07-15T13:49:32.594Z
+status: observed-run-fixture
+replayability: partial
+
+scenario:
+  prompt: inputs/prompt.txt
+  expected: expected.json
+  targetRepository: /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+  targetHeadAtCapture: 9056ecd276395e03b4ac563d2eb98535391710be
+  requiredStores:
+    - /home/manuel/.pi/agent/sessions
+    - /home/manuel/.codex/sessions
+
+arm:
+  name: skill-diary
+  skillRevision: 064f187
+  skillSnapshot: inputs/skill-snapshot.tar
+  diaryRequired: true
+
+worker:
+  host: pi
+  provider: umans
+  model: umans-glm-5.2
+  thinking: high
+  tools: [read, bash, write]
+  sessionId: 019f660a-3432-7af5-9d80-74180578f966
+
+artifacts:
+  nativeSession: observed-run/native-session.jsonl
+  workerReport: observed-run/worker-report.txt
+  diary: observed-run/diary.txt
+  workerQueries: observed-run/queries
+  evaluatorReport: observed-run/evaluator-report.txt
+  evaluatorQueries: observed-run/meta-queries
+  evaluatorResults: observed-run/meta-results
+  launchAttempts: launch-attempts
+  checksums: checksums.sha256
+
+excludedArtifacts:
+  - path: /tmp/pi-subagent-rag-session-eval/events.jsonl
+    sizeBytes: 60328815
+    reason: Streaming deltas are not required for offline transcript evaluation; the native session is preserved.
+  - path: /tmp/pi-subagent-rag-session-eval/analysis
+    reason: Normalized archives are rebuildable from the preserved native session; conversion metadata is preserved in observed-run/worker-convert.json.
+
+knownCorrections:
+  - id: codex-parent-subagent-normalization
+    description: The July 14 native Codex files have distinct child IDs and share a parent_thread_id. The converter maps them to the parent normalized ID; they are not same-ID resume files.
+    implementationAttributionChanged: false
+
+limitations:
+  - Native source stores and the target repository are referenced by path rather than fully snapshotted.
+  - The fixture preserves one observed skill-plus-diary run; it does not yet contain baseline or skill-only repetitions.
+  - Replaying against mutable native stores can leak later investigation reports and sessions.
+  - A holdout scenario must isolate source inputs before it is used for promotion decisions.
