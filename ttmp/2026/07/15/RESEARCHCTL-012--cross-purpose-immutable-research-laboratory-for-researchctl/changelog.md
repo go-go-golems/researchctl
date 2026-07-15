@@ -65,7 +65,7 @@ Validated the revised ticket and uploaded RESEARCHCTL-012 Revised Laboratory Arc
 
 ## 2026-07-15
 
-Step 8: completed Phase 0 by accepting all architecture decisions, freezing execution-spec and run-export schemas, adding JCS and rejection vectors, characterizing codesign/RAG prototypes, and passing the checksummed Phase 0 acceptance suite
+Step 8: completed Phase 0 by accepting all architecture decisions, freezing execution-spec and run-export schemas, adding JCS and rejection vectors, characterizing codesign/RAG prototypes, and passing the checksummed Phase 0 acceptance suite (commit 7d834bfd89ac07f61aae971fa38ad4046e3320c6)
 
 ### Related Files
 

@@ -882,6 +882,8 @@ The phase now has one acceptance command rather than relying on prose review. It
 
 **Inferred user intent:** Stop expanding the plan and turn the foundational architecture into a concrete, testable baseline from which implementation can proceed immediately.
 
+**Commit (contracts):** `7d834bfd89ac07f61aae971fa38ad4046e3320c6` — "docs: freeze research laboratory phase 0 contracts"
+
 ### What I did
 
 - Inspected current researchctl graph validation, JavaScript builders, codesign manifests, structured metrics, and existing run artifacts.
@@ -915,6 +917,7 @@ The phase now has one acceptance command rather than relying on prose review. It
   - `scripts/02-validate-phase0-contracts.py`;
   - `scripts/03-phase0-acceptance.sh`.
 - Marked all eighteen open Phase 0 tasks and the phase exit gate complete.
+- Committed the frozen contract package as `7d834bfd89ac07f61aae971fa38ad4046e3320c6`.
 - Ran:
 
 ```bash
