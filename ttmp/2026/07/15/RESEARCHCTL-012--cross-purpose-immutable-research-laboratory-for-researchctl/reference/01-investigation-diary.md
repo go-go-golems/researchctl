@@ -40,7 +40,7 @@ RelatedFiles:
       Note: Authoritative 183-task phase-by-phase progress ledger
 ExternalSources: []
 Summary: Chronological investigation record for designing and implementing the researchctl laboratory plan, including the completed Phase 0 contract freeze, prototype evidence, schemas, canonicalization vectors, acceptance results, failures, and Phase 1 handoff.
-LastUpdated: 2026-07-15T20:01:03Z
+LastUpdated: 2026-07-15T20:03:54Z
 WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
 WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
 ---
@@ -1180,3 +1180,7 @@ ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for
 Phase 1 adds approximately 3,100 implementation/test/documentation lines in 50 files. The default database is `<project>/.researchctl/lab.sqlite`; metadata records schema version 1, project ID, creation time, and identity scheme. Imports use `(source_namespace, external_run_id)` plus the canonical export digest, while graph linkage uses `(project_id, experiment_id, run_id, relation)`.
 
 The next unchecked task is `qq6j`; ticket status is 52 complete and 131 open tasks.
+
+**Commit (documentation):** `ba8e63854c82c9d3d74fc2041ff5c33226856d09` — "docs: record research laboratory phase 1 completion"
+
+**Delivery:** `/ai/2026/07/15/RESEARCHCTL-012/RESEARCHCTL-012 Phase 1 Offline Import.pdf`

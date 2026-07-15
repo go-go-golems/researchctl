@@ -94,3 +94,12 @@ Completed Phase 1 offline-import walking skeleton with project schema v2, frozen
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/import_run.go — Graph-linked dry-run and real import command
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/import.go — Atomic verified import and conflict semantics
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/canonical.go — Frozen execution identity and canonical export digests
+
+## 2026-07-15
+
+Delivered the completed Phase 1 offline-import bundle as RESEARCHCTL-012 Phase 1 Offline Import.pdf under /ai/2026/07/15/RESEARCHCTL-012.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Phase 1 implementation narrative, validation, commits, and delivery
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 1 tasks and exit gate marked complete
