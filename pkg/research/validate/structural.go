@@ -2,12 +2,15 @@ package validate
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/go-go-golems/researchctl/pkg/research/graph"
 	"github.com/go-go-golems/researchctl/pkg/research/spec"
 )
+
+var projectIDPattern = regexp.MustCompile(`^PRJ-[A-Z0-9][A-Z0-9._-]{2,63}$`)
 
 var knownReviewRuleTypes = map[string]bool{
 	"done-experiment":       true,
@@ -42,6 +45,11 @@ func validateRoot(result *Result, project *spec.ResearchProjectSpec) {
 	}
 	if project.Kind != spec.KindResearchProject {
 		result.Error("invalid_kind", "kind", "", fmt.Sprintf("kind must be %q", spec.KindResearchProject))
+	}
+	if project.ID == "" {
+		result.Error("required_project_id", "id", "", "project id is required")
+	} else if !projectIDPattern.MatchString(string(project.ID)) {
+		result.Error("invalid_project_id", "id", project.ID, "project id must match ^PRJ-[A-Z0-9][A-Z0-9._-]{2,63}$")
 	}
 	if strings.TrimSpace(project.Name) == "" {
 		result.Error("required", "name", "", "project name is required")

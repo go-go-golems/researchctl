@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-MINIMAL
 name: Minimal researchctl project
 description: Minimal valid project fixture for IR and validation tests.
 goals:

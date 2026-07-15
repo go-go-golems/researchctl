@@ -15,7 +15,7 @@ func TestLoadMinimalJavaScriptProject(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load js project: %v", err)
 	}
-	if project.Name != "Minimal JS project" || len(project.Goals) != 1 {
+	if project.ID != "PRJ-MINIMAL-JS" || project.Name != "Minimal JS project" || len(project.Goals) != 1 {
 		t.Fatalf("bad project: %#v", project)
 	}
 }
@@ -35,7 +35,7 @@ func TestLoadSimulationSprintJavaScriptProjectValidates(t *testing.T) {
 
 func TestLoadJSONProject(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "project.json")
-	if err := os.WriteFile(path, []byte(`{"schemaVersion":1,"kind":"ResearchProject","name":"json project"}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"schemaVersion":2,"kind":"ResearchProject","id":"PRJ-JSON","name":"json project"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	project, err := projectio.LoadProject(context.Background(), path)

@@ -10,7 +10,7 @@ export type WorkbenchPreset = {
 
 export const defaultProjectSource = `const { project } = require("researchctl");
 
-module.exports = project("CPU/GPU Inference Bench")
+module.exports = project("PRJ-CPU-GPU-INFERENCE", "CPU/GPU Inference Bench")
   .goal("Map CPU/GPU scheduling tradeoffs", g => g.id("G-1"))
   .experiment("Batch-size sweep", e => e
     .id("EXP-1")
@@ -70,7 +70,7 @@ export const defaultReplSource = `(() => {
 
 const disaggregationProjectSource = `const { project } = require("researchctl");
 
-module.exports = project("Disaggregated Prefill/Decode Study")
+module.exports = project("PRJ-DISAGGREGATED-PD", "Disaggregated Prefill/Decode Study")
   .goal("Quantify when separating prefill and decode improves goodput", g => g.id("G-DISAGG"))
   .question("Does a dedicated decode pool reduce tail latency?", q => q.id("Q-D1").hypothesize("H-D1"))
   .hypothesis("Dedicated prefill/decode pools improve p95 latency under bursty arrivals", h => h.id("H-D1").testedBy("EXP-D1"))
@@ -89,7 +89,7 @@ module.exports = project("Disaggregated Prefill/Decode Study")
 
 const kvCacheProjectSource = `const { project } = require("researchctl");
 
-module.exports = project("KV Cache Capacity Planning")
+module.exports = project("PRJ-KV-CACHE", "KV Cache Capacity Planning")
   .goal("Choose KV-cache sizing and tiering policies for long-context inference", g => g.id("G-KV"))
   .hypothesis("GQA and tier-aware admission control avoid memory pressure without large latency regressions", h => h.id("H-KV").testedBy("EXP-KV1").testedBy("EXP-KV2"))
   .experiment("KV cache sizing sweep", e => e

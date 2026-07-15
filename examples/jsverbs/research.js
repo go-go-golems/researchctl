@@ -11,7 +11,7 @@ function issueCount(result) {
 }
 
 function fixtureProject() {
-  return researchctl.project("jsverbs fixture project")
+  return researchctl.project("PRJ-JSVERBS-FIXTURE", "jsverbs fixture project")
     .describe("Small fixture used by jsverbs smoke tests.")
     .goal("Try the JavaScript grammar", g => g
       .id("GOAL-JS")
@@ -79,7 +79,7 @@ function buildFragmentedProject() {
     .claim(`Claim ${id} from the source`, { id, confidence })
     .tag("source-claim");
 
-  return researchctl.project("Fragmented research project")
+  return researchctl.project("PRJ-FRAGMENTED", "Fragmented research project")
     .describe("Demonstrates reusable JavaScript fragments for repeated project graph conventions.")
     .goal("Make the work reproducible", g => activeP1(g)
       .id("GOAL-REPRO")
@@ -96,7 +96,7 @@ __verb__("buildFragmentedProject", {
 });
 
 function buildLifecycleProject() {
-  return researchctl.project("Lifecycle example")
+  return researchctl.project("PRJ-LIFECYCLE", "Lifecycle example")
     .question("Which scheduler policy should ship?", q => q
       .id("Q-SCHED")
       .status("active")
@@ -135,7 +135,7 @@ __verb__("buildLifecycleProject", {
 });
 
 function buildReportAndRulesProject() {
-  return researchctl.project("Report and rules example")
+  return researchctl.project("PRJ-REPORT-RULES", "Report and rules example")
     .goal("Review codesign readiness", g => g.id("GOAL-001").status("active").priority("P1"))
     .hypothesis("The manifest has enough evidence", h => h.id("H-001").status("open").priority("P1").testedBy("EXP-001"))
     .experiment("Run codesign smoke", e => e.id("EXP-001").status("planned").priority("P1").tests("H-001"))
@@ -162,7 +162,7 @@ __verb__("buildReportAndRulesProject", {
 });
 
 function validateBrokenProject() {
-  const project = researchctl.project("Broken graph")
+  const project = researchctl.project("PRJ-BROKEN-GRAPH", "Broken graph")
     .goal("Ask a missing question", g => g.id("GOAL-BROKEN").asks("Q-MISSING"));
   const result = project.validate();
   return {

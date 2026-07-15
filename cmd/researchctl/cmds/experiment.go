@@ -14,6 +14,7 @@ func NewExperimentCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "experiment", Short: "Run and import CPU/GPU codesign experiments"}
 	cmd.AddCommand(NewExperimentRunCommand())
 	cmd.AddCommand(NewExperimentImportManifestCommand())
+	cmd.AddCommand(NewImportRunCommand())
 	return cmd
 }
 

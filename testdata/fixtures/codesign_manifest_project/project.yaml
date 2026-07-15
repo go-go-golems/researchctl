@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-CODESIGN-MANIFEST
 name: Codesign manifest project
 hypotheses:
   - id: H-001

@@ -140,7 +140,7 @@ func TestFileReadWriteAndUnsafePathRejection(t *testing.T) {
 func TestProjectEndpointsAndLoaderSafety(t *testing.T) {
 	workbench := newTestServer(t)
 	projectSource := `const { project } = require("researchctl");
-module.exports = project("Workbench project")
+module.exports = project("PRJ-WORKBENCH", "Workbench project")
   .goal("Keep the workbench observable", g => g.id("GOAL-1"))
   .report("Workbench report", r => r.id("RPT-1").includes("GOAL-1").block("summary"));`
 	projectPath := filepath.Join(workbench.Config().Workspace, "project.js")
@@ -190,7 +190,7 @@ module.exports = project("Workbench project")
 func TestExperimentAndArtifactEndpoints(t *testing.T) {
 	workbench := newTestServer(t)
 	projectSource := `const { project } = require("researchctl");
-module.exports = project("Experiment project")
+module.exports = project("PRJ-WORKBENCH-EXPERIMENT", "Experiment project")
   .hypothesis("Simulator result supports the claim", h => h.id("H-1").testedBy("EXP-1"))
   .experiment("Run the simulator", e => e.id("EXP-1").status("planned").tests("H-1").metric("latency_p95", { required: true }).metric("tasks_by_device", { required: true }));`
 	projectPath := filepath.Join(workbench.Config().Workspace, "experiment.project.js")

@@ -7,6 +7,7 @@ import (
 )
 
 type statusSummary struct {
+	ID       spec.ID        `json:"id" yaml:"id"`
 	Name     string         `json:"name" yaml:"name"`
 	Counts   map[string]int `json:"counts" yaml:"counts"`
 	Statuses map[string]int `json:"statuses" yaml:"statuses"`
@@ -27,7 +28,7 @@ func NewStatusCommand() *cobra.Command {
 }
 
 func summarize(p *spec.ResearchProjectSpec) statusSummary {
-	s := statusSummary{Name: p.Name, Counts: map[string]int{}, Statuses: map[string]int{}}
+	s := statusSummary{ID: p.ID, Name: p.Name, Counts: map[string]int{}, Statuses: map[string]int{}}
 	s.Counts["goals"] = len(p.Goals)
 	s.Counts["questions"] = len(p.Questions)
 	s.Counts["hypotheses"] = len(p.Hypotheses)

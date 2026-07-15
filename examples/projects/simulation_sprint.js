@@ -1,6 +1,6 @@
 const research = require("researchctl")
 
-module.exports = research.project("CPU/GPU Scheduler Simulation Sprint")
+module.exports = research.project("PRJ-SIMULATION-SPRINT", "CPU/GPU Scheduler Simulation Sprint")
   .describe("Fixture based on the imported CPU/GPU codesign context.")
   .goal("Understand offload decision boundaries", g => g.id("GOAL-001").status("active").priority("P0").asks("Q-001").tag("scheduler", "codesign"))
   .question("When does GPU offload beat CPU execution after transfer overhead is included?", q => q.id("Q-001").status("active").priority("P0").hypothesize("H-001").sources("SRC-001"))

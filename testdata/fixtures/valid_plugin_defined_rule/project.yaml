@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-PLUGIN-RULE
 name: Valid plugin-defined review rule project
 reviewRules:
   - id: RULE-PLUGIN-001

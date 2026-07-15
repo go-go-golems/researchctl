@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-INVALID-STATUS
 name: Invalid status
 goals:
   - id: GOAL-001

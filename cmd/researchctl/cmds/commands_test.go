@@ -55,7 +55,7 @@ func TestStatusCommand(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status failed: %v", err)
 	}
-	if !strings.Contains(out, `"experiments": 1`) {
+	if !strings.Contains(out, `"id": "PRJ-SIMULATION-SPRINT"`) || !strings.Contains(out, `"experiments": 1`) {
 		t.Fatalf("bad status: %s", out)
 	}
 }
@@ -171,6 +171,64 @@ func TestExperimentLegacyRunSweepAndScaffoldCommandsAreAbsent(t *testing.T) {
 	}
 	if strings.Contains(out, "run-sweep") || strings.Contains(out, "scaffold-run") {
 		t.Fatalf("legacy commands should be absent, got help: %s", out)
+	}
+}
+
+func TestLaboratoryImportWalkingSkeleton(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "lab.sqlite")
+	project := "../../../testdata/fixtures/valid_minimal_project/project.yaml"
+	runExport := "../../../ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/lab-contracts/v1/run-export.codesign.json"
+
+	out, err := execute("lab", "migrate", "--project", project, "--database", database, "--dry-run", "--output", "json")
+	if err != nil || !strings.Contains(out, `"pending": [`) {
+		t.Fatalf("migration dry-run failed: %v\n%s", err, out)
+	}
+	if _, err := os.Stat(database); !os.IsNotExist(err) {
+		t.Fatalf("migration dry-run created database: %v", err)
+	}
+	out, err = execute("lab", "init", "--project", project, "--database", database, "--output", "json")
+	if err != nil || !strings.Contains(out, `"applied": true`) {
+		t.Fatalf("lab init failed: %v\n%s", err, out)
+	}
+	if out, err = execute("experiment", "import-run", runExport, "--project", project, "--database", database, "--experiment", "EXP-MISSING", "--dry-run", "--output", "json"); err == nil {
+		t.Fatalf("missing experiment unexpectedly accepted:\n%s", out)
+	}
+	alternateProjectData, err := os.ReadFile(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alternateProject := filepath.Join(t.TempDir(), "project.yaml")
+	alternateProjectData = bytes.Replace(alternateProjectData, []byte("PRJ-MINIMAL"), []byte("PRJ-ALTERNATE"), 1)
+	if err := os.WriteFile(alternateProject, alternateProjectData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err = execute("lab", "status", "--project", alternateProject, "--database", database, "--output", "json"); err == nil {
+		t.Fatalf("mismatched project ownership unexpectedly accepted:\n%s", out)
+	}
+
+	out, err = execute("experiment", "import-run", runExport, "--project", project, "--database", database, "--experiment", "EXP-001", "--dry-run", "--output", "json")
+	if err != nil || !strings.Contains(out, `"runs": 1`) || !strings.Contains(out, `"ok": true`) {
+		t.Fatalf("import dry-run failed: %v\n%s", err, out)
+	}
+	out, err = execute("lab", "status", "--project", project, "--database", database, "--output", "json")
+	if err != nil || !strings.Contains(out, `"lab_runs": 0`) {
+		t.Fatalf("dry-run mutated lab: %v\n%s", err, out)
+	}
+	out, err = execute("experiment", "import-run", runExport, "--project", project, "--database", database, "--experiment", "EXP-001", "--output", "json")
+	if err != nil || !strings.Contains(out, `"runId": "run_01JZ0000000000000000000000"`) {
+		t.Fatalf("import failed: %v\n%s", err, out)
+	}
+	out, err = execute("experiment", "import-run", runExport, "--project", project, "--database", database, "--experiment", "EXP-001", "--output", "json")
+	if err != nil || !strings.Contains(out, `"reused": true`) {
+		t.Fatalf("idempotent reimport failed: %v\n%s", err, out)
+	}
+	out, err = execute("lab", "runs", "list", "--project", project, "--database", database, "--output", "json")
+	if err != nil || !strings.Contains(out, `"attemptCount": 2`) {
+		t.Fatalf("run list failed: %v\n%s", err, out)
+	}
+	out, err = execute("lab", "runs", "show", "run_01JZ0000000000000000000000", "--project", project, "--database", database, "--output", "json")
+	if err != nil || !strings.Contains(out, `"externalRunId": "run-test"`) {
+		t.Fatalf("run show failed: %v\n%s", err, out)
 	}
 }
 

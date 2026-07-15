@@ -82,7 +82,7 @@ Create `project.js`:
 cat > project.js <<'EOF'
 const { project } = require("researchctl");
 
-module.exports = project("Offload break-even study")
+module.exports = project("PRJ-OFFLOAD-BREAKEVEN", "Offload break-even study")
   .goal("Decide when accelerator offload pays for inference", g => g.id("G-OFFLOAD"))
   .question("When does accelerator setup overhead stop dominating latency?", q => q
     .id("Q-OFFLOAD")

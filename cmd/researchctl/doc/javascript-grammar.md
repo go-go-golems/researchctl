@@ -21,7 +21,7 @@ JavaScript project files are trusted local programs executed by go-go-goja. They
 ```javascript
 const { project } = require("researchctl");
 
-module.exports = project("Example JS project")
+module.exports = project("PRJ-EXAMPLE-JS", "Example JS project")
   .goal("Choose a backend", g => g.id("GOAL-001").status("active").priority("P1"))
   .hypothesis("Simulation gives enough signal", h => h.id("H-001").status("open").priority("P1").confidence("unknown"))
   .experiment("Run simulation", e => e.id("EXP-001").status("planned").priority("P1").tests("H-001"));

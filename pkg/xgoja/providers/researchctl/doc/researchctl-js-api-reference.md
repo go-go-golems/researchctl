@@ -26,7 +26,7 @@ This API only constructs and validates project graphs. It does not run experimen
 
 | Export | Signature | Purpose |
 | --- | --- | --- |
-| `project` | `project(name: string): ProjectBuilder` | Creates a new research project builder with the given project name. |
+| `project` | `project(id: string, name: string): ProjectBuilder` | Creates a schema-v2 project builder with a stable authored project ID and display name. |
 | `fromSpec` | `fromSpec(spec: ResearchProjectSpec): ProjectBuilder` | Wraps an existing plain project spec in a builder. |
 | `validate` | `validate(specOrBuilder): ValidationResult` | Validates a plain spec or builder and returns structured issues. |
 
@@ -35,7 +35,7 @@ A builder can be exported directly because the loader calls `toSpec()` when need
 ```javascript
 const { project, validate } = require("researchctl");
 
-const p = project("API reference example")
+const p = project("PRJ-API-REFERENCE", "API reference example")
   .goal("Document the API", g => g.id("GOAL-DOCS"));
 
 const result = validate(p);

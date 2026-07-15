@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-INVALID-MISSING-REF
 name: Invalid missing reference
 goals:
   - id: GOAL-001

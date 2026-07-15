@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-COMPLETE-DONE
 name: Complete done project
 hypotheses:
   - id: H-DONE

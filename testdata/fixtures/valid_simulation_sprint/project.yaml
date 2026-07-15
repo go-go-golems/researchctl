@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-SIMULATION-SPRINT
 name: CPU/GPU Scheduler Simulation Sprint
 description: Fixture based on the imported CPU/GPU codesign context.
 plugins:

@@ -41,7 +41,7 @@ A project file exports either a builder or the plain spec returned by `toSpec()`
 ```javascript
 const { project } = require("researchctl");
 
-module.exports = project("Accelerator offload investigation")
+module.exports = project("PRJ-ACCELERATOR-OFFLOAD", "Accelerator offload investigation")
   .describe("Track claims, evidence, experiments, and decisions for an offload study.")
   .goal("Choose the first backend", g => g
     .id("GOAL-001")
@@ -101,7 +101,7 @@ const sourceClaim = (id, confidence) => s => s
   .claim(`Claim ${id} from the source`, { id, confidence })
   .tag("source-claim");
 
-module.exports = project("Fragmented project")
+module.exports = project("PRJ-FRAGMENTED", "Fragmented project")
   .goal("Make the work reproducible", g => p1(g).id("GOAL-REPRO"))
   .source("Reference design note", s => sourceClaim("SRC-CLAIM-001", "medium")(s)
     .id("SRC-001")
@@ -116,7 +116,7 @@ This pattern keeps generated graph files deterministic while avoiding copy/paste
 The graph becomes useful when entities are linked. A good JavaScript project does not only list nodes; it records how questions motivate hypotheses, how experiments test hypotheses, how evidence supports or rejects claims, and how decisions depend on evidence.
 
 ```javascript
-module.exports = project("Lifecycle example")
+module.exports = project("PRJ-LIFECYCLE", "Lifecycle example")
   .question("Which scheduler policy should ship?", q => q
     .id("Q-SCHED")
     .hypothesize("H-MIN-FINISH"))
@@ -147,7 +147,7 @@ module.exports = project("Lifecycle example")
 Reports define what `researchctl render` should include. Review rules define completion gates that `researchctl check-done` and report rendering can use to explain missing work.
 
 ```javascript
-module.exports = project("Report example")
+module.exports = project("PRJ-REPORT", "Report example")
   .report("Codesign status report", r => r
     .id("RPT-CODESIGN")
     .status("active")
@@ -174,7 +174,7 @@ The builder is fluent, but it does not make every graph semantically valid. Call
 ```javascript
 const { project } = require("researchctl");
 
-const p = project("Validation example")
+const p = project("PRJ-VALIDATION", "Validation example")
   .goal("Pick a backend", g => g.id("GOAL-001").asks("Q-001"));
 
 const result = p.validate();

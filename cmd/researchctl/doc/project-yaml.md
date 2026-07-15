@@ -16,13 +16,14 @@ ShowPerDefault: true
 SectionType: GeneralTopic
 ---
 
-A YAML project file is the canonical serialized form of the research graph. Every project starts with `schemaVersion: 1`, `kind: ResearchProject`, and a non-empty `name`. Entity arrays then describe graph nodes and references by stable IDs.
+A YAML project file is the canonical serialized form of the research graph. Every project starts with `schemaVersion: 2`, `kind: ResearchProject`, a stable authored `id` matching `PRJ-...`, and a non-empty `name`. Entity arrays then describe graph nodes and references by stable IDs.
 
 The core arrays are `goals`, `questions`, `hypotheses`, `workPackages`, `experiments`, `sources`, `evidence`, `decisions`, `reports`, `reviewRules`, and `views`. IDs are globally unique across all arrays, so a report can include any entity by ID and validation can catch ambiguous references.
 
 ```yaml
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-EXAMPLE-SPRINT
 name: Example research sprint
 hypotheses:
   - id: H-001
@@ -46,7 +47,7 @@ Use `researchctl validate` before applying or rendering. Validation rejects miss
 
 | Problem | Cause | Solution |
 | --- | --- | --- |
-| `unsupported_schema_version` | The file does not use the current schema version. | Set `schemaVersion: 1` for this implementation. |
+| `unsupported_schema_version` | The file does not use the current schema version. | Set `schemaVersion: 2` and add a stable project `id` for this implementation. |
 | `missing_reference` | An ID is referenced but no entity defines it. | Add the missing entity or correct the reference. |
 | `duplicate_id` | Two entities share one ID. | Rename one entity and update references. |
 

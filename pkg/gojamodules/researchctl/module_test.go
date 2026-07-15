@@ -26,7 +26,7 @@ func TestResearchctlModuleBuildsProject(t *testing.T) {
 	ret, err := rt.Owner.Call(ctx, "test", func(_ context.Context, vm *goja.Runtime) (any, error) {
 		v, err := vm.RunString(`
 			const research = require("researchctl");
-			research.project("JS Project")
+			research.project("PRJ-JS-PROJECT", "JS Project")
 			 .goal("Goal", g => g.id("GOAL-001").status("active").priority("P0"))
 			 .question("Question", q => q.id("Q-001").hypothesize("H-001"))
 			 .hypothesis("Claim", h => h.id("H-001").testedBy("EXP-001"))
@@ -45,18 +45,22 @@ func TestResearchctlModuleBuildsProject(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected *ResearchProjectSpec, got %T", ret)
 	}
-	if project.Name != "JS Project" || len(project.Goals) != 1 || len(project.Experiments) != 1 {
+	if project.ID != "PRJ-JS-PROJECT" || project.Name != "JS Project" || len(project.Goals) != 1 || len(project.Experiments) != 1 {
 		t.Fatalf("bad project: %#v", project)
 	}
 }
 
 func TestTypeScriptDeclarationGolden(t *testing.T) {
-	got := strings.Join((module{}).TypeScriptModule().RawDTS, "\n") + "\n"
+	declaration := (module{}).TypeScriptModule()
+	got := strings.Join(declaration.RawDTS, "\n") + "\n"
 	want, err := os.ReadFile(filepath.Join("testdata", "researchctl.d.ts.golden"))
 	if err != nil {
 		t.Fatalf("read golden: %v", err)
 	}
 	if got != string(want) {
 		t.Fatalf("dts mismatch\nwant:\n%s\ngot:\n%s", want, got)
+	}
+	if len(declaration.Functions) == 0 || declaration.Functions[0].Name != "project" || len(declaration.Functions[0].Params) != 2 || declaration.Functions[0].Params[0].Name != "id" {
+		t.Fatalf("project DTS must require id and name: %#v", declaration.Functions)
 	}
 }

@@ -24,8 +24,9 @@ All IDs are globally unique and all references are validated.
 Minimal YAML:
 
 ```yaml
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-EXAMPLE-SPRINT
 name: Example research sprint
 hypotheses:
   - id: H-001
@@ -56,7 +57,7 @@ JavaScript project files are trusted local programs executed by go-go-goja. They
 ```javascript
 const { project } = require("researchctl");
 
-module.exports = project("Example JS project")
+module.exports = project("PRJ-EXAMPLE-JS", "Example JS project")
   .goal("Choose a backend", g => g.id("GOAL-001").status("active").priority("P1"))
   .hypothesis("Simulation gives enough signal", h => h.id("H-001").status("open").priority("P1").confidence("unknown"))
   .experiment("Run simulation", e => e.id("EXP-001").status("planned").priority("P1").tests("H-001"));
@@ -70,6 +71,8 @@ The loader exposes only the `researchctl` native module to project files. Treat 
 researchctl validate <project>              # structural validation
 researchctl export <project> --format yaml  # normalize YAML/JSON/JS to YAML or JSON
 researchctl status --project <project>      # count graph entities
+researchctl lab init --project <project>    # initialize project-local immutable ledger
+researchctl experiment import-run <export> --project <project> --experiment <id> --dry-run
 researchctl apply <project> --dry-run       # preview generated files
 researchctl apply <project> --out ./out     # write generated files safely
 researchctl check-done <id> --project <p>    # run completion rules for one entity

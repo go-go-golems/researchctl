@@ -1,0 +1,167 @@
+package lab
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const contractFixtureDir = "../../ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/lab-contracts/v1"
+
+func TestPhase0CanonicalizationVectors(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(contractFixtureDir, "canonicalization-vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Vectors []struct {
+			Name      string          `json:"name"`
+			Input     json.RawMessage `json:"input"`
+			Canonical string          `json:"canonical"`
+		} `json:"vectors"`
+		Rejections []struct {
+			Name          string `json:"name"`
+			RawJSON       string `json:"rawJson"`
+			ErrorContains string `json:"errorContains"`
+		} `json:"rejectionVectors"`
+	}
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	for _, vector := range fixture.Vectors {
+		t.Run(vector.Name, func(t *testing.T) {
+			canonical, err := CanonicalizeJSON(vector.Input)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(canonical) != vector.Canonical {
+				t.Fatalf("got %s, want %s", canonical, vector.Canonical)
+			}
+		})
+	}
+	for _, vector := range fixture.Rejections {
+		t.Run(vector.Name, func(t *testing.T) {
+			_, err := CanonicalizeJSON([]byte(vector.RawJSON))
+			if err == nil || !strings.Contains(err.Error(), vector.ErrorContains) {
+				t.Fatalf("got %v, want error containing %q", err, vector.ErrorContains)
+			}
+		})
+	}
+}
+
+func TestPhase0IdentityAndExportDigests(t *testing.T) {
+	identityData, err := os.ReadFile(filepath.Join(contractFixtureDir, "execution-spec.codesign.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity, err := DecodeExecutionIdentity(bytes.NewReader(identityData))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _, err := ExecutionID(*identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id != "sha256:d273fcce1dfa8e4481f83b021b2334b55803f797d57ede8e237c09ed86ccc653" {
+		t.Fatalf("unexpected identity %s", id)
+	}
+
+	exportData, err := os.ReadFile(filepath.Join(contractFixtureDir, "run-export.codesign.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	export, err := DecodeRunExport(bytes.NewReader(exportData))
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, _, err := RunExportDigest(*export)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if digest != "sha256:ecfb46ed3fecbd0259d47b57a9959fbbcb6cc56d787aea933717ea63f816699b" {
+		t.Fatalf("unexpected export digest %s", digest)
+	}
+	checks, err := VerifyRunExportArtifacts(contractFixtureDir, *export)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checks) != 2 {
+		t.Fatalf("got %d artifact checks, want 2", len(checks))
+	}
+	treePath := filepath.Join(contractFixtureDir, "tree-manifest.example.json")
+	treeDigest, treeSize, err := VerifyArtifactTreeAt(treePath, filepath.Join(contractFixtureDir, "artifacts", "report"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if treeDigest != "sha256:5a03bcfbd8f39987aefc5e9c64bb6e5f0e8fc9ab5752d71530dd34654d8567c0" || treeSize != 192 {
+		t.Fatalf("unexpected tree identity digest=%s size=%d", treeDigest, treeSize)
+	}
+}
+
+func TestDecodeRunExportIsStrict(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(contractFixtureDir, "run-export.codesign.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unknown := bytes.Replace(data, []byte(`"schemaVersion":`), []byte(`"unknown":true,"schemaVersion":`), 1)
+	if _, err := DecodeRunExport(bytes.NewReader(unknown)); err == nil || !strings.Contains(err.Error(), "unknown field") {
+		t.Fatalf("expected unknown-field error, got %v", err)
+	}
+	duplicate := bytes.Replace(data, []byte(`"schemaVersion":`), []byte(`"schemaVersion":"duplicate","schemaVersion":`), 1)
+	if _, err := DecodeRunExport(bytes.NewReader(duplicate)); err == nil || !strings.Contains(err.Error(), "duplicate object key") {
+		t.Fatalf("expected duplicate-key error, got %v", err)
+	}
+	if _, err := DecodeRunExport(bytes.NewReader(append(data, []byte(` {}`)...))); err == nil || !strings.Contains(err.Error(), "trailing") {
+		t.Fatalf("expected trailing-content error, got %v", err)
+	}
+}
+
+func TestCanonicalNumberFormatting(t *testing.T) {
+	canonical, err := CanonicalizeJSON([]byte(`{"small":0.000001,"scientific":0.0000001}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(canonical), `{"scientific":1e-7,"small":0.000001}`; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}
+
+func TestArtifactPathContainmentAndVerificationFailures(t *testing.T) {
+	root := t.TempDir()
+	content := []byte("ok")
+	if err := os.WriteFile(filepath.Join(root, "ok.txt"), content, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ResolveArtifactPath(root, "ok.txt"); err != nil {
+		t.Fatal(err)
+	}
+	digest, err := DigestFile(filepath.Join(root, "ok.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := verifyArtifact(root, "attempt_01K0A000000000000000000001", 1, "missing.txt", digest, int64(len(content)), ""); err == nil {
+		t.Fatal("expected missing artifact rejection")
+	}
+	if _, err := verifyArtifact(root, "attempt_01K0A000000000000000000001", 1, "ok.txt", digest, int64(len(content)+1), ""); err == nil {
+		t.Fatal("expected size mismatch rejection")
+	}
+	if _, err := verifyArtifact(root, "attempt_01K0A000000000000000000001", 1, "ok.txt", "sha256:"+strings.Repeat("0", 64), int64(len(content)), ""); err == nil {
+		t.Fatal("expected digest mismatch rejection")
+	}
+	if _, err := ResolveArtifactPath(root, "../escape"); err == nil {
+		t.Fatal("expected traversal rejection")
+	}
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "secret"), []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "secret"), filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ResolveArtifactPath(root, "link"); err == nil {
+		t.Fatal("expected symlink escape rejection")
+	}
+}

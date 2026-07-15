@@ -24,12 +24,12 @@ func (module) TypeScriptModule() *ts.Module {
 	return &ts.Module{
 		Name: ModuleName,
 		RawDTS: []string{
-			"export type ResearchProjectSpec = any;",
+			"export interface ResearchProjectSpec { schemaVersion: 2; kind: \"ResearchProject\"; id: string; name: string; [key: string]: unknown; }",
 			"export type ValidationResult = { issues: Array<{ severity: string; code: string; path: string; entityId?: string; message: string }> };",
-			"export interface ProjectBuilder { describe(text: string): this; goal(title: string, build?: (g: any) => any): this; question(text: string, build?: (q: any) => any): this; hypothesis(claim: string, build?: (h: any) => any): this; workPackage(title: string, build?: (w: any) => any): this; experiment(title: string, build?: (e: any) => any): this; source(title: string, build?: (s: any) => any): this; evidence(summary: string, build?: (e: any) => any): this; decision(title: string, build?: (d: any) => any): this; report(title: string, build?: (r: any) => any): this; reviewRule(name: string, build?: (r: any) => any): this; view(title: string, build?: (v: any) => any): this; toSpec(): ResearchProjectSpec; validate(): ValidationResult; }",
+			"export interface ProjectBuilder { readonly spec: ResearchProjectSpec; describe(text: string): this; goal(title: string, build?: (g: any) => any): this; question(text: string, build?: (q: any) => any): this; hypothesis(claim: string, build?: (h: any) => any): this; workPackage(title: string, build?: (w: any) => any): this; experiment(title: string, build?: (e: any) => any): this; source(title: string, build?: (s: any) => any): this; evidence(summary: string, build?: (e: any) => any): this; decision(title: string, build?: (d: any) => any): this; report(title: string, build?: (r: any) => any): this; reviewRule(name: string, build?: (r: any) => any): this; view(title: string, build?: (v: any) => any): this; toSpec(): ResearchProjectSpec; validate(): ValidationResult; }",
 		},
 		Functions: []ts.Function{
-			{Name: "project", Params: []ts.Param{{Name: "name", Type: ts.String()}}, Returns: ts.Named("ProjectBuilder")},
+			{Name: "project", Params: []ts.Param{{Name: "id", Type: ts.String()}, {Name: "name", Type: ts.String()}}, Returns: ts.Named("ProjectBuilder")},
 			{Name: "fromSpec", Params: []ts.Param{{Name: "spec", Type: ts.Any()}}, Returns: ts.Named("ProjectBuilder")},
 			{Name: "validate", Params: []ts.Param{{Name: "spec", Type: ts.Any()}}, Returns: ts.Named("ValidationResult")},
 		},
@@ -54,8 +54,8 @@ func (m *moduleRuntime) mustSet(o *goja.Object, key string, value any) {
 	}
 }
 
-func (m *moduleRuntime) project(name string) *goja.Object {
-	p := &spec.ResearchProjectSpec{SchemaVersion: spec.SupportedSchemaVersion, Kind: spec.KindResearchProject, Name: name}
+func (m *moduleRuntime) project(id, name string) *goja.Object {
+	p := &spec.ResearchProjectSpec{SchemaVersion: spec.SupportedSchemaVersion, Kind: spec.KindResearchProject, ID: spec.ID(id), Name: name}
 	return m.projectBuilder(p)
 }
 

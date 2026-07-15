@@ -28,6 +28,7 @@ func NewRootCommand() *cobra.Command {
 	root.AddCommand(NewValidateCommand())
 	root.AddCommand(NewExportCommand())
 	root.AddCommand(NewStatusCommand())
+	root.AddCommand(NewLabCommand())
 	root.AddCommand(NewApplyCommand())
 	root.AddCommand(NewCheckDoneCommand())
 	root.AddCommand(NewRenderCommand())

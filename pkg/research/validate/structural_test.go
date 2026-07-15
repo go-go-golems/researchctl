@@ -88,6 +88,7 @@ func TestReferenceTargetKindsAreValidated(t *testing.T) {
 	project := &spec.ResearchProjectSpec{
 		SchemaVersion: spec.SupportedSchemaVersion,
 		Kind:          spec.KindResearchProject,
+		ID:            "PRJ-WRONG-REFERENCE",
 		Name:          "Wrong reference kind",
 		Goals: []spec.GoalSpec{{
 			ID:       "GOAL-1",
@@ -107,6 +108,22 @@ func TestReferenceTargetKindsAreValidated(t *testing.T) {
 	result := validate.ValidateProject(project)
 	if !hasCode(result, "invalid_reference_kind") {
 		t.Fatalf("expected invalid_reference_kind, got %#v", result.Issues)
+	}
+}
+
+func TestProjectSchemaV2RequiresStableProjectID(t *testing.T) {
+	project := &spec.ResearchProjectSpec{SchemaVersion: spec.SupportedSchemaVersion, Kind: spec.KindResearchProject, Name: "missing id"}
+	if result := validate.ValidateProject(project); !hasCode(result, "required_project_id") {
+		t.Fatalf("expected required_project_id, got %#v", result.Issues)
+	}
+	project.ID = "project-lowercase"
+	if result := validate.ValidateProject(project); !hasCode(result, "invalid_project_id") {
+		t.Fatalf("expected invalid_project_id, got %#v", result.Issues)
+	}
+	project.ID = "PRJ-STABLE-ID"
+	project.SchemaVersion = 1
+	if result := validate.ValidateProject(project); !hasCode(result, "unsupported_schema_version") {
+		t.Fatalf("expected schema v1 hard cutover, got %#v", result.Issues)
 	}
 }
 

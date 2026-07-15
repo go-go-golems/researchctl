@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	SupportedSchemaVersion = 1
+	SupportedSchemaVersion = 2
 	KindResearchProject    = "ResearchProject"
 )
 
@@ -56,6 +56,7 @@ type JsonObject map[string]any
 type ResearchProjectSpec struct {
 	SchemaVersion int               `json:"schemaVersion" yaml:"schemaVersion"`
 	Kind          string            `json:"kind" yaml:"kind"`
+	ID            ID                `json:"id" yaml:"id"`
 	Name          string            `json:"name" yaml:"name"`
 	Description   string            `json:"description,omitempty" yaml:"description,omitempty"`
 	Plugins       []PluginUseSpec   `json:"plugins,omitempty" yaml:"plugins,omitempty"`

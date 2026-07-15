@@ -48,8 +48,9 @@ func TestBuildPlanDryRunPaths(t *testing.T) {
 
 func TestBuildPlanSanitizesIDPathSegments(t *testing.T) {
 	project := &spec.ResearchProjectSpec{
-		SchemaVersion: 1,
-		Kind:          "ResearchProject",
+		SchemaVersion: spec.SupportedSchemaVersion,
+		Kind:          spec.KindResearchProject,
+		ID:            "PRJ-PATH-SAFETY",
 		Name:          "path safety",
 		Experiments: []spec.ExperimentSpec{{
 			ID:       "../EXP-001",

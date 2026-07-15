@@ -1,5 +1,6 @@
-schemaVersion: 1
+schemaVersion: 2
 kind: ResearchProject
+id: PRJ-INVALID-CYCLE
 name: Invalid dependency cycle
 workPackages:
   - id: WP-001
