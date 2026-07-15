@@ -33,3 +33,11 @@ Step 4: repaired the go-minitrace attribution skill (58bc1a3) and froze the firs
 
 - /home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md — Published corrected discovery, conversion, attribution, collision, and diary guidance
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/fixture-manifest.yaml — Preserved prompt, pre-repair skill, native transcript, reports, queries, checksums, and expected answer
+
+## 2026-07-15
+
+Steps 5-6: ran revision 58bc1a3 on a bounded go-go-goja PR 95 holdout (27/27 acceptance, 42/45 evaluation) and preserved the Markdown experiment package
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/experiments/01-goja-pr95-review-hardening-skill-holdout/01-experiment-overview.md — Experiment identity, isolation, correct attribution, confirmed improvements, remaining defects, and promotion decision

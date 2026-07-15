@@ -15,3 +15,4 @@
 - [ ] Align parent go.work Go version before cross-workspace integration tests <!-- t:3pmi -->
 - [ ] Commit or supersede the currently untracked RAG Laboratory façade before migration <!-- t:y2bq -->
 - [x] Freeze first observed agent-evaluation run fixture and acceptance contract <!-- t:90bo -->
+- [x] Run improved go-minitrace skill holdout and preserve Markdown experiment reports <!-- t:q6el -->

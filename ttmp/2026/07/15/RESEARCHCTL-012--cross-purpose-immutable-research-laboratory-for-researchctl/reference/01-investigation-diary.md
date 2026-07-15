@@ -14,6 +14,8 @@ Owners: []
 RelatedFiles:
     - Path: abs:///home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md
       Note: Revised go-minitrace attribution workflow at skill commit 58bc1a3
+    - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/experiments/01-goja-pr95-review-hardening-skill-holdout/01-experiment-overview.md
+      Note: Skill-only holdout experiment result, evaluation, storage decision, and next comparison arm
     - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/fixture-manifest.yaml
       Note: Observed skill-plus-diary fixture, corrected identity model, checksums, and acceptance contract
 ExternalSources: []
@@ -22,6 +24,7 @@ LastUpdated: 2026-07-15T13:45:00-04:00
 WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
 WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
 ---
+
 
 
 # Diary
@@ -528,3 +531,183 @@ go-minitrace query run \
 ### Technical details
 
 The fixture's acceptance script validates 17 properties: five required artifacts, implementation identity/source/framework, reviewer and investigator roles, confidence, five worker SQL files, worker session identity, 33 turns, 48 tool calls, 39/45 evaluator score, and the appended parent/subagent correction. The source audit uses exit 0 for no collision, exit 1 for malformed input, and exit 2 for an effective normalized-identity collision.
+
+## Step 5: Run the improved skill against a bounded holdout
+
+I created a different attribution scenario for go-go-goja PR #95 and launched a fresh `umans-glm-5.2` Pi worker with skill revision `58bc1a3`. The worker received six Pi and four Codex source snapshots but no live-store access, parent conversation, previous evaluator report, or expected answer. This tested the improved skill rather than the worker's ability to recover a conclusion from later documentation.
+
+The skill-only run passed. It found the correct long-lived Pi implementation session, verified the review-hardening and toolchain commits against the repository, rejected the review-only and unrelated candidates, and passed 27/27 deterministic acceptance checks. Transcript evaluation scored it 42/45 and found two remaining process defects without changing the attribution result.
+
+### Prompt Context
+
+**User prompt (verbatim):** "so can you now run a new external agent to test the improved skill?"
+
+**Assistant interpretation:** Launch a fresh external agent on an uncontaminated holdout scenario using the improved skill, preserve its session, evaluate its process and answer, and determine whether the revision improved behavior.
+
+**Inferred user intent:** Validate the skill through actual independent execution rather than assuming the text changes are effective.
+
+### What I did
+
+- Created `/tmp/pi-skill-holdout-goja-pr95-v1` with a bounded source snapshot: six historical Pi sessions and four Codex sessions.
+- Excluded the parent conversation and live stores from the worker's allowed inputs.
+- Snapshotted skill revision `58bc1a3` and supplied only `read`, `bash`, and `write`.
+- Ran the skill-only arm with `umans-glm-5.2`, high thinking, and no diary.
+- Preserved Pi session `019f6644-1a4b-75aa-a3e0-33d63268f5ac`.
+- Converted the worker's native session and queried its profile, tool failures, operation counts, timeline, help preflight, source access, and hidden command errors.
+- Added a 27-check acceptance script and wrote a transcript-backed evaluation.
+- Verified that no tool invocation accessed `~/.pi/agent/sessions` or `~/.codex/sessions`.
+
+### Why
+
+- Reusing the RAG scenario against live stores would expose answer-bearing evaluator and report sessions.
+- The go-go-goja holdout exercises the same difficult properties—workspace cwd, long-lived sessions, review-only candidates, parallel changes in another repository—without reusing the RAG answer.
+- A skill-only arm isolates the skill from diary behavior.
+
+### What worked
+
+- Correct implementation session: Pi `019ee82a-7169-74f2-adc7-df7e7e07200f`.
+- Correct repository commits:
+  - `9923094934c000361593bf17c13b5490444a79ed` — `fix: address auth review findings`.
+  - `2fce13fac952dc69483f6fd98b38eaf860ec3b82` — `build: upgrade Go toolchain to 1.26.5`.
+- All six required go-minitrace help commands ran before substantive transcript analysis.
+- The worker used `--source-list` directly and did not stage Codex files.
+- The Codex source audit ran and reported no parent/subagent collisions in this holdout.
+- Commit reporting separated serialized matches, attempts, nested success, and verified hashes.
+- Codex auto-review sessions were rejected from emitted activity rather than topic counts.
+- The worker had zero tool-schema failures and correctly omitted a diary.
+- Acceptance passed 27/27.
+
+### What didn't work
+
+The worker saved nine SQL files but executed six additional report-bearing ad hoc `--sql` queries. This violated the prompt and skill requirement to save every custom query. The missing queries were alternative-classification and exact tool-call drilldowns. The final evidence remains inspectable in the transcript, but the SQL artifact set is incomplete.
+
+The manifest audit was invoked with the wrong directory level:
+
+```text
+find: ‘analysis/pi/active/active’: No such file or directory
+find: ‘analysis/codex/active/active’: No such file or directory
+```
+
+The calls were piped through `tail` without `pipefail`, so the outer tool call appeared successful. The worker manually counted all 6 Pi and 4 Codex archives in the next turn, preserving the final conclusion. This is a hidden subprocess failure rather than a tool-schema failure.
+
+The first evaluator acceptance invocation failed because `go-minitrace query run --preset tool-failures --output json` produced empty stdout for zero rows rather than `[]`:
+
+```text
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+```
+
+I changed the evaluator to interpret empty stdout as zero rows. The acceptance suite then passed 27/27.
+
+### What I learned
+
+- Revision `58bc1a3` generalizes to a different repository and framework result.
+- Required help, direct source-list conversion, source auditing, role classification, and precise commit semantics all changed external worker behavior as intended.
+- Tool-level `success = 1` can hide a failed command when shell pipelines omit `pipefail`; evaluators must inspect error text inside successful results.
+- The primary skill needs a mechanical rule that every report-bearing query uses `--sql-file`.
+- `audit_manifests.sh` needs clearer input semantics or support for a single framework output directory.
+
+### What was tricky to build
+
+The source snapshot had to be difficult enough to test the skill but isolated from later answers. The selected set included a long-lived implementation session whose recorded cwd did not name go-go-goja, a parallel Go 1.26.5 upgrade in pinocchio, three Codex auto-review sessions, and unrelated RAG/vault sessions. The worker could derive the answer only by combining repository signatures, emitted operations, and Git verification.
+
+The second challenge was distinguishing observed tool success from command success. The manifest-audit tool call was normalized as successful because `tail` returned zero. Reading the result text exposed the failed `find`. The evaluator now records one hidden subprocess failure in addition to zero tool-schema failures.
+
+### What warrants a second pair of eyes
+
+- Whether the 42/45 rubric weights reproducibility and hidden failures appropriately.
+- Whether all six ad hoc queries materially affected the report and should count equally.
+- Whether zero-row JSON output should be fixed in go-minitrace rather than normalized by evaluators.
+- Whether the same bounded snapshot should be used for a baseline arm before changing the skill again.
+
+### What should be done in the future
+
+- Run a baseline arm against the same bounded snapshot.
+- Fix or clarify `audit_manifests.sh` and prohibit report-bearing `--sql` calls.
+- Preserve full help output rather than truncating it with `head`.
+- Add hidden-error scanning to the generic evaluator.
+
+### Code review instructions
+
+- Start with the worker report and verify the two full hashes against go-go-goja.
+- Read the evaluator's “Confirmed improvements” and “Remaining defects” sections.
+- Convert the worker session under `/tmp/pi-skill-holdout-goja-pr95-v1/sessions/` and inspect turn 29 for the masked manifest-audit failure.
+- Validate the local run with `/tmp/pi-skill-holdout-goja-pr95-v1/acceptance.py`.
+
+### Technical details
+
+The run took 524.5 seconds, produced 64 turns and 63 tool calls, saved nine SQL files and seven JSON results, and generated no streaming-delta artifact. First structured discovery occurred at 136.2 seconds, first normalized query at 168.0 seconds, and first repository hash verification at 242.3 seconds.
+
+## Step 6: Preserve the experiment as Markdown ticket documentation
+
+I stored the holdout as a readable experiment package under the ticket's `experiments/` folder. After initially preparing a complete archive in response to the first storage request, the user clarified that only the Markdown material should be kept. I removed the archive and data copies before staging anything and retained four managed documents.
+
+The result is intentionally documentation-only: overview, worker prompt, worker report, and evaluator report. The local raw run remains under `/tmp` for immediate inspection, while the ticket records the experiment design, result, evidence narrative, process findings, and promotion decision.
+
+### Prompt Context
+
+**User prompt (verbatim):** "store the whole experiment run and the evaluation and all that in the ticket under an experiments/ folder, so we can keep track of your work in the future"
+
+**Follow-up user prompt (verbatim):** "no, just the md stuff you wrote"
+
+**Assistant interpretation:** Preserve the experiment's Markdown documentation under the ticket's `experiments/` folder, but do not commit raw sessions, source snapshots, converted archives, or binary bundles.
+
+**Inferred user intent:** Keep a durable, human-readable project record without bloating the repository with experimental data.
+
+### What I did
+
+- Created `experiments/01-goja-pr95-review-hardening-skill-holdout/`.
+- Added:
+  - `01-experiment-overview.md`;
+  - `02-worker-prompt.md`;
+  - `03-worker-report.md`;
+  - `04-evaluation.md`.
+- Added valid docmgr frontmatter to each document.
+- Recorded local raw-run paths and the documentation-only storage decision in the overview.
+- Validated all four frontmatter blocks and reran `docmgr doctor`.
+
+### Why
+
+- Future work needs the experimental question, exact prompt, worker conclusion, evaluator findings, and promotion decision more than it needs 136 MB of copied session and archive data in Git.
+- Managed Markdown remains searchable and reviewable through docmgr.
+- The raw run can be regenerated or inspected locally while it remains available.
+
+### What worked
+
+- All four documents pass frontmatter validation.
+- `docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30` passes cleanly.
+- The overview explains the bounded source design, run identity, correct result, confirmed improvements, remaining defects, and next arm.
+
+### What didn't work
+
+I initially created a 31 MB compressed archive containing the complete 136 MB run after the first storage instruction. The follow-up clarified that only Markdown should be committed. I deleted the archive and quick-view data directory before staging. No binary experiment artifact was committed.
+
+### What I learned
+
+- “Keep track of the experiment” means durable narrative and evaluation documents here, not raw-data retention in the ticket repository.
+- Experiment folders under docmgr should contain numerically prefixed managed Markdown documents with frontmatter.
+
+### What was tricky to build
+
+The worker prompt and reports were originally plain Markdown artifacts. Under a docmgr ticket, every `.md` file is validated as a managed document. I preserved their bodies and added ticket metadata so they remain readable as experiment documents rather than hiding them in an archive or changing their extension.
+
+### What warrants a second pair of eyes
+
+- Whether the worker report should remain verbatim except for frontmatter or receive an appended correction section in future runs.
+- Whether `/tmp` raw-run retention is sufficient or needs a separate non-Git artifact store.
+
+### What should be done in the future
+
+- Use the same four-document experiment shape for baseline and diary-assisted arms.
+- Link future comparisons from the experiment overview.
+- Decide separately whether raw artifacts need object storage or a researchctl artifact catalog.
+
+### Code review instructions
+
+- Read `01-experiment-overview.md` first.
+- Compare `02-worker-prompt.md` with `03-worker-report.md` for contract adherence.
+- Use `04-evaluation.md` for process metrics, defects, score, and promotion decision.
+- Run `docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30`.
+
+### Technical details
+
+The committed experiment package is Markdown-only. The complete local run remains at `/tmp/pi-skill-holdout-goja-pr95-v1` and is approximately 136 MB, including bounded source snapshots and rebuildable normalized archives.
