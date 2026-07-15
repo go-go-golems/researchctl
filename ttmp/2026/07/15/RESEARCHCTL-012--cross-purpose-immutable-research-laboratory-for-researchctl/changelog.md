@@ -113,3 +113,12 @@ Completed Phase 2 native execution with execute mode, core-owned run/attempt/eve
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/execution.go — Append-only lifecycle and observation authority
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/execution_test.go — Phase 2 lifecycle, concurrency, failure, and round-trip acceptance tests
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/labrunner/runner.go — Native codesign execution and structured evidence
+
+## 2026-07-15
+
+Delivered the completed Phase 2 native-execution bundle as RESEARCHCTL-012 Phase 2 Native Execution.pdf under /ai/2026/07/15/RESEARCHCTL-012.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Phase 2 implementation narrative, validation, commits, and delivery
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 2 tasks and exit gate marked complete

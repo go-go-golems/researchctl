@@ -52,7 +52,7 @@ RelatedFiles:
       Note: Authoritative 183-task phase-by-phase progress ledger
 ExternalSources: []
 Summary: Chronological investigation record for designing and implementing the researchctl laboratory plan, including the completed Phase 0 contract freeze, prototype evidence, schemas, canonicalization vectors, acceptance results, failures, and Phase 1 handoff.
-LastUpdated: 2026-07-15T20:50:10Z
+LastUpdated: 2026-07-15T20:53:30Z
 WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
 WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
 ---
@@ -1333,3 +1333,7 @@ ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for
 Phase 2 adds roughly 2,100 implementation/test/documentation lines across 25 files. The native run writes program input under `.researchctl/artifacts/inputs/<sha256>/experiment.js` and attempt outputs beneath `.researchctl/artifacts/runs/<run>/<attempt>/`. Database schema v1 already contained the required run, attempt, observation, summary, and link tables, so no schema migration was needed.
 
 Ticket status is 77 complete and 106 open tasks. The next unchecked task is `3pmi`.
+
+**Commit (documentation):** `3f4c04973734bc6bf36e5a8312e9955d9f538456` — "docs: record research laboratory phase 2 completion"
+
+**Delivery:** `/ai/2026/07/15/RESEARCHCTL-012/RESEARCHCTL-012 Phase 2 Native Execution.pdf`
