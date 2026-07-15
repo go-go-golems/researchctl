@@ -2,9 +2,15 @@ package cmds
 
 import (
 	"fmt"
+	"path/filepath"
+	"strings"
+	"time"
 
+	"github.com/go-go-golems/researchctl/internal/labsqlite"
 	"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
 	"github.com/go-go-golems/researchctl/pkg/codesign/experimentjs"
+	"github.com/go-go-golems/researchctl/pkg/codesign/labrunner"
+	"github.com/go-go-golems/researchctl/pkg/lab"
 	"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
 	"github.com/go-go-golems/researchctl/pkg/research/projectio"
 	"github.com/spf13/cobra"
@@ -19,37 +25,76 @@ func NewExperimentCommand() *cobra.Command {
 }
 
 func NewExperimentRunCommand() *cobra.Command {
-	var outDir string
-	var output string
-	var writeEvents bool
-	var runID string
-	var projectID string
-	var strict bool
+	var projectPath, databasePath, output string
+	var maxAttempts int
+	var timeout time.Duration
 	cmd := &cobra.Command{
 		Use:   "run <experiment.js>",
-		Short: "Run a JavaScript codesign experiment program",
+		Short: "Execute one codesign specification through the project laboratory",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			result, err := experimentjs.RunFile(cmd.Context(), experimentjs.Options{
-				EntryPath: args[0],
-				OutDir:    outDir,
-				Events:    writeEvents,
-				ProjectID: projectID,
-				RunID:     runID,
-				Strict:    strict,
-			})
+			if strings.ToLower(filepath.Ext(args[0])) != ".js" {
+				return fmt.Errorf("codesign experiment loader only accepts .js files, got %q", filepath.Ext(args[0]))
+			}
+			project, err := loadValidProject(projectPath)
 			if err != nil {
 				return err
 			}
-			return writeOutput(cmd.OutOrStdout(), output, result)
+			database, err := resolveLabDatabase(projectPath, databasePath)
+			if err != nil {
+				return err
+			}
+			store, err := labsqlite.Open(cmd.Context(), database, labsqlite.ModeExecute)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = store.Close() }()
+			if err := store.RequireProject(cmd.Context(), string(project.ID)); err != nil {
+				return err
+			}
+			input, err := labrunner.StageProgramInput(store.ArtifactRoot(), args[0])
+			if err != nil {
+				return err
+			}
+			stagedProgram, err := lab.ResolveArtifactPath(store.ArtifactRoot(), input.URI)
+			if err != nil {
+				return err
+			}
+			runSpec, err := experimentjs.LoadSpec(cmd.Context(), stagedProgram)
+			if err != nil {
+				return err
+			}
+			found := false
+			for _, experiment := range project.Experiments {
+				if string(experiment.ID) == runSpec.ExperimentID {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("experiment %q does not exist in project %s", runSpec.ExperimentID, project.ID)
+			}
+			specification, err := labrunner.Specification(runSpec, input)
+			if err != nil {
+				return err
+			}
+			laboratory, err := labsqlite.NewLaboratory(store)
+			if err != nil {
+				return err
+			}
+			result, executeErr := laboratory.Execute(cmd.Context(), specification, string(project.ID), runSpec.ExperimentID, labrunner.New(), lab.ExecuteOptions{MaxAttempts: maxAttempts, Timeout: timeout, Environment: labrunner.Environment()})
+			if result != nil {
+				if err := writeOutput(cmd.OutOrStdout(), output, result); err != nil {
+					return err
+				}
+			}
+			return executeErr
 		},
 	}
-	cmd.Flags().StringVar(&outDir, "out", ".", "Output root directory for experiment artifacts")
+	addLabPathFlags(cmd, &projectPath, &databasePath)
+	cmd.Flags().IntVar(&maxAttempts, "max-attempts", 1, "Maximum attempts for retryable runner failures")
+	cmd.Flags().DurationVar(&timeout, "timeout", 0, "Per-attempt execution timeout (zero disables timeout)")
 	cmd.Flags().StringVarP(&output, "output", "o", "yaml", "Output format: json or yaml")
-	cmd.Flags().BoolVar(&writeEvents, "events", false, "Write full events trace")
-	cmd.Flags().StringVar(&runID, "run-id", "", "Optional run ID hint exposed to the JavaScript runtime context")
-	cmd.Flags().StringVar(&projectID, "project-id", "", "Optional project ID recorded by experiment scripts when writing artifacts")
-	cmd.Flags().BoolVar(&strict, "strict", false, "Expose strict mode in the JavaScript runtime context")
 	return cmd
 }
 

@@ -77,7 +77,7 @@ researchctl apply <project> --dry-run       # preview generated files
 researchctl apply <project> --out ./out     # write generated files safely
 researchctl check-done <id> --project <p>    # run completion rules for one entity
 researchctl render <report-id> --project <p>  # render a Markdown report
-researchctl experiment run <experiment.js> --out artifacts --events
+researchctl experiment run <experiment.js> --project <project> --max-attempts 2 --timeout 30s
 researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
 ```
 
@@ -105,20 +105,19 @@ Reports render Markdown from report blocks such as `summary`, `hypotheses`, `exp
 
 ## CPU/GPU codesign experiments
 
-`researchctl experiment` provides a deterministic first backend for CPU/GPU offload research. `experiment run <experiment.js>` executes a JavaScript experiment program with the in-process `cpu-sim` backend. The JavaScript program is the source of truth; generated YAML artifacts are review evidence.
+`researchctl experiment run` executes one exported codesign specification through the project-local laboratory. Initialize the laboratory first, then run the reference example:
 
-A run writes:
+```bash
+researchctl lab init --project examples/projects/minimal.js
+researchctl experiment run examples/lab/codesign-reference.js \
+  --project examples/projects/minimal.js
+```
 
-- the normalized run spec as `run.yaml`,
-- `run_manifest.yaml` with metrics and provenance,
-- optional `events.yaml` for full scheduler/task traces,
-- `program/program_manifest.yaml` with entry/helper source hashes for JavaScript callback provenance.
+The JavaScript file is pure authoring input: it exports one `codesign.runSpec(...)` builder and does not call `.run()` or `writeArtifacts()`. The laboratory assigns the specification, run, attempt, event-sequence, and recorded-time identities; writes verified run-spec and event-stream artifacts beneath `.researchctl/artifacts`; records scalar or structured JSON metrics without flattening; and closes immutable attempt/run summaries. `--max-attempts` enables retry and `--timeout` bounds each in-process attempt.
 
-Sweeps are plain JavaScript loops: build and run one case per parameter point, then use `codesign.compareMetric` or custom reductions over the collected case table. There is no public `run-sweep` command and no `codesign.sweepSpec` JavaScript export.
+Interactive go-go-goja and workbench runtimes may still expose direct `codesign.run()` and comparison helpers for exploratory calculations. Those prototype APIs are not the authoritative CLI persistence path. Project loading remains side-effect-free and exposes only `require("researchctl")`.
 
-Interactive go-go-goja runtimes can explicitly expose `require("codesign")`. That module provides the same runtime through a fluent `codesign.runSpec(name)` builder, richer workload generators, comparison/reduction helpers, device-family presets, device-derived metrics, YAML artifact helpers, and JavaScript callback devices/policies/metrics for workbench experiments. Project loading intentionally remains narrower: trusted project `.js` files still receive only `require("researchctl")`, so loading a research graph does not execute simulations or write artifacts.
-
-`experiment import-manifest --dry-run` bridges those run artifacts back to the research graph as reviewable patch plans that add processed evidence and, when required metrics are present, move the linked experiment toward review.
+The older `experiment import-manifest --dry-run` command remains a codesign graph-patch preview during the later prototype cleanup phase. New authoritative evidence uses laboratory run links and canonical run exports.
 
 ## xgoja, jsverbs, and plugins
 

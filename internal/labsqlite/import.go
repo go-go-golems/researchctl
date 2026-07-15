@@ -27,7 +27,7 @@ func (s *Store) PlanImport(ctx context.Context, projectID, experimentID string, 
 	if projectID == "" || experimentID == "" {
 		return lab.ImportPlan{}, fmt.Errorf("project ID and experiment ID are required")
 	}
-	if s.readOnly {
+	if s.mode == ModeReadOnly {
 		return lab.ImportPlan{}, fmt.Errorf("laboratory is read-only")
 	}
 	ownedProject, err := s.ProjectID(ctx)

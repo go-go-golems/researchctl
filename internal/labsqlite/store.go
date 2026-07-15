@@ -10,20 +10,22 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/go-go-golems/researchctl/pkg/lab"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 const CurrentSchemaVersion = 1
 
 const (
-	ModeReadOnly  = "read-only"
-	ModeReadWrite = "read-write"
+	ModeReadOnly  = lab.ModeReadOnly
+	ModeReadWrite = lab.ModeReadWrite
+	ModeExecute   = lab.ModeExecute
 )
 
 type Store struct {
-	db       *sql.DB
-	path     string
-	readOnly bool
+	db   *sql.DB
+	path string
+	mode lab.OpenMode
 }
 
 type MigrationPlan struct {
@@ -40,6 +42,7 @@ type Status struct {
 	ProjectID     string         `json:"projectId" yaml:"projectId"`
 	SchemaVersion int            `json:"schemaVersion" yaml:"schemaVersion"`
 	ReadOnly      bool           `json:"readOnly" yaml:"readOnly"`
+	Mode          lab.OpenMode   `json:"mode" yaml:"mode"`
 	Counts        map[string]int `json:"counts" yaml:"counts"`
 }
 
@@ -65,12 +68,12 @@ func Init(ctx context.Context, path, projectID string) (*Store, MigrationPlan, e
 	return store, plan, err
 }
 
-func Open(ctx context.Context, path, mode string) (*Store, error) {
+func Open(ctx context.Context, path string, mode lab.OpenMode) (*Store, error) {
 	return open(ctx, path, mode, false)
 }
 
-func open(ctx context.Context, path, mode string, allowCreate bool) (*Store, error) {
-	if mode != ModeReadOnly && mode != ModeReadWrite {
+func open(ctx context.Context, path string, mode lab.OpenMode, allowCreate bool) (*Store, error) {
+	if mode != ModeReadOnly && mode != ModeReadWrite && mode != ModeExecute {
 		return nil, fmt.Errorf("unsupported laboratory open mode %q", mode)
 	}
 	absolute, err := filepath.Abs(path)
@@ -96,7 +99,7 @@ func open(ctx context.Context, path, mode string, allowCreate bool) (*Store, err
 			return nil, err
 		}
 	}
-	return &Store{db: db, path: absolute, readOnly: mode == ModeReadOnly}, nil
+	return &Store{db: db, path: absolute, mode: mode}, nil
 }
 
 func Migrate(ctx context.Context, path, projectID string, dryRun bool) (MigrationPlan, error) {
@@ -194,7 +197,7 @@ func (s *Store) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	status := Status{Database: s.path, ProjectID: projectID, SchemaVersion: schemaVersion, ReadOnly: s.readOnly, Counts: map[string]int{}}
+	status := Status{Database: s.path, ProjectID: projectID, SchemaVersion: schemaVersion, ReadOnly: s.mode == ModeReadOnly, Mode: s.mode, Counts: map[string]int{}}
 	tables := []string{"lab_specifications", "lab_runs", "lab_run_attempts", "lab_events", "lab_artifacts", "lab_metrics", "lab_traces", "lab_attempt_summaries", "lab_run_summaries", "lab_reviews", "lab_run_imports", "project_experiment_runs"}
 	for _, table := range tables {
 		var count int
@@ -220,6 +223,10 @@ func (s *Store) Close() error {
 }
 
 func (s *Store) DB() *sql.DB { return s.db }
+
+func (s *Store) Mode() lab.OpenMode { return s.mode }
+
+func (s *Store) ArtifactRoot() string { return filepath.Join(filepath.Dir(s.path), "artifacts") }
 
 func sqliteDSN(path string, readOnly bool) string {
 	uri := (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String()

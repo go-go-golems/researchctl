@@ -6,48 +6,31 @@ section: general
 
 # Codesign experiments
 
-`researchctl experiment run` executes JavaScript codesign experiment programs. Hand-authored `CodesignRun` YAML and `CodesignSweep` YAML are no longer command inputs.
-
-Typical loop:
+`researchctl experiment run` executes one JavaScript-authored codesign specification through the project-local immutable laboratory. Hand-authored `CodesignRun` YAML and legacy manifest output are not the native execution contract.
 
 ```bash
-researchctl experiment run experiments-js/ch10-pipelining/pipelined-overlap.js \
-  --out artifacts \
-  --events \
-  --project-id researchctl-codesign-study
-
-researchctl experiment import-manifest \
-  research/project.yaml \
-  artifacts/experiments/EXP-PIPELINED-OVERLAP/runs/run-001_cpu-sim/run_manifest.yaml \
-  --dry-run
-
-researchctl render RPT-CODESIGN --project research/project.yaml
+researchctl lab init --project examples/projects/minimal.js
+researchctl experiment run examples/lab/codesign-reference.js \
+  --project examples/projects/minimal.js \
+  --max-attempts 2 \
+  --timeout 30s
+researchctl lab runs list --project examples/projects/minimal.js
 ```
 
-An experiment program uses `require("codesign")`, builds one or more `RunSpec` values, runs them, writes artifacts, and prints a summary. The Go `RunSpec` structs remain the internal simulator representation, but users do not author them as YAML files.
-
-Generated artifacts are YAML:
-
-```text
-experiments/<experimentId>/runs/<runId>_<backend>/run.yaml
-experiments/<experimentId>/runs/<runId>_<backend>/run_manifest.yaml
-experiments/<experimentId>/runs/<runId>_<backend>/events.yaml      # when --events / events:true
-program/program_manifest.yaml
-```
-
-Sweeps are ordinary JavaScript loops. Build and run one case per parameter point, collect rows, then use `codesign.compareMetric(...)` or custom JavaScript reductions.
+The program exports one builder; it does not execute or write files:
 
 ```javascript
-const cases = [];
-for (const speed of [10, 20, 40]) {
-  const run = buildRun({ speed });
-  const result = run.run({ runId: `speed-${speed}` });
-  cases.push({ caseId: `speed-${speed}`, runId: result.runId, values: { speed }, metrics: result.metrics });
-}
-const comparison = codesign.compareMetric({ sweepId: "speed-loop", cases }, "latency_p95", {
-  baselineCase: "speed-10",
-  lowerIsBetter: true,
-});
+const codesign = require("codesign");
+module.exports = codesign.runSpec("Offload reference")
+  .experiment("EXP-001")
+  .backend("cpu-sim")
+  .topology(t => t.cpu("cpu0", { speed: 1 }))
+  .workload(w => w.fixed({ count: 10, interarrivalNs: 0 })
+    .stage("infer", { computeUnits: 100, supportedDevices: ["cpu0"] }))
+  .policy("first_available")
+  .metrics(m => m.latencyP95().tasksByDevice());
 ```
 
-Project JavaScript remains side-effect-safe and receives only `require("researchctl")`. Experiment JavaScript is explicit execution and receives `require("codesign")` through `researchctl experiment run <experiment.js>` or other workbench runtimes.
+The core assigns `run_*` and `attempt_*` ULIDs, allocates ledger event sequences, retains producer sequences separately, records canonical scalar/object metrics, writes outputs under `.researchctl/artifacts/runs/<run>/<attempt>/`, verifies digest and size, and writes terminal attempt/run summaries once. A failed attempt can retry under the same scientific run without mutation.
+
+Direct `run.run()`, comparison loops, callback devices, and legacy artifact helpers remain available in explicitly selected REPL/jsverbs/workbench runtimes for exploratory calculations. They are not used by the authoritative CLI laboratory path. Project JavaScript remains narrower and receives only `require("researchctl")`.

@@ -119,48 +119,73 @@ func TestServeCommandIsRegistered(t *testing.T) {
 	}
 }
 
-func TestExperimentRunCommandRunsJavaScriptExperiment(t *testing.T) {
+func TestExperimentRunCommandRunsThroughLaboratory(t *testing.T) {
 	root := t.TempDir()
+	projectData, err := os.ReadFile("../../../testdata/fixtures/valid_minimal_project/project.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectPath := filepath.Join(root, "project.yaml")
+	if err := os.WriteFile(projectPath, projectData, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	script := filepath.Join(root, "experiment.js")
 	if err := os.WriteFile(script, []byte(`
 const codesign = require("codesign");
-const ctx = codesign.context();
-const run = codesign.runSpec("cli js experiment")
-  .experiment("EXP-CLI-JS")
+module.exports = codesign.runSpec("cli laboratory experiment")
+  .experiment("EXP-001")
   .backend("cpu-sim")
   .topology(t => t.cpu("cpu0", { speed: 1 }))
   .workload(w => w.fixed({ count: 2, interarrivalNs: 0 }).stage("infer", { computeUnits: 10, supportedDevices: ["cpu0"] }))
   .policy("first_available")
-  .metrics(m => m.requestCount("requests"));
-const result = run.run({ runId: ctx.runId || "cli-run" });
-codesign.writeArtifacts(run, result, { out: ctx.out, events: ctx.events, projectId: ctx.projectId });
+  .metrics(m => m.requestCount("requests").tasksByDevice("tasks_by_device"));
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	outDir := filepath.Join(root, "out")
-	out, err := execute("experiment", "run", script, "--out", outDir, "--run-id", "run-test", "--project-id", "PROJ", "--events", "--output", "json")
+	database := filepath.Join(root, ".researchctl", "lab.sqlite")
+	if out, err := execute("lab", "init", "--project", projectPath, "--database", database, "--output", "json"); err != nil {
+		t.Fatalf("lab init failed: %v\n%s", err, out)
+	}
+	out, err := execute("experiment", "run", script, "--project", projectPath, "--database", database, "--output", "json")
 	if err != nil {
 		t.Fatalf("experiment run failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, `"entry"`) || !strings.Contains(out, `"runId": "run-test"`) {
-		t.Fatalf("bad experiment run output: %s", out)
+	if !strings.Contains(out, `"status": "succeeded"`) || !strings.Contains(out, `"valueKind": "object"`) || !strings.Contains(out, `"tasks_by_device"`) {
+		t.Fatalf("bad laboratory experiment output: %s", out)
 	}
-	base := filepath.Join(outDir, "experiments", "EXP-CLI-JS", "runs", "run-test_cpu-sim")
-	if _, err := os.Stat(filepath.Join(base, "run_manifest.yaml")); err != nil {
-		t.Fatalf("expected manifest: %v", err)
+	if !strings.Contains(out, `"uri": "runs/run_`) || !strings.Contains(out, `"kind": "codesign-events"`) {
+		t.Fatalf("expected project-local verified artifacts: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(base, "events.yaml")); err != nil {
-		t.Fatalf("expected events: %v", err)
+	status, err := execute("lab", "status", "--project", projectPath, "--database", database, "--output", "json")
+	if err != nil || !strings.Contains(status, `"lab_runs": 1`) || !strings.Contains(status, `"lab_run_attempts": 1`) {
+		t.Fatalf("bad laboratory status: %v\n%s", err, status)
 	}
 }
 
 func TestExperimentRunCommandRejectsYAML(t *testing.T) {
-	out, err := execute("experiment", "run", "../../../testdata/codesign/valid_two_device/run.yaml", "--out", t.TempDir(), "--output", "json")
+	out, err := execute("experiment", "run", "../../../testdata/codesign/valid_two_device/run.yaml", "--project", "../../../testdata/fixtures/valid_minimal_project/project.yaml", "--output", "json")
 	if err == nil {
 		t.Fatalf("expected YAML experiment input to be rejected")
 	}
 	if !strings.Contains(out, "only accepts .js") {
 		t.Fatalf("expected .js rejection, got %s", out)
+	}
+}
+
+func TestExperimentRunUsesLaboratoryFlagsOnly(t *testing.T) {
+	out, err := execute("experiment", "run", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, removed := range []string{"--out ", "--events", "--run-id", "--project-id", "--strict "} {
+		if strings.Contains(out, removed) {
+			t.Fatalf("legacy runner flag %s should be absent:\n%s", removed, out)
+		}
+	}
+	for _, required := range []string{"--project", "--database", "--max-attempts", "--timeout"} {
+		if !strings.Contains(out, required) {
+			t.Fatalf("laboratory runner flag %s is missing:\n%s", required, out)
+		}
 	}
 }
 

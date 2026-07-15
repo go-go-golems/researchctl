@@ -148,7 +148,7 @@ func newLabRunsShowCommand() *cobra.Command {
 			if err := store.RequireProject(command.Context(), string(project.ID)); err != nil {
 				return err
 			}
-			run, err := store.GetRunExport(command.Context(), args[0])
+			run, err := store.GetRunDetails(command.Context(), args[0])
 			if err != nil {
 				return err
 			}

@@ -129,6 +129,27 @@ func TestCanonicalNumberFormatting(t *testing.T) {
 	}
 }
 
+func TestPrepareArtifactPathRejectsSymlinkedWriteParents(t *testing.T) {
+	root := t.TempDir()
+	prepared, err := PrepareArtifactPath(root, "runs/run_1/attempt_1/output.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(prepared, root+string(filepath.Separator)) {
+		t.Fatalf("prepared path escaped root: %s", prepared)
+	}
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "escape")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PrepareArtifactPath(root, "escape/output.json"); err == nil {
+		t.Fatal("expected symlinked write parent rejection")
+	}
+	if _, err := PrepareArtifactPath(root, "../outside.json"); err == nil {
+		t.Fatal("expected traversal rejection")
+	}
+}
+
 func TestArtifactPathContainmentAndVerificationFailures(t *testing.T) {
 	root := t.TempDir()
 	content := []byte("ok")

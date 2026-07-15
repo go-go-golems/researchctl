@@ -19,19 +19,19 @@ ShowPerDefault: true
 SectionType: GeneralTopic
 ---
 
-The `require("codesign")` module exposes the CPU/GPU codesign experiment runtime to explicit experiment programs. It builds `CodesignRun` values, executes the Go simulator, writes YAML artifacts, computes config hashes, compares loop-produced case tables, and registers JavaScript callback devices, policies, and metrics.
+The `require("codesign")` module builds CPU/GPU codesign specifications. The authoritative CLI path loads one exported `RunSpecBuilder` and executes it through the project-local laboratory. The module also retains direct simulator, comparison, callback, and legacy YAML helpers for explicitly selected REPL/jsverbs/workbench runtimes; those direct calls do not create authoritative ledger evidence.
 
-Do not use this module while loading research project `.js` files. Project loading exposes only `require("researchctl")` so graph construction stays side-effect-free. Experiment execution is explicit through `researchctl experiment run <experiment.js>`.
+Do not use this module while loading research project `.js` files. Project loading exposes only `require("researchctl")` so graph construction stays side-effect-free. For native execution, export one builder and invoke `researchctl experiment run <experiment.js> --project <project>`.
 
 ## Module exports
 
 | Export | Signature | Purpose |
 | --- | --- | --- |
-| `context` | `context(): RuntimeContext` | Returns CLI-provided experiment context such as `out`, `events`, `projectId`, and `runId`. |
+| `context` | `context(): RuntimeContext` | Returns context in legacy/direct hosts; the native CLI specification loader does not provide execution IDs or output paths. |
 | `runSpec` | `runSpec(name: string): RunSpecBuilder` | Starts a fluent `CodesignRun` builder. |
 | `validateRun` | `validateRun(input: RunSpecLike): ValidationResult` | Validates a run builder or plain run spec. |
 | `toSpec` | `toSpec(input: RunSpecLike): RunSpec` | Converts a builder or plain input into a normalized run spec. |
-| `run` | `run(input: RunSpecLike, options?: RunOptions): RunResult` | Executes one run with the simulator. |
+| `run` | `run(input: RunSpecLike, options?: RunOptions): RunResult` | Executes an exploratory direct run outside the authoritative laboratory path. |
 | `manifest` | `manifest(input, result, options?): RunManifest` | Builds a manifest without writing files. |
 | `writeArtifacts` | `writeArtifacts(input, result, options?): WriteResult` | Writes `run.yaml`, `run_manifest.yaml`, and optional `events.yaml`. |
 | `toYaml` | `toYaml(value): string` | Serializes a JavaScript value to YAML text. |
@@ -150,7 +150,7 @@ Metric callback signature:
 (events: Event[]) => unknown | { value: unknown; unit?: string }
 ```
 
-## YAML artifact APIs
+## Legacy/direct YAML artifact APIs
 
 `writeArtifacts(input, result, options?)` writes:
 
@@ -178,9 +178,9 @@ codesign.writeYamlArtifact("experiment_summary", summary, {
 });
 ```
 
-## Program provenance
+## Direct-host program provenance
 
-The in-process experiment runner writes:
+The legacy direct experiment host writes:
 
 ```text
 program/program_manifest.yaml

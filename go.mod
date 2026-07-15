@@ -9,6 +9,7 @@ require (
 	github.com/go-go-golems/go-go-goja v0.10.1
 	github.com/go-go-golems/logcopter v0.1.0
 	github.com/mattn/go-sqlite3 v1.14.32
+	github.com/oklog/ulid v1.3.1
 	github.com/rs/zerolog v1.35.1
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/text v0.40.0
@@ -87,7 +88,6 @@ require (
 	github.com/muesli/cancelreader v0.2.2 // indirect
 	github.com/muesli/reflow v0.3.0 // indirect
 	github.com/muesli/termenv v0.16.0 // indirect
-	github.com/oklog/ulid v1.3.1 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/richardlehane/mscfb v1.0.7 // indirect
 	github.com/richardlehane/msoleps v1.0.6 // indirect

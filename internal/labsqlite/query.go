@@ -9,6 +9,18 @@ import (
 	"github.com/go-go-golems/researchctl/pkg/lab"
 )
 
+type ProjectRunLink struct {
+	ProjectID    string `json:"projectId" yaml:"projectId"`
+	ExperimentID string `json:"experimentId" yaml:"experimentId"`
+	Relation     string `json:"relation" yaml:"relation"`
+	CreatedAt    string `json:"createdAt" yaml:"createdAt"`
+}
+
+type RunDetails struct {
+	Export       *lab.RunExport   `json:"export" yaml:"export"`
+	ProjectLinks []ProjectRunLink `json:"projectLinks" yaml:"projectLinks"`
+}
+
 type RunListItem struct {
 	RunID           string `json:"runId" yaml:"runId"`
 	SpecificationID string `json:"specificationId" yaml:"specificationId"`
@@ -41,6 +53,30 @@ ORDER BY r.created_at DESC,r.id`)
 		result = append(result, item)
 	}
 	return result, rows.Err()
+}
+
+func (s *Store) GetRunDetails(ctx context.Context, runID string) (*RunDetails, error) {
+	exported, err := s.GetRunExport(ctx, runID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT project_id,experiment_id,relation,created_at FROM project_experiment_runs WHERE run_id=? ORDER BY project_id,experiment_id,relation`, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	details := &RunDetails{Export: exported, ProjectLinks: []ProjectRunLink{}}
+	for rows.Next() {
+		var link ProjectRunLink
+		if err := rows.Scan(&link.ProjectID, &link.ExperimentID, &link.Relation, &link.CreatedAt); err != nil {
+			return nil, err
+		}
+		details.ProjectLinks = append(details.ProjectLinks, link)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return details, nil
 }
 
 func (s *Store) GetRunExport(ctx context.Context, runID string) (*lab.RunExport, error) {

@@ -19,108 +19,43 @@ ShowPerDefault: true
 SectionType: Tutorial
 ---
 
-The `codesign` JavaScript API is the experiment-program API for CPU/GPU codesign simulations. A script builds one or more `RunSpec` values, runs them through the deterministic Go simulator, writes YAML artifacts, and optionally compares cases.
+The `codesign` JavaScript API has two explicit contexts. The authoritative CLI path loads one pure exported `RunSpec` and executes it through the immutable laboratory. Explicit REPL/jsverbs/workbench runtimes may additionally use direct simulator and comparison helpers for exploratory calculations.
 
-Use the CLI as the primary runner:
+Initialize and run the laboratory path:
 
 ```bash
-researchctl experiment run experiments-js/ch10-pipelining/pipelined-overlap.js \
-  --out /tmp/researchctl-js-first/ch10-pipelining/pipelined-overlap \
-  --events \
-  --project-id researchctl-codesign-study
+researchctl lab init --project examples/projects/minimal.js
+researchctl experiment run examples/lab/codesign-reference.js \
+  --project examples/projects/minimal.js \
+  --max-attempts 2 \
+  --timeout 30s
 ```
 
-Project `.js` loading remains restricted to `require("researchctl")`; it must not execute simulations. Experiment `.js` files are explicit execution and may use `require("codesign")`.
+## Native laboratory experiment program
 
-## Minimal experiment program
+The CLI program exports one builder and performs no execution or file output:
 
 ```javascript
 const codesign = require("codesign");
-const ctx = codesign.context();
 
-function buildRun(computeUnits) {
-  return codesign.runSpec(`offload compute=${computeUnits}`)
-    .experiment("EXP-OFFLOAD")
-    .backend("cpu-sim")
-    .topology(t => t
-      .cpu("cpu0", { speed: 1 })
-      .accelerator("accel0", { speed: 10, setupNs: 500 }))
-    .workload(w => w
-      .fixed({ count: 100, interarrivalNs: 100 })
-      .stage("infer", { computeUnits, supportedDevices: ["cpu0", "accel0"] }))
-    .policy("min_finish_time")
-    .metrics(m => m.latencyP95("latency_p95").tasksByDevice("tasks_by_device"));
-}
-
-const run = buildRun(10000);
-const validation = run.validate();
-if (validation.issues.length) {
-  throw new Error(JSON.stringify(validation.issues, null, 2));
-}
-
-const result = run.run({ runId: ctx.runId || "offload-10000" });
-const written = codesign.writeArtifacts(run, result, {
-  out: ctx.out,
-  events: ctx.events,
-  projectId: ctx.projectId,
-});
-
-codesign.writeYamlArtifact("experiment_summary", {
-  experimentId: "EXP-OFFLOAD",
-  runId: result.runId,
-  metrics: result.metrics,
-  artifacts: written,
-}, { out: ctx.out, path: "experiment_summary.yaml" });
+module.exports = codesign.runSpec("offload compute=10000")
+  .experiment("EXP-001")
+  .backend("cpu-sim")
+  .topology(t => t
+    .cpu("cpu0", { speed: 1 })
+    .accelerator("accel0", { speed: 10, setupNs: 500 }))
+  .workload(w => w
+    .fixed({ count: 100, interarrivalNs: 100 })
+    .stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
+  .policy("min_finish_time")
+  .metrics(m => m.latencyP95("latency_p95").tasksByDevice("tasks_by_device"));
 ```
 
-## YAML artifacts
+The laboratory stages the program as a content-addressed input, assigns run/attempt/ledger identities, persists events and structured metrics, writes outputs under `.researchctl/artifacts/runs/<run>/<attempt>/`, verifies each digest and size, and records write-once terminal summaries. Use `lab runs list` and `lab runs show` rather than reading a mutable generated manifest.
 
-`writeArtifacts` writes generated evidence:
+## Exploratory direct execution
 
-```text
-experiments/<experimentId>/runs/<runId>_<backend>/run.yaml
-experiments/<experimentId>/runs/<runId>_<backend>/run_manifest.yaml
-experiments/<experimentId>/runs/<runId>_<backend>/events.yaml   # when events:true
-```
-
-The runner also writes program provenance:
-
-```text
-program/program_manifest.yaml
-```
-
-`run.yaml` is a normalized data projection of the run. It is not the source of truth. The source of truth is the JavaScript program.
-
-## Plain JavaScript loops for sweeps
-
-There is no sweep builder API. Use ordinary loops.
-
-```javascript
-const cases = [];
-for (const speed of [5, 10, 20]) {
-  const run = buildRun({ speed });
-  const result = run.run({ runId: `speed-${speed}` });
-  codesign.writeArtifacts(run, result, { out: ctx.out, events: false, projectId: ctx.projectId });
-  cases.push({
-    caseId: `speed-${speed}`,
-    runId: result.runId,
-    values: { speed },
-    metrics: result.metrics,
-  });
-}
-
-const comparison = codesign.compareMetric({ sweepId: "speed-loop", cases }, "latency_p95", {
-  baselineCase: "speed-5",
-  lowerIsBetter: true,
-});
-
-codesign.writeYamlArtifact("experiment_summary", {
-  cases,
-  comparison,
-}, { out: ctx.out, path: "experiment_summary.yaml" });
-```
-
-Loops are more expressive than a path-mutation sweep DSL and are callback-safe because every case runs in the same JavaScript runtime that registered its callbacks.
+Direct `.run()`, `compareMetric`, callback devices, and YAML helpers remain available only in runtimes that explicitly select the full `codesign` module. They are useful for developing formulas and case tables but do not create authoritative laboratory evidence. Promote a chosen case into one exported specification before running the CLI.
 
 ## Register callback provenance
 
@@ -182,11 +117,11 @@ Keep callbacks deterministic: no wall-clock time, no unseeded randomness, and no
 
 | Problem | Cause | Solution |
 | --- | --- | --- |
-| `researchctl experiment run foo.yaml` fails | YAML is no longer an authoring input. | Run an `experiment.js` program. |
-| `require("codesign")` fails in a project `.js` file | Project loading exposes only `researchctl`. | Use `researchctl experiment run <experiment.js>`. |
-| Callback artifacts are not reproducible | Source files were not registered. | Call `registerSource` and `registerCallbackSource`. |
-| Artifacts appear in the current directory | No `--out` or `ctx.out` was provided. | Pass `--out` to the CLI and use `ctx.out` in scripts. |
-| A comparison has missing metrics | A case row did not include the metric id. | Ensure every loop case pushes `metrics: result.metrics`. |
+| `researchctl experiment run foo.yaml` fails | YAML is not the native authoring input. | Export one builder from an `experiment.js` file. |
+| The script returns an empty run spec | It executed work but did not export a builder/spec. | Assign one `codesign.runSpec(...)` builder to `module.exports`. |
+| The laboratory database is missing | Execution never creates or migrates implicitly. | Run `researchctl lab init --project <project>` first. |
+| `require("codesign")` fails in a project `.js` file | Project loading exposes only `researchctl`. | Keep execution specifications in a separate experiment file. |
+| A callback type is unknown during native execution | Runtime-bound callbacks are exploratory prototype features. | Promote the callback implementation to a registered Go adapter before authoritative execution. |
 
 ## See also
 

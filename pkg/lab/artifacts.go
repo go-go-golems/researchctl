@@ -121,6 +121,67 @@ func verifyArtifact(baseDir, attemptID string, ordinal int64, uri, expectedDiges
 	return check, nil
 }
 
+func PrepareArtifactPath(baseDir, artifactURI string) (string, error) {
+	if err := os.MkdirAll(baseDir, 0o755); err != nil {
+		return "", err
+	}
+	rootInfo, err := os.Lstat(baseDir)
+	if err != nil {
+		return "", err
+	}
+	if rootInfo.Mode()&os.ModeSymlink != 0 || !rootInfo.IsDir() {
+		return "", fmt.Errorf("artifact root must be a real directory")
+	}
+	parsed, err := url.Parse(artifactURI)
+	if err != nil {
+		return "", err
+	}
+	if parsed.Scheme != "" || parsed.Host != "" || parsed.RawQuery != "" || parsed.Fragment != "" || strings.ContainsRune(parsed.Path, '\x00') || strings.Contains(parsed.Path, "\\") {
+		return "", fmt.Errorf("artifact URI must be a relative POSIX path")
+	}
+	clean := path.Clean(parsed.Path)
+	if clean == "." || clean == ".." || clean != parsed.Path || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "/") {
+		return "", fmt.Errorf("artifact URI escapes the artifact root or is not normalized")
+	}
+	root, err := filepath.Abs(baseDir)
+	if err != nil {
+		return "", err
+	}
+	current := root
+	components := strings.Split(clean, "/")
+	for _, component := range components[:len(components)-1] {
+		current = filepath.Join(current, filepath.FromSlash(component))
+		info, statErr := os.Lstat(current)
+		if os.IsNotExist(statErr) {
+			if mkdirErr := os.Mkdir(current, 0o755); mkdirErr != nil {
+				return "", mkdirErr
+			}
+			continue
+		}
+		if statErr != nil {
+			return "", statErr
+		}
+		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return "", fmt.Errorf("artifact path component %q is not a real directory", component)
+		}
+	}
+	destination := filepath.Join(current, filepath.FromSlash(components[len(components)-1]))
+	if info, statErr := os.Lstat(destination); statErr == nil {
+		if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
+			return "", fmt.Errorf("artifact destination is not a regular file")
+		}
+		if count, ok := fileLinkCount(info); ok && count > 1 {
+			return "", fmt.Errorf("artifact destination is a hard-linked file")
+		}
+	} else if !os.IsNotExist(statErr) {
+		return "", statErr
+	}
+	if !withinRoot(root, destination) {
+		return "", fmt.Errorf("artifact destination escapes the artifact root")
+	}
+	return destination, nil
+}
+
 func ResolveArtifactPath(baseDir, artifactURI string) (string, error) {
 	parsed, err := url.Parse(artifactURI)
 	if err != nil {
@@ -274,6 +335,11 @@ func fileLinkCount(info os.FileInfo) (uint64, bool) {
 		return 0, false
 	}
 	return 0, false
+}
+
+func DigestBytes(data []byte) string {
+	sum := sha256.Sum256(data)
+	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
 func DigestFile(path string) (string, error) {

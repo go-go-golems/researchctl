@@ -167,17 +167,15 @@ In a real project, the generated directory becomes the structured workspace for 
 
 ## Step 5 — Write the codesign experiment program
 
-A codesign experiment is executable evidence. It builds `CodesignRun` values, runs them through the simulator, writes YAML artifacts, and writes a small summary artifact.
+A codesign experiment is executable evidence. The JavaScript file exports one pure `RunSpec`; the laboratory owns execution, retries, identities, observations, verified artifacts, and terminal summaries.
 
 Create `offload-study.js`:
 
 ```bash
 cat > offload-study.js <<'EOF'
 const codesign = require("codesign");
-const ctx = codesign.context();
 
-function buildRun(computeUnits) {
-  return codesign.runSpec("offload compute=" + computeUnits)
+module.exports = codesign.runSpec("offload compute=10000")
     .experiment("EXP-OFFLOAD")
     .backend("cpu-sim")
     .topology(t => t
@@ -185,139 +183,64 @@ function buildRun(computeUnits) {
       .accelerator("accel0", { speed: 10, setupNs: 500 }))
     .workload(w => w
       .fixed({ count: 40, interarrivalNs: 100 })
-      .stage("infer", { computeUnits, supportedDevices: ["cpu0", "accel0"] }))
+      .stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
     .policy("min_finish_time")
     .metrics(m => m
       .latencyP95("latency_p95")
       .tasksByDevice("tasks_by_device"));
-}
-
-const cases = [];
-for (const computeUnits of [500, 2000, 10000]) {
-  const run = buildRun(computeUnits);
-  const validation = run.validate();
-  if (validation.issues && validation.issues.length) {
-    throw new Error(JSON.stringify(validation.issues, null, 2));
-  }
-
-  const result = run.run({ runId: "compute-" + computeUnits });
-  codesign.writeArtifacts(run, result, {
-    out: ctx.out,
-    events: ctx.events,
-    projectId: ctx.projectId,
-  });
-
-  cases.push({
-    caseId: "compute-" + computeUnits,
-    runId: result.runId,
-    values: { computeUnits },
-    metrics: result.metrics,
-  });
-}
-
-const comparison = codesign.compareMetric(
-  { sweepId: "offload-compute-loop", cases },
-  "latency_p95",
-  { baselineCase: "compute-500", lowerIsBetter: true }
-);
-
-codesign.writeYamlArtifact("experiment_summary", {
-  experimentId: "EXP-OFFLOAD",
-  hypothesisId: "H-OFFLOAD",
-  cases,
-  comparison,
-}, { out: ctx.out, path: "experiment_summary.yaml" });
 EOF
 ```
 
-This file uses `require("codesign")`, so it is an experiment program, not a project file. The `codesign.context()` call reads CLI flags such as `--out`, `--events`, and `--project-id`. Plain JavaScript loops replace a separate sweep DSL.
+This file uses `require("codesign")`, so it is an experiment specification, not a project file. It deliberately does not call `.run()` or an artifact helper. Run separate authored specifications for distinct factor arms or replicates.
 
 ## Step 6 — Run the experiment and write artifacts
 
-Run experiment programs with `researchctl experiment run`. This uses the path-backed experiment runner, so relative imports and provenance work for larger files under `experiments-js/` as well.
+Initialize the project-local laboratory explicitly, then execute the specification through it.
 
 ```bash
+researchctl lab init --project project.js
 researchctl experiment run offload-study.js \
-  --out artifacts/offload \
-  --events \
-  --project-id OFFLOAD-TUTORIAL \
+  --project project.js \
+  --max-attempts 2 \
+  --timeout 30s \
   --output yaml
 ```
 
-The command returns the entry path, output directory, program manifest path, and runtime context:
+The command returns laboratory-owned specification, run, attempt, status, and canonical export data:
 
 ```yaml
-entry: /tmp/researchctl-cycle-tutorial/offload-study.js
-out: /tmp/researchctl-cycle-tutorial/artifacts/offload
-programManifestPath: program/program_manifest.yaml
-context:
-  entry: /tmp/researchctl-cycle-tutorial/offload-study.js
-  out: /tmp/researchctl-cycle-tutorial/artifacts/offload
-  events: true
-  projectId: OFFLOAD-TUTORIAL
+specificationId: sha256:...
+runId: run_...
+status: succeeded
+selectedAttemptId: attempt_...
+attempts:
+  - id: attempt_...
+    index: 1
+    status: succeeded
 ```
 
-The generated output includes normalized run artifacts and program provenance:
+Inspect the immutable ledger and verified project-local artifacts:
 
 ```bash
-find artifacts/offload -maxdepth 6 -type f | sort
+researchctl lab runs list --project project.js
+researchctl lab runs show run_... --project project.js --output yaml
+find .researchctl/artifacts -type f | sort
 ```
 
-Important files:
+## Step 7 — Inspect the graph-linked run
 
-```text
-artifacts/offload/program/program_manifest.yaml
-artifacts/offload/experiment_summary.yaml
-artifacts/offload/experiments/EXP-OFFLOAD/runs/compute-500_cpu-sim/run.yaml
-artifacts/offload/experiments/EXP-OFFLOAD/runs/compute-500_cpu-sim/run_manifest.yaml
-artifacts/offload/experiments/EXP-OFFLOAD/runs/compute-500_cpu-sim/events.yaml
-```
+Native execution inserts a project/experiment/run evidence link in the same transaction that creates the scientific run. No legacy manifest import is required.
 
-The experiment summary is the first place to inspect the sweep result:
+Query the run and confirm its canonical specification, attempts, events, artifacts, scalar/object metrics, trace, summaries, and `EXP-OFFLOAD` link:
 
 ```bash
-sed -n '1,120p' artifacts/offload/experiment_summary.yaml
+researchctl lab runs list --project project.js --output yaml
+researchctl lab runs show run_... --project project.js --output yaml
 ```
-
-## Step 7 — Plan an evidence import from a run manifest
-
-A run manifest is generated evidence for one concrete simulator run. `import-manifest` currently plans graph patches in dry-run mode. This lets you inspect how a manifest would become evidence before mutating the project graph.
-
-Choose one run manifest:
-
-```bash
-MANIFEST=$(find artifacts/offload -name run_manifest.yaml | sort | head -1)
-echo "$MANIFEST"
-```
-
-Plan the import:
-
-```bash
-researchctl experiment import-manifest project.js "$MANIFEST" \
-  --dry-run \
-  --output yaml
-```
-
-Expected shape:
-
-```yaml
-projectName: Offload break-even study
-experimentId: EXP-OFFLOAD
-patches:
-  - operation: add-evidence
-    path: evidence
-    reason: codesign run manifest can be attached as processed evidence
-  - operation: update-experiment-status
-    path: experiments[0].status
-    reason: manifest contains all required experiment metrics
-    value: review
-```
-
-The current command is intentionally a planning tool. It shows how generated evidence connects back to the research graph: the manifest references `EXP-OFFLOAD`, the project experiment tests `H-OFFLOAD`, and the planned evidence supports that hypothesis.
 
 ## Step 8 — Render the report skeleton
 
-Rendering turns the current graph into Markdown. Before evidence import is made persistent, the report is still a skeleton, but it confirms that the report definition is valid and ready to receive evidence-backed writing.
+Rendering turns the authored graph into Markdown. The immutable run remains linked in the laboratory; Phase 7 will join those read models directly into reports.
 
 ```bash
 researchctl render R-OFFLOAD --project project.js > report.md
@@ -344,7 +267,7 @@ Expected shape:
 - No evidence selected.
 ```
 
-In a full project, you would persist the evidence patch, write interpretation prose, and rerender or commit the final report. The key point is that `researchctl` keeps the claim/evidence/report graph coherent while `codesign` produces the experiment evidence.
+In a full project, write reviewed interpretation prose and explicit graph evidence before a decision. The laboratory measurement is immutable evidence, not an automatic interpretation.
 
 ## Complete command sequence
 
@@ -358,16 +281,13 @@ researchctl status --project project.js --output yaml
 researchctl apply project.js --dry-run --out generated --output json
 researchctl apply project.js --out generated --output json
 
+researchctl lab init --project project.js
 researchctl experiment run offload-study.js \
-  --out artifacts/offload \
-  --events \
-  --project-id OFFLOAD-TUTORIAL \
+  --project project.js \
+  --max-attempts 2 \
+  --timeout 30s \
   --output yaml
-
-MANIFEST=$(find artifacts/offload -name run_manifest.yaml | sort | head -1)
-researchctl experiment import-manifest project.js "$MANIFEST" \
-  --dry-run \
-  --output yaml
+researchctl lab runs list --project project.js --output yaml
 
 researchctl render R-OFFLOAD --project project.js > report.md
 ```
@@ -378,18 +298,17 @@ Use `researchctl` when you are managing the structure of an investigation. It an
 
 Use `codesign` when you are modeling runtime behavior. It answers questions such as: How does latency change when compute grows? Which device gets the work under this policy? How do metrics change across a loop of cases?
 
-Use the REPL or workbench for scratch exploration. Use an experiment script when the result needs to be rerun, reviewed, committed, or cited. The script is the experiment source of truth; YAML artifacts are generated evidence.
+Use the REPL or workbench for scratch exploration. Use one exported experiment specification when the result needs to be rerun, reviewed, committed, or cited. The canonical execution identity and verified ledger export are the evidence contract.
 
 ## Troubleshooting
 
 | Problem | Cause | Solution |
 | --- | --- | --- |
 | `require("codesign")` fails in `project.js` | Project loading intentionally exposes only `researchctl`. | Put simulator code in an experiment script and run it with `researchctl experiment run`. |
-| `validation.issues.length` fails because `issues` is null | Valid runs can export `issues: null`. | Guard with `if (validation.issues && validation.issues.length)`. |
-| `researchctl experiment run foo.yaml` fails | Authored YAML run files are no longer the experiment input. | Write a JavaScript experiment program and run `researchctl experiment run foo.js`. |
-| Artifacts are written into the wrong directory | The script did not use `ctx.out` or the CLI omitted `--out`. | Pass `--out` and write artifacts with `{ out: ctx.out }`. |
-| `import-manifest` refuses to run without `--dry-run` | The command currently plans graph patches but does not mutate project files. | Use `--dry-run`, inspect the plan, and apply/persist evidence with the project workflow once mutation support is added. |
-| `render` shows no evidence | The import plan was not persisted into the project graph. | Treat the rendered report as a skeleton until evidence patches are applied. |
+| The experiment exports an empty object | Native execution requires one builder/spec export. | Assign one `codesign.runSpec(...)` builder to `module.exports`. |
+| `researchctl experiment run foo.yaml` fails | Authored YAML runs are not the native input. | Export one specification from `foo.js`. |
+| The database does not exist | Read/write commands never initialize implicitly. | Run `researchctl lab init --project project.js`. |
+| `render` does not show run metrics | Generic report joins arrive in Phase 7. | Inspect `lab runs show` and promote reviewed conclusions into graph evidence. |
 
 ## See Also
 
