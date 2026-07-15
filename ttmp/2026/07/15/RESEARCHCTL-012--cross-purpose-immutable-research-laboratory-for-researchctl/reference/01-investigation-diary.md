@@ -14,6 +14,18 @@ Owners: []
 RelatedFiles:
     - Path: abs:///home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md
       Note: Revised go-minitrace attribution workflow at skill commit 58bc1a3
+    - Path: repo://cmd/researchctl/cmds/import_run.go
+      Note: Phase 1 graph-linked import CLI (commit cbab642)
+    - Path: repo://internal/labsqlite/import.go
+      Note: Transactional idempotent offline import implementation (commit cbab642)
+    - Path: repo://internal/labsqlite/migrations.go
+      Note: Project-local append-only ledger schema and migration registry (commit cbab642)
+    - Path: repo://pkg/lab/canonical.go
+      Note: Frozen JCS identity and digest implementation (commit cbab642)
+    - Path: repo://pkg/lab/types.go
+      Note: Phase 1 domain-neutral execution and run-export contracts (commit cbab642)
+    - Path: repo://pkg/research/spec/types.go
+      Note: Project schema-v2 stable ID cutover (commit cbab642)
     - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md
       Note: Revised architecture contracts, decisions, walking-skeleton phases, and exit criteria
     - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/experiments/01-goja-pr95-review-hardening-skill-holdout/01-experiment-overview.md
@@ -28,10 +40,11 @@ RelatedFiles:
       Note: Authoritative 183-task phase-by-phase progress ledger
 ExternalSources: []
 Summary: Chronological investigation record for designing and implementing the researchctl laboratory plan, including the completed Phase 0 contract freeze, prototype evidence, schemas, canonicalization vectors, acceptance results, failures, and Phase 1 handoff.
-LastUpdated: 2026-07-15T19:10:00Z
+LastUpdated: 2026-07-15T20:01:03Z
 WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
 WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
 ---
+
 
 
 
@@ -1032,3 +1045,138 @@ git diff --check
 Phase 0 adds two schemas, ten other data/policy/characterization files plus three artifact payloads, three executable validation scripts, and one normative reference document. The fixture package is protected by fifteen SHA-256 checksum entries. All twelve design decisions are accepted, all Phase 0 tasks are checked, and Phase 1 starts at task `y35d` (add stable project ID to Go graph types and schema constants).
 
 Delivery: `/ai/2026/07/15/RESEARCHCTL-012/RESEARCHCTL-012 Phase 0 Contract Freeze.pdf`.
+
+## Step 9: Implement and close the Phase 1 offline-import walking skeleton
+
+Phase 1 turned the frozen contract into the first production walking skeleton. Project files now use schema v2 with stable authored `PRJ-*` IDs, `pkg/lab` computes the frozen canonical identities and validates strict run exports, and `internal/labsqlite` owns explicit migrations, append-only storage, verified imports, and read models.
+
+The complete codesign-derived fixture now imports through `researchctl experiment import-run`, links to a real graph experiment, queries back with the same canonical export digest, and reimports without writing. Dry runs report exact row counts, artifact checks, warnings, and conflicts; real imports execute in one immediate transaction and roll back on a late observation failure.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Continue the previously planned Phase 1 implementation for `researchctl`."
+
+**Assistant interpretation:** Implement all Phase 1 project-schema, contract, SQLite, artifact-verification, import, query, and validation tasks against the frozen Phase 0 fixtures, then validate and record the phase exit.
+
+**Inferred user intent:** Move steadfastly from frozen design into a usable, tested project-local ledger without adding compatibility shims or expanding the plan.
+
+**Commit (code):** `cbab642cc8809dd44302f4e9fd28d015ebdbf5c3` — "feat: add laboratory offline import walking skeleton"
+
+### What I did
+
+- Cut the research graph to schema v2 and added required project IDs to Go types, validation, YAML fixtures, JS builders, TypeScript declarations, docs, examples, workbench presets, and status output.
+- Added `pkg/lab` contracts for execution identities, specifications, runs, attempts, events, artifacts, structured metrics, traces, summaries, artifact trees, and import plans.
+- Implemented JCS-compatible canonical JSON with UTF-16 key ordering, NFC/scalar-Unicode checks, safe-integer rejection, duplicate-key detection, and frozen SHA-256 identity/digest tests.
+- Added strict versioned decoders and semantic validators for the execution and run-export contracts.
+- Added workspace-bounded file and artifact-tree verification with traversal, symlink escape, hard-link, digest, and size checks.
+- Added `internal/labsqlite` migration registry, metadata ownership, SQLite policy, all Phase 1 tables/indexes/constraints, and append-only update/delete triggers.
+- Added `lab init`, `lab migrate`, `lab status`, `lab runs list`, `lab runs show`, and `experiment import-run` commands.
+- Added dry-run/conflict planning, graph-link checks, immediate transactional import, export-identity conflict detection, exact idempotent reuse, and read-back reconstruction.
+- Added tests for fixture identity parity, strict decoding, migration dry runs, no-mutation read-only opens, structured-metric round trips, rollback after a deliberately rejected late metric, project/experiment mismatch, artifact failures, and CLI end-to-end behavior.
+- Marked all 30 Phase 1 tasks, including the exit gate, complete.
+
+### Why
+
+- A narrow offline import proves identity, custody checks, storage, graph linkage, queries, and idempotency before native runner lifecycle and concurrency are introduced in Phase 2.
+- The hard schema-v2 cutover establishes project ownership now rather than propagating nullable or inferred project identity.
+- Frozen fixture parity prevents the Go implementation from silently redefining the Phase 0 contract.
+- Explicit migration and open modes ensure a read-only status/query path cannot create a database, migration, WAL, journal, or parent directory.
+
+### What worked
+
+- The Go execution identity, run-export digest, and artifact-tree digest exactly match all three Phase 0 frozen values.
+- The imported run reconstructs to the same canonical digest, including the failed first attempt, successful retry, object-valued `tasks_by_device` metric, trace, and verified artifact.
+- Sequential identical imports reuse the existing run and plan zero rows; conflicting bytes under the same external identity are reported and rejected.
+- A test trigger rejecting the second metric proves the entire import—including run, attempts, earlier observations, summaries, import identity, and graph link—rolls back.
+- `GOWORK=off go test ./... -count=1`, targeted race tests, `go vet`, `golangci-lint`, frontend typecheck/tests, `git diff --check`, and Phase 0 acceptance all pass.
+
+### What didn't work
+
+The first dependency/test command inherited the stale parent workspace version:
+
+```text
+go: module ../go-go-goja listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../glazed listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module . listed in go.work file requires go >= 1.26.5, but go.work lists go 1.25; to update it:
+	go work use
+```
+
+I reran module operations and tests with `GOWORK=off`, matching the repository's Makefile.
+
+The first CLI compile used guessed helper signatures (`writeOutput(command, ...)`, `projectio.Load`, and `validate.Structural`) and failed. Reading `common.go`, `projectio/load.go`, and `validate/structural.go` established the actual APIs: `command.OutOrStdout()`, `LoadProject`, and `ValidateProject`.
+
+The first strict-decoder test showed duplicate keys were accepted:
+
+```text
+expected duplicate-key error, got <nil>
+```
+
+I made `decodeStrict` read and canonical-validate the complete byte stream before typed decoding.
+
+The first ledger round-trip exposed nil slices:
+
+```text
+reconstructed digest sha256:d9e327df4271e2ca3cc69bd5d1edb15d70f39647f77c2193816eef907cec5d33 differs from imported sha256:ecfb46ed3fecbd0259d47b57a9959fbbcb6cc56d787aea933717ea63f816699b
+```
+
+The first attempt's empty artifacts, metrics, and traces had reconstructed as `null` rather than `[]`. Initializing all observation slices before querying restored byte-identical canonical export.
+
+The first lint run reported an exhaustive `reflect.Kind` switch and a De Morgan simplification. I enumerated every reflect kind and simplified the filesystem-open condition; the rerun returned `0 issues`.
+
+A read-only policy assertion initially expected `journal_mode=wal`, but an `immutable=1` connection correctly reports `delete`. I moved WAL/NORMAL assertions to a read-write connection and retained foreign-key, busy-timeout, query-only, write-rejection, and sidecar checks on the immutable read-only connection.
+
+### What I learned
+
+- Canonical round trips distinguish absent, `null`, and empty arrays; SQLite reconstruction must preserve contract-level emptiness exactly.
+- `immutable=1` is the practical no-sidecar read-only mode for this project-local snapshot path, but it must not be reused later for a concurrently changing database without revisiting visibility semantics.
+- Import idempotency requires both external identity and canonical export digest. Matching identity plus different bytes is a conflict, not an update.
+- Artifact verification evidence must be exact and complete; the storage API rejects missing, duplicate, failed, or mismatched check sets rather than trusting callers.
+- `BEGIN IMMEDIATE` plus an in-transaction identity recheck closes the concurrent identical-import race.
+
+### What was tricky to build
+
+Canonicalization was the sharpest cross-language boundary. Go's JSON encoder is not the identity contract, duplicate keys disappear during ordinary unmarshalling, UTF-16 key ordering differs from byte sorting in edge cases, and ECMAScript number formatting changes at `1e-6`. The implementation tokenizes the original stream, rejects ambiguous values before typed decoding, and runs directly against the frozen vectors and digests.
+
+SQLite immutability required separating authored migrations from scientific rows. Metadata permits future schema-version updates while project ownership and keys remain immutable; all scientific/import/link tables reject update and delete. Read-only opens require an existing file, never call migrations, use query-only immutable mode, and are tested against directory-entry changes.
+
+Atomic import also needed a late failure, not merely preflight rejection. The test installs a trigger that aborts the second metric insert in an otherwise valid new run and verifies every preceding row is absent afterward.
+
+### What warrants a second pair of eyes
+
+- `immutable=1` read visibility if Phase 7 introduces concurrent workbench readers while a writer is active.
+- The migration-v1 trigger and composite foreign-key design before future migrations depend on it.
+- Whether imported artifact verification should eventually retain both producer verification time and importer verification time as separate fields.
+- The intentionally strict sequential attempt/event/artifact/metric ordinal validation.
+- Whether Phase 2 should split `internal/labsqlite` write services before adding live observation concurrency.
+
+### What should be done in the future
+
+- Start Phase 2 at task `qq6j` with explicit execute mode and core-assigned run/attempt/event identities.
+- Add transactional run/attempt creation and an `ObservationSink` that forbids post-terminal writes.
+- Route the codesign reference runner through the ledger only after failed-attempt/retry and artifact-verification semantics pass independently.
+
+### Code review instructions
+
+- Start with `pkg/lab/types.go`, `pkg/lab/canonical.go`, and `pkg/lab/validation.go` for the public contract and frozen identity boundary.
+- Review `internal/labsqlite/migrations.go` before `import.go`; verify triggers, uniqueness, project ownership, and transaction ordering.
+- Review `cmd/researchctl/cmds/import_run.go` for project/experiment validation and artifact-root selection.
+- Use `pkg/lab/lab_test.go`, `internal/labsqlite/store_test.go`, and `TestLaboratoryImportWalkingSkeleton` as executable review guides.
+- Validate with:
+
+```bash
+GOWORK=off go test ./... -count=1
+GOWORK=off go test -race ./pkg/lab ./internal/labsqlite ./cmd/researchctl/cmds -count=1
+GOWORK=off go vet ./...
+GOWORK=off golangci-lint run
+pnpm workbench:typecheck
+pnpm workbench:test
+ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/scripts/03-phase0-acceptance.sh
+```
+
+### Technical details
+
+Phase 1 adds approximately 3,100 implementation/test/documentation lines in 50 files. The default database is `<project>/.researchctl/lab.sqlite`; metadata records schema version 1, project ID, creation time, and identity scheme. Imports use `(source_namespace, external_run_id)` plus the canonical export digest, while graph linkage uses `(project_id, experiment_id, run_id, relation)`.
+
+The next unchecked task is `qq6j`; ticket status is 52 complete and 131 open tasks.

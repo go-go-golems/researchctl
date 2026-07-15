@@ -14,7 +14,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: "Design a coherent domain-neutral research laboratory with core-owned execution identity, project-local append-only runs and attempts, verified artifacts, portable run exports, external runner supervision, and privilege-separated JavaScript APIs."
-LastUpdated: 2026-07-15T19:05:00Z
+LastUpdated: 2026-07-15T20:01:03Z
 WhatFor: "Coordinate the walking-skeleton implementation of one experiment platform used by remodelled codesign, RAG evaluation, and coding-agent skill improvement workflows."
 WhenToUse: "Start here when implementing or reviewing execution identity, runs and attempts, project-local storage, run exports, runner framing, JS capabilities, domain remodelling, or phase status."
 ---
@@ -23,7 +23,7 @@ WhenToUse: "Start here when implementing or reviewing execution identity, runs a
 
 ## Overview
 
-This ticket proposes turning `researchctl` into a cross-purpose research laboratory. The existing research graph, deterministic workspace materialization, report renderer, review rules, and browser workbench remain the control plane. A new project-local laboratory supplies core-owned execution identity, runs and operational attempts, verified artifacts, structured observations, write-once summaries, portable run exports, and append-only reviews.
+This ticket coordinates turning `researchctl` into a cross-purpose research laboratory. The existing research graph, deterministic workspace materialization, report renderer, review rules, and browser workbench remain the control plane. A new project-local laboratory supplies core-owned execution identity, runs and operational attempts, verified artifacts, structured observations, write-once summaries, portable run exports, and append-only reviews.
 
 RAG retrieval, codesign simulation, and coding-agent evaluation remain separate domains. Their current implementations are prototypes and evidence sources, not compatibility contracts: schemas, fingerprints, commands, package boundaries, and artifact layouts may be changed or removed to produce a coherent ecosystem. Typed domain plans compile into one generic execution identity, while live execution and offline run export remain separate contracts.
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ## Current status
 
-Phase 0 is complete. All twelve architecture decisions are accepted; project identity, canonical execution identity, run/attempt lifecycle, metrics, artifacts, SQLite, runner framing/security, and review semantics are frozen. Two JSON schemas, canonicalization vectors, a two-attempt codesign run export, policies, protocol frames, and codesign/RAG characterizations pass the Phase 0 acceptance script. No production laboratory code has been implemented yet. Phase 1—the codesign-derived offline import walking skeleton—is ready to start.
+Phases 0 and 1 are complete. Commit `cbab642cc8809dd44302f4e9fd28d015ebdbf5c3` implements project schema v2, strict laboratory contracts and canonicalization, project-local SQLite migrations and append-only tables, artifact verification, transactional/idempotent run-export import, and read-only CLI queries. The frozen codesign export imports into a fresh ledger, preserves its structured metric and canonical digest, links to `EXP-001`, queries back byte-identically, and reimports as a no-op. Full Go, race, vet, lint, frontend typecheck, frontend test, and Phase 0 acceptance checks pass. Phase 2—native execution through runs, attempts, and observations—is next.
 
 ## Important cautions
 
@@ -71,7 +71,7 @@ Phase 0 is complete. All twelve architecture decisions are accepted; project ide
 - The current plugin registry has no experiment runner extension.
 - RAG's latest `pkg/raglab/laboratory.go` and Goja module work are uncommitted design evidence and may be deleted rather than stabilized.
 - No prototype identity, CLI, manifest, artifact layout, or database schema is promised compatibility.
-- `ResearchProjectSpec` currently lacks the stable project ID required by the target link model.
+- Project schema v2 is a hard cutover: every project requires an authored `PRJ-*` ID.
 - The parent RAG workspace's `go.work` declares Go 1.25 while modules require 1.26.x. Module-isolated tests pass with `GOWORK=off`; integrated workspace testing requires alignment.
 
 ## Tasks

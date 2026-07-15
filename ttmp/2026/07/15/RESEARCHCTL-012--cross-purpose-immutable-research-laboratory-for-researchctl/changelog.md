@@ -84,3 +84,13 @@ Delivered the completed Phase 0 contract bundle as RESEARCHCTL-012 Phase 0 Contr
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Recorded accepted contracts, validation, commits, and delivery
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/02-phase-0-contract-freeze.md — Normative contract included in delivered bundle
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 0 completion and Phase 1 handoff status
+
+## 2026-07-15
+
+Completed Phase 1 offline-import walking skeleton with project schema v2, frozen contract parity, append-only SQLite storage, verified transactional import, idempotent reimport, and read-only queries (commit cbab642cc8809dd44302f4e9fd28d015ebdbf5c3).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/import_run.go — Graph-linked dry-run and real import command
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/import.go — Atomic verified import and conflict semantics
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/canonical.go — Frozen execution identity and canonical export digests

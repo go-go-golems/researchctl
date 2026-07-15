@@ -42,48 +42,48 @@ This checklist is the authoritative phase-level progress view for RESEARCHCTL-01
 
 ### Project and contract foundation
 
-- [ ] Add stable project ID to Go graph types and schema constants. <!-- t:y35d -->
-- [ ] Add project-ID validation and duplicate/missing-ID diagnostics. <!-- t:g3kz -->
-- [ ] Update YAML/JSON fixtures, filesystem templates, project builders, and TypeScript declarations for project ID. <!-- t:u834 -->
-- [ ] Add minimal `pkg/lab` execution identity, specification record, artifact, observation, and run-export value contracts. <!-- t:vt6z -->
-- [ ] Add versioned schema decoding with unknown-field rejection and actionable paths. <!-- t:9ub9 -->
+- [x] Add stable project ID to Go graph types and schema constants. <!-- t:y35d -->
+- [x] Add project-ID validation and duplicate/missing-ID diagnostics. <!-- t:g3kz -->
+- [x] Update YAML/JSON fixtures, filesystem templates, project builders, and TypeScript declarations for project ID. <!-- t:u834 -->
+- [x] Add minimal `pkg/lab` execution identity, specification record, artifact, observation, and run-export value contracts. <!-- t:vt6z -->
+- [x] Add versioned schema decoding with unknown-field rejection and actionable paths. <!-- t:9ub9 -->
 
 ### Project-local ledger
 
-- [ ] Create `internal/labsqlite` with explicit schema metadata and migration registry. <!-- t:woxo -->
-- [ ] Add specification, run, attempt, event, artifact, structured metric, trace, attempt-summary, run-summary, import, review, and project-link tables. <!-- t:y3ht -->
-- [ ] Add foreign keys, indexes, uniqueness constraints, and append-only update/delete triggers. <!-- t:ahch -->
-- [ ] Configure and test foreign keys, busy timeout, journal mode, transaction behavior, and read-only/query-only connections. <!-- t:xauq -->
-- [ ] Implement `researchctl lab init --project`. <!-- t:tiid -->
-- [ ] Implement `researchctl lab migrate --project --dry-run` and real migrate. <!-- t:lrsd -->
-- [ ] Implement read-only `researchctl lab status --project` without creating files or WAL state. <!-- t:uyh0 -->
+- [x] Create `internal/labsqlite` with explicit schema metadata and migration registry. <!-- t:woxo -->
+- [x] Add specification, run, attempt, event, artifact, structured metric, trace, attempt-summary, run-summary, import, review, and project-link tables. <!-- t:y3ht -->
+- [x] Add foreign keys, indexes, uniqueness constraints, and append-only update/delete triggers. <!-- t:ahch -->
+- [x] Configure and test foreign keys, busy timeout, journal mode, transaction behavior, and read-only/query-only connections. <!-- t:xauq -->
+- [x] Implement `researchctl lab init --project`. <!-- t:tiid -->
+- [x] Implement `researchctl lab migrate --project --dry-run` and real migrate. <!-- t:lrsd -->
+- [x] Implement read-only `researchctl lab status --project` without creating files or WAL state. <!-- t:uyh0 -->
 
 ### Run-export import slice
 
-- [ ] Produce a new `researchctl-run-export/v1` fixture from the characterized codesign run. <!-- t:rrq3 -->
-- [ ] Preserve representative object-valued metrics in canonical `value_json`. <!-- t:22wi -->
-- [ ] Implement canonical run-export digest calculation. <!-- t:5l6n -->
-- [ ] Implement workspace-bounded artifact location resolution with symlink checks. <!-- t:5e5r -->
-- [ ] Implement file digest/size verification and directory tree-manifest verification. <!-- t:yt8f -->
-- [ ] Implement `researchctl experiment import-run --dry-run` with planned rows, checks, warnings, and conflicts. <!-- t:6d0n -->
-- [ ] Validate stable project ID and graph experiment ID before linking a run. <!-- t:witg -->
-- [ ] Implement transactional real import with full rollback on failure. <!-- t:8lz1 -->
-- [ ] Implement idempotency by `(source namespace, external run ID)` and export digest. <!-- t:r2di -->
-- [ ] Reject external-run-ID reuse with different canonical bytes. <!-- t:laxc -->
-- [ ] Implement CLI queries for specification, run, attempts, artifacts, metrics, traces, and summaries. <!-- t:158f -->
+- [x] Produce a new `researchctl-run-export/v1` fixture from the characterized codesign run. <!-- t:rrq3 -->
+- [x] Preserve representative object-valued metrics in canonical `value_json`. <!-- t:22wi -->
+- [x] Implement canonical run-export digest calculation. <!-- t:5l6n -->
+- [x] Implement workspace-bounded artifact location resolution with symlink checks. <!-- t:5e5r -->
+- [x] Implement file digest/size verification and directory tree-manifest verification. <!-- t:yt8f -->
+- [x] Implement `researchctl experiment import-run --dry-run` with planned rows, checks, warnings, and conflicts. <!-- t:6d0n -->
+- [x] Validate stable project ID and graph experiment ID before linking a run. <!-- t:witg -->
+- [x] Implement transactional real import with full rollback on failure. <!-- t:8lz1 -->
+- [x] Implement idempotency by `(source namespace, external run ID)` and export digest. <!-- t:r2di -->
+- [x] Reject external-run-ID reuse with different canonical bytes. <!-- t:laxc -->
+- [x] Implement CLI queries for specification, run, attempts, artifacts, metrics, traces, and summaries. <!-- t:158f -->
 
 ### Validation
 
-- [ ] Test fresh initialization and migration dry-run. <!-- t:xq28 -->
-- [ ] Test identical reimport reuse and conflicting reimport rejection. <!-- t:7b4y -->
-- [ ] Test rollback after an invalid late observation. <!-- t:8r0a -->
-- [ ] Test missing graph experiment and mismatched project ID. <!-- t:81tr -->
-- [ ] Test path traversal, symlink escape, missing artifact, size mismatch, and digest mismatch. <!-- t:nnje -->
-- [ ] Test actual read-only open causes no filesystem or database mutations. <!-- t:dqs1 -->
+- [x] Test fresh initialization and migration dry-run. <!-- t:xq28 -->
+- [x] Test identical reimport reuse and conflicting reimport rejection. <!-- t:7b4y -->
+- [x] Test rollback after an invalid late observation. <!-- t:8r0a -->
+- [x] Test missing graph experiment and mismatched project ID. <!-- t:81tr -->
+- [x] Test path traversal, symlink escape, missing artifact, size mismatch, and digest mismatch. <!-- t:nnje -->
+- [x] Test actual read-only open causes no filesystem or database mutations. <!-- t:dqs1 -->
 
 ### Phase exit
 
-- [ ] **Phase 1 exit gate:** one self-contained codesign-derived run export imports, links, queries, and reimports idempotently in a project-local ledger. <!-- t:lt0c -->
+- [x] **Phase 1 exit gate:** one self-contained codesign-derived run export imports, links, queries, and reimports idempotently in a project-local ledger. <!-- t:lt0c -->
 
 ## Phase 2 — Native execution through runs, attempts, and observations
 
