@@ -74,3 +74,13 @@ Step 8: completed Phase 0 by accepting all architecture decisions, freezing exec
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/02-phase-0-contract-freeze.md — Normative accepted v1 contracts and Phase 1 handoff
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/scripts/03-phase0-acceptance.sh — Checksums, schemas, canonical identities, artifacts, policies, decisions, and task gate
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — All Phase 0 tasks and exit gate marked complete
+
+## 2026-07-15
+
+Delivered the completed Phase 0 contract bundle as RESEARCHCTL-012 Phase 0 Contract Freeze.pdf under /ai/2026/07/15/RESEARCHCTL-012
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Recorded accepted contracts, validation, commits, and delivery
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/02-phase-0-contract-freeze.md — Normative contract included in delivered bundle
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 0 completion and Phase 1 handoff status

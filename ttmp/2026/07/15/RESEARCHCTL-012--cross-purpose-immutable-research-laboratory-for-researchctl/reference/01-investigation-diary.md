@@ -959,6 +959,7 @@ sha256:5a03bcfbd8f39987aefc5e9c64bb6e5f0e8fc9ab5752d71530dd34654d8567c0
 - Lifecycle validation confirmed two ordered attempts, contiguous ledger event sequences, a selected successful attempt, two value-kind-correct metrics, and verified artifact bytes.
 - The acceptance script returned `OK: Phase 0 acceptance passed`.
 - Ticket status now reports 22 complete and 161 open tasks; Phase 1 is the next unchecked phase.
+- The new reMarkable review bundle uploaded successfully as `RESEARCHCTL-012 Phase 0 Contract Freeze.pdf` under `/ai/2026/07/15/RESEARCHCTL-012`.
 
 ### What didn't work
 
@@ -979,7 +980,7 @@ As in the preceding documentation step, `docmgr changelog update` appended an ex
 ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/changelog.md:77: new blank line at EOF.
 ```
 
-I removed the extra line and reran `git diff --check`.
+I removed the extra line and reran `git diff --check`. The later delivery changelog update repeated the same behavior at line 87; I removed that EOF blank before the final commit as well.
 
 ### What I learned
 
@@ -1029,3 +1030,5 @@ git diff --check
 ### Technical details
 
 Phase 0 adds two schemas, ten other data/policy/characterization files plus three artifact payloads, three executable validation scripts, and one normative reference document. The fixture package is protected by fifteen SHA-256 checksum entries. All twelve design decisions are accepted, all Phase 0 tasks are checked, and Phase 1 starts at task `y35d` (add stable project ID to Go graph types and schema constants).
+
+Delivery: `/ai/2026/07/15/RESEARCHCTL-012/RESEARCHCTL-012 Phase 0 Contract Freeze.pdf`.
