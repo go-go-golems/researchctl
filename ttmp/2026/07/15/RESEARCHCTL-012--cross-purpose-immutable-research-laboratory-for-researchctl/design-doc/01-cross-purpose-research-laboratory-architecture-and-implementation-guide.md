@@ -1024,7 +1024,7 @@ Primary evidence:
 
 ## Phase 1: Codesign-derived offline import walking skeleton
 
-**Status:** not started.
+**Status:** complete. Project schema v2, frozen Go contracts, append-only project-local SQLite storage, verified transactional import, idempotency, and read-only queries pass the Phase 1 walking-skeleton tests.
 
 Detailed tasks:
 
@@ -1047,7 +1047,7 @@ Detailed tasks:
 
 ## Phase 2: Native execution through runs, attempts, and the observation sink
 
-**Status:** not started.
+**Status:** complete. The execute-mode laboratory assigns run/attempt/ledger identities, validates append-only observations, executes the in-process codesign reference runner with retry/cancellation/timeout handling, verifies project-local artifacts, and round-trips canonical exports through an empty database.
 
 Detailed tasks:
 

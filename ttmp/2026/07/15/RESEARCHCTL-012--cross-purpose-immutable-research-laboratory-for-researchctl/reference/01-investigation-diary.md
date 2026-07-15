@@ -14,14 +14,26 @@ Owners: []
 RelatedFiles:
     - Path: abs:///home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md
       Note: Revised go-minitrace attribution workflow at skill commit 58bc1a3
+    - Path: repo://cmd/researchctl/cmds/experiment.go
+      Note: Laboratory-owned experiment run CLI hard cutover (commit 602f025)
     - Path: repo://cmd/researchctl/cmds/import_run.go
       Note: Phase 1 graph-linked import CLI (commit cbab642)
+    - Path: repo://internal/labsqlite/execute.go
+      Note: Retry, cancellation, timeout, panic, and run-closure orchestration (commit 602f025)
+    - Path: repo://internal/labsqlite/execution.go
+      Note: Transactional live laboratory and observation sink (commit 602f025)
     - Path: repo://internal/labsqlite/import.go
       Note: Transactional idempotent offline import implementation (commit cbab642)
     - Path: repo://internal/labsqlite/migrations.go
       Note: Project-local append-only ledger schema and migration registry (commit cbab642)
+    - Path: repo://pkg/codesign/experimentjs/spec_loader.go
+      Note: Pure single-spec JavaScript loader (commit 602f025)
+    - Path: repo://pkg/codesign/labrunner/runner.go
+      Note: Native codesign reference runner and verified observations (commit 602f025)
     - Path: repo://pkg/lab/canonical.go
       Note: Frozen JCS identity and digest implementation (commit cbab642)
+    - Path: repo://pkg/lab/runtime.go
+      Note: Phase 2 runner, sink, mode, and lifecycle contracts (commit 602f025)
     - Path: repo://pkg/lab/types.go
       Note: Phase 1 domain-neutral execution and run-export contracts (commit cbab642)
     - Path: repo://pkg/research/spec/types.go
@@ -40,10 +52,11 @@ RelatedFiles:
       Note: Authoritative 183-task phase-by-phase progress ledger
 ExternalSources: []
 Summary: Chronological investigation record for designing and implementing the researchctl laboratory plan, including the completed Phase 0 contract freeze, prototype evidence, schemas, canonicalization vectors, acceptance results, failures, and Phase 1 handoff.
-LastUpdated: 2026-07-15T20:03:54Z
+LastUpdated: 2026-07-15T20:50:10Z
 WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
 WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
 ---
+
 
 
 
@@ -1184,3 +1197,139 @@ The next unchecked task is `qq6j`; ticket status is 52 complete and 131 open tas
 **Commit (documentation):** `ba8e63854c82c9d3d74fc2041ff5c33226856d09` — "docs: record research laboratory phase 1 completion"
 
 **Delivery:** `/ai/2026/07/15/RESEARCHCTL-012/RESEARCHCTL-012 Phase 1 Offline Import.pdf`
+
+## Step 10: Execute native codesign runs through runs, attempts, and the observation sink
+
+Phase 2 turned the import-only ledger into an executing laboratory. Execute mode now owns scientific runs, operational attempts, ledger event sequences, recorded timestamps, terminal summaries, retry, and run selection. Runners receive a narrow `ObservationSink`; they cannot allocate authoritative identities or write directly to SQLite.
+
+The codesign reference path is now native rather than a legacy script-owned artifact flow. A JavaScript file exports one pure codesign specification, the CLI stages its exact bytes as a content-addressed input, and the Go runner records simulator events, scalar/object metrics, traces, and verified project-local artifacts before selecting a successful attempt. A failed launch followed by a successful retry exports and imports byte-identically through an empty database.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do phase 2"
+
+**Assistant interpretation:** Implement every Phase 2 service, runner, lifecycle, CLI, export, and concurrency task in one pass, validate the phase exit, and update the ticket.
+
+**Inferred user intent:** Continue steadfastly from offline import to real laboratory-owned execution without reopening architecture planning or retaining the old CLI persistence model.
+
+**Commit (code):** `602f02563e8143506ca8e4eb2f626962226f1b1c` — "feat: execute codesign runs through laboratory"
+
+### What I did
+
+- Added public execute-mode contracts in `pkg/lab/runtime.go`: open modes, runner/domain contracts, attempt requests, observation inputs, sink methods, execution options/results, and lifecycle errors.
+- Extended `internal/labsqlite.Store` with explicit read-only, read-write/import, and execute modes plus the project artifact root.
+- Added core ULID assignment for runs and attempts, hash assignment for specifications, atomic replicate/attempt/event/observation allocation, single-active-attempt enforcement, and write-once run closure.
+- Implemented `Laboratory` methods for specification persistence, run/attempt creation, event/artifact/metric/trace recording, attempt completion, run selection, and canonical export.
+- Preserved producer sequence/timestamp separately from ledger sequence and `recordedAt`.
+- Enforced required metric name/value-kind/unit contracts before successful completion and rejected every post-terminal observation or duplicate summary.
+- Added execution orchestration for launch failure, runner error/panic, invalid observation, artifact verification failure, timeout, cancellation, missing summary, retry, and final run closure.
+- Added a pure codesign JS specification loader and content-addressed program staging.
+- Added the in-process codesign reference runner with core run IDs, simulator event ingestion, scalar/object metrics, summary trace, project-local run-spec/event artifacts, and digest/size verification.
+- Hard-cut `researchctl experiment run` from script-owned `--out`, `--events`, `--run-id`, `--project-id`, and `--strict` behavior to `--project`, `--database`, `--max-attempts`, and `--timeout` laboratory execution.
+- Added `examples/lab/codesign-reference.js` and updated README plus embedded/mirrored codesign documentation.
+- Added graph-link details to `lab runs show`.
+- Added execution, retry, cancellation, timeout, panic, invalid-observation, artifact-failure, concurrency, terminal-race, required-measure, no-post-terminal-write, and empty-database round-trip tests.
+- Marked all 25 Phase 2 tasks and the exit gate complete.
+
+### Why
+
+- The core must own scientific identity and lifecycle authority before adding RAG or external process runners.
+- A sink boundary lets domain runners produce observations without bypassing ordering, validation, artifact custody, or terminal-state checks.
+- Failed attempts must remain immutable evidence under the same run; retry cannot rewrite or discard operational failure.
+- Staging exact program bytes before loading prevents execution identity from naming different source bytes than the code that ran.
+- Native CLI execution removes the legacy ability for scripts to choose run IDs or output paths.
+
+### What worked
+
+- A codesign run records an injected launch failure as attempt 1 and succeeds through the real simulator as attempt 2 under the same run.
+- Ledger sequences remain contiguous under 48 concurrent event writers while producer sequences remain independently retained.
+- Twelve competing attempt completions produce exactly one winner; later event/artifact/metric/trace/summary writes all return `ErrAttemptTerminal`.
+- Failed, cancelled, and abandoned attempts can retry when the parent execution context remains active; parent cancellation closes both attempt and run as cancelled.
+- Timeouts, runner panics, malformed metrics, missing artifacts, and missing terminal summaries become explicit terminal failed attempts rather than partial open records.
+- Native scalar `latency_p95` and object-valued `tasks_by_device` survive canonical export, verified artifact copy, import into an empty database, and byte-identical re-export.
+- Full Go tests, targeted race tests, vet, golangci-lint, frontend typecheck/tests, Phase 0 acceptance, and `git diff --check` pass.
+
+### What didn't work
+
+The first ULID implementation assumed a newer API than the pinned `github.com/oklog/ulid` v1 package:
+
+```text
+internal/labsqlite/ids.go:5:51: undefined: ulid.Make
+internal/labsqlite/ids.go:6:55: undefined: ulid.Make
+```
+
+I switched to `ulid.MustNew(ulid.Timestamp(time.Now().UTC()), crypto/rand.Reader)`, which is concurrency-safe and preserves the frozen uppercase Crockford payload.
+
+The first JS loader used `vm.ExportTo` directly on the builder's converted return value. It produced a zero-valued run and validation reported ten issues, beginning with:
+
+```text
+codesign run validation failed with 10 issue(s): [{unsupported_schema_version schemaVersion schemaVersion must be 1} {invalid_kind kind kind must be "CodesignRun"} ...]
+```
+
+The existing codesign module normalizes through JavaScript JSON. I matched that boundary by calling `JSON.stringify` and decoding the exact JSON-shaped value.
+
+After the CLI hard cutover, the old YAML-rejection test still passed removed `--out` and failed during flag parsing:
+
+```text
+expected .js rejection, got Error: unknown flag: --out
+```
+
+I updated the test to the new flags and added an explicit pre-open `.js` extension check so malformed input fails before database access.
+
+The first complete validation run failed only because the removed-flag test searched for the substring `--strict`, which also matched the unrelated global `--strict-log-areas` flag. I changed the assertion to match the exact flag token `--strict `; the full rerun passed.
+
+### What I learned
+
+- Completion after cancellation must use a bounded context detached from the cancelled runner context; otherwise the ledger cannot record the cancellation that just occurred.
+- Runner return errors and explicit terminal summaries are different signals. Once a summary exists it remains authoritative and cannot be overwritten by a later return path.
+- A successful summary needs contract checks at closure, not only per-row validation. Required measures are therefore checked against the persisted specification immediately before summary insertion.
+- One active attempt per run makes retry semantics unambiguous while immediate transactions keep attempt indexes and event sequences atomic.
+- Direct JavaScript callback devices are runtime-bound prototype behavior. The native reference runner intentionally accepts only specs resolvable by the Go registry.
+- Project-local output writes need a write-side path preparer; read-side symlink containment alone is insufficient against pre-planted symlink or hard-link destinations.
+
+### What was tricky to build
+
+The central lifecycle problem was preserving terminal evidence when execution context is no longer usable. Timeout and cancellation cause the runner context to fail exactly when the controller must append the terminal summary and close the run. The executor now uses the runner context only for work, then uses a short `context.WithoutCancel` persistence context for authoritative terminal writes.
+
+Atomic observation allocation required more than unique constraints. Each append starts an immediate transaction, verifies the attempt is still non-terminal, allocates `MAX(ordinal)+1` or `MAX(sequence)+1`, and inserts before releasing the write lock. Completion follows the same lock and check, so concurrent append/completion races cannot write after the winning summary.
+
+Program identity also had a TOCTOU edge. Loading the original file and staging it afterward could hash bytes different from those executed. The CLI now stages once, resolves the content-addressed copy under the artifact root, and loads that exact file.
+
+### What warrants a second pair of eyes
+
+- The 560-line initial execution service split before Phase 3 adds another domain adapter.
+- Use of `context.WithoutCancel` with a five-second terminal-write bound and unbounded run close/export calls.
+- Whether future execution specs need explicit required-output artifact definitions rather than relying on runner completion order.
+- The choice to recover in-process runner panics into failed attempts.
+- Native helper-module/source bundling: Phase 2 deliberately supports one self-contained JS specification; imported helper closure needs a later manifest contract.
+- `immutable=1` read visibility if future workbench readers run concurrently with writers.
+
+### What should be done in the future
+
+- Begin Phase 3 at task `3pmi` by aligning the parent workspace Go version.
+- Define remodelled RAG artifact ownership and a domain payload against `ExecutionIdentity` without copying prototype database columns.
+- Implement the RAG canonicalizer, lineage validator, and runner through the same sink before deleting prototype RAG services.
+
+### Code review instructions
+
+- Start with `pkg/lab/runtime.go` for authority boundaries, then `internal/labsqlite/execution.go` for transactional invariants and `execute.go` for orchestration.
+- Review `pkg/codesign/labrunner/runner.go` and `experimentjs/spec_loader.go` for the prototype hard cutover.
+- Treat `internal/labsqlite/execution_test.go` as the executable lifecycle specification; focus on retry, concurrent allocation/completion, post-terminal rejection, cancellation, and round-trip tests.
+- Review `cmd/researchctl/cmds/experiment.go` to confirm scripts no longer own run IDs or artifact roots.
+- Validate with:
+
+```bash
+pnpm workbench:typecheck
+pnpm workbench:test
+GOWORK=off go test ./... -count=1
+GOWORK=off go test -race ./pkg/lab ./internal/labsqlite ./pkg/codesign/labrunner ./pkg/codesign/experimentjs ./cmd/researchctl/cmds -count=1
+GOWORK=off go vet ./...
+GOWORK=off golangci-lint run
+ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/scripts/03-phase0-acceptance.sh
+```
+
+### Technical details
+
+Phase 2 adds roughly 2,100 implementation/test/documentation lines across 25 files. The native run writes program input under `.researchctl/artifacts/inputs/<sha256>/experiment.js` and attempt outputs beneath `.researchctl/artifacts/runs/<run>/<attempt>/`. Database schema v1 already contained the required run, attempt, observation, summary, and link tables, so no schema migration was needed.
+
+Ticket status is 77 complete and 106 open tasks. The next unchecked task is `3pmi`.

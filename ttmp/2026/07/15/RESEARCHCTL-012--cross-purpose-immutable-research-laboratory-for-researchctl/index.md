@@ -14,7 +14,7 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: "Design a coherent domain-neutral research laboratory with core-owned execution identity, project-local append-only runs and attempts, verified artifacts, portable run exports, external runner supervision, and privilege-separated JavaScript APIs."
-LastUpdated: 2026-07-15T20:01:03Z
+LastUpdated: 2026-07-15T20:50:10Z
 WhatFor: "Coordinate the walking-skeleton implementation of one experiment platform used by remodelled codesign, RAG evaluation, and coding-agent skill improvement workflows."
 WhenToUse: "Start here when implementing or reviewing execution identity, runs and attempts, project-local storage, run exports, runner framing, JS capabilities, domain remodelling, or phase status."
 ---
@@ -62,12 +62,13 @@ flowchart LR
 
 ## Current status
 
-Phases 0 and 1 are complete. Commit `cbab642cc8809dd44302f4e9fd28d015ebdbf5c3` implements project schema v2, strict laboratory contracts and canonicalization, project-local SQLite migrations and append-only tables, artifact verification, transactional/idempotent run-export import, and read-only CLI queries. The frozen codesign export imports into a fresh ledger, preserves its structured metric and canonical digest, links to `EXP-001`, queries back byte-identically, and reimports as a no-op. Full Go, race, vet, lint, frontend typecheck, frontend test, and Phase 0 acceptance checks pass. Phase 2—native execution through runs, attempts, and observations—is next.
+Phases 0–2 are complete. Commit `602f02563e8143506ca8e4eb2f626962226f1b1c` adds execute mode, core-assigned run/attempt/event identities, atomic allocation, a validated observation sink, retry and terminal lifecycle rules, cancellation/timeout/crash handling, project-root artifact custody, the in-process codesign reference runner, and canonical export/import round trips. `researchctl experiment run` now loads one pure exported codesign specification and executes only through the project laboratory. Full Go, race, vet, lint, frontend typecheck/test, and Phase 0 acceptance checks pass. Phase 3—remodelling RAG onto the shared kernel—is next.
 
 ## Important cautions
 
-- `researchctl experiment run` is currently codesign-specific.
-- `experiment import-manifest` accepts only codesign manifests and is dry-run-only.
+- `researchctl experiment run` is intentionally the first codesign-reference adapter; other domains join in later phases.
+- Direct codesign `.run()` and YAML artifact helpers remain exploratory REPL/jsverbs APIs, not authoritative CLI persistence.
+- `experiment import-manifest` remains a deprecated codesign-only dry-run bridge pending Phase 8 cleanup.
 - The current plugin registry has no experiment runner extension.
 - RAG's latest `pkg/raglab/laboratory.go` and Goja module work are uncommitted design evidence and may be deleted rather than stabilized.
 - No prototype identity, CLI, manifest, artifact layout, or database schema is promised compatibility.

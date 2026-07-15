@@ -103,3 +103,13 @@ Delivered the completed Phase 1 offline-import bundle as RESEARCHCTL-012 Phase 1
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Phase 1 implementation narrative, validation, commits, and delivery
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 1 tasks and exit gate marked complete
+
+## 2026-07-15
+
+Completed Phase 2 native execution with execute mode, core-owned run/attempt/event identities, transactional ObservationSink, codesign reference runner, retry/cancellation/failure semantics, verified artifacts, and canonical export/import round trips (commit 602f02563e8143506ca8e4eb2f626962226f1b1c).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/execution.go — Append-only lifecycle and observation authority
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/execution_test.go — Phase 2 lifecycle, concurrency, failure, and round-trip acceptance tests
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/codesign/labrunner/runner.go — Native codesign execution and structured evidence

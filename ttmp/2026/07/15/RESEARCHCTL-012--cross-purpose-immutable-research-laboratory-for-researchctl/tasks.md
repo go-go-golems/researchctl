@@ -89,43 +89,43 @@ This checklist is the authoritative phase-level progress view for RESEARCHCTL-01
 
 ### Laboratory service
 
-- [ ] Implement explicit read-only, read-write, and execute laboratory modes. <!-- t:qq6j -->
-- [ ] Implement core-assigned specification, run, attempt, and event identities. <!-- t:dvjs -->
-- [ ] Implement atomic attempt-index and event-sequence allocation. <!-- t:tzom -->
-- [ ] Implement run creation and attempt creation transactions. <!-- t:kjn1 -->
-- [ ] Implement internal `ObservationSink` methods for events, artifacts, metrics, traces, and summaries. <!-- t:vukq -->
-- [ ] Retain producer sequence/timestamp separately from ledger authority. <!-- t:9rj4 -->
-- [ ] Reject every write after a terminal attempt summary. <!-- t:gasq -->
+- [x] Implement explicit read-only, read-write, and execute laboratory modes. <!-- t:qq6j -->
+- [x] Implement core-assigned specification, run, attempt, and event identities. <!-- t:dvjs -->
+- [x] Implement atomic attempt-index and event-sequence allocation. <!-- t:tzom -->
+- [x] Implement run creation and attempt creation transactions. <!-- t:kjn1 -->
+- [x] Implement internal `ObservationSink` methods for events, artifacts, metrics, traces, and summaries. <!-- t:vukq -->
+- [x] Retain producer sequence/timestamp separately from ledger authority. <!-- t:9rj4 -->
+- [x] Reject every write after a terminal attempt summary. <!-- t:gasq -->
 
 ### Codesign-derived reference execution
 
-- [ ] Reshape the codesign prototype behind the new in-process `Runner` interface. <!-- t:dume -->
-- [ ] Remove prototype assumptions that conflict with execution identity or laboratory-owned run IDs. <!-- t:a59j -->
-- [ ] Record scalar and object-valued metrics without flattening. <!-- t:x3iq -->
-- [ ] Write artifacts beneath the configured project artifact root. <!-- t:adyb -->
-- [ ] Verify artifact digest/size before permitting successful completion. <!-- t:pzs2 -->
-- [ ] Route `researchctl experiment run` through the laboratory instead of direct `experimentjs.RunFile` execution. <!-- t:lud0 -->
+- [x] Reshape the codesign prototype behind the new in-process `Runner` interface. <!-- t:dume -->
+- [x] Remove prototype assumptions that conflict with execution identity or laboratory-owned run IDs. <!-- t:a59j -->
+- [x] Record scalar and object-valued metrics without flattening. <!-- t:x3iq -->
+- [x] Write artifacts beneath the configured project artifact root. <!-- t:adyb -->
+- [x] Verify artifact digest/size before permitting successful completion. <!-- t:pzs2 -->
+- [x] Route `researchctl experiment run` through the laboratory instead of direct `experimentjs.RunFile` execution. <!-- t:lud0 -->
 
 ### Failure, retry, and export
 
-- [ ] Represent launch failure, runner error, invalid observation, timeout, cancellation, and artifact verification failure as terminal attempts. <!-- t:6tk1 -->
-- [ ] Implement retry under the same run without mutating previous attempts. <!-- t:tozs -->
-- [ ] Implement run closure and selected-successful-attempt rules. <!-- t:9q48 -->
-- [ ] Implement cancellation and timeout for in-process execution. <!-- t:yn6c -->
-- [ ] Implement canonical run export from ledger records. <!-- t:na8x -->
-- [ ] Prove export into an empty database reproduces the new run contract. <!-- t:nkqk -->
+- [x] Represent launch failure, runner error, invalid observation, timeout, cancellation, and artifact verification failure as terminal attempts. <!-- t:6tk1 -->
+- [x] Implement retry under the same run without mutating previous attempts. <!-- t:tozs -->
+- [x] Implement run closure and selected-successful-attempt rules. <!-- t:9q48 -->
+- [x] Implement cancellation and timeout for in-process execution. <!-- t:yn6c -->
+- [x] Implement canonical run export from ledger records. <!-- t:na8x -->
+- [x] Prove export into an empty database reproduces the new run contract. <!-- t:nkqk -->
 
 ### Validation
 
-- [ ] Test concurrent sequence allocation. <!-- t:1nb5 -->
-- [ ] Test competing completion attempts. <!-- t:0nxq -->
-- [ ] Test failed attempt followed by successful retry. <!-- t:ilwo -->
-- [ ] Test no post-terminal event/artifact/metric/trace writes. <!-- t:9crh -->
-- [ ] Test export/import round-trip for structured metrics and verified artifacts. <!-- t:12xi -->
+- [x] Test concurrent sequence allocation. <!-- t:1nb5 -->
+- [x] Test competing completion attempts. <!-- t:0nxq -->
+- [x] Test failed attempt followed by successful retry. <!-- t:ilwo -->
+- [x] Test no post-terminal event/artifact/metric/trace writes. <!-- t:9crh -->
+- [x] Test export/import round-trip for structured metrics and verified artifacts. <!-- t:12xi -->
 
 ### Phase exit
 
-- [ ] **Phase 2 exit gate:** a native reference experiment records a failed attempt, retries safely, succeeds with verified evidence, and round-trips through a canonical run export. <!-- t:scte -->
+- [x] **Phase 2 exit gate:** a native reference experiment records a failed attempt, retries safely, succeeds with verified evidence, and round-trips through a canonical run export. <!-- t:scte -->
 
 ## Phase 3 — Remodel RAG onto the shared kernel
 
