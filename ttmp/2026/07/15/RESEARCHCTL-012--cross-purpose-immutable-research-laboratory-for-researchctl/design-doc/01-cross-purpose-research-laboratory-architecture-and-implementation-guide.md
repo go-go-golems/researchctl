@@ -21,7 +21,7 @@ RelatedFiles:
     - Path: repo://cmd/researchctl/cmds/experiment.go
       Note: Shows the current codesign-specific runner and dry-run-only manifest import
     - Path: repo://pkg/research/experimentrun/bridge.go
-      Note: Current codesign manifest-to-evidence patch planner to migrate behind an adapter
+      Note: Prototype codesign manifest-to-evidence patch planner that may be deleted after the walking-skeleton cutover
     - Path: repo://pkg/research/plugin/registry.go
       Note: Defines existing extension points and demonstrates the missing runner/domain boundary
     - Path: repo://pkg/research/spec/types.go
@@ -29,10 +29,10 @@ RelatedFiles:
     - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/fixture-manifest.yaml
       Note: Concrete Phase 0 agent-evaluation fixture for the proposed generic laboratory
 ExternalSources: []
-Summary: Architecture and phased implementation guide for turning researchctl into a domain-neutral research laboratory with immutable specifications, append-only runs, generic manifests, JavaScript authoring APIs, and adapters for codesign, RAG evaluation, and coding-agent skill experiments.
-LastUpdated: 2026-07-15T13:40:00-04:00
-WhatFor: Use this document to implement the shared research laboratory kernel in researchctl and migrate the codesign, RAG, and agent-evaluation experiment workflows onto it without leaking domain-specific concepts into the core.
-WhenToUse: Read before changing researchctl experiment execution, moving immutable experiment code out of rag-evaluation-system, adding runner plugins, defining generic manifests, or exposing the laboratory through require("researchctl").
+Summary: Revised architecture and walking-skeleton implementation guide for a domain-neutral research laboratory with core-owned execution identity, project-local append-only storage, run attempts, verifiable artifacts, portable run exports, privilege-separated JavaScript APIs, and remodelled domain adapters.
+LastUpdated: 2026-07-15T19:05:00Z
+WhatFor: Use this document to implement a coherent shared laboratory kernel in researchctl, using the codesign and RAG prototypes as evidence and disposable reference workloads rather than compatibility contracts.
+WhenToUse: Read before changing project identity, experiment execution, laboratory persistence, run-export schemas, runner framing, JavaScript capabilities, domain adapters, or the phased implementation plan.
 ---
 
 
@@ -45,18 +45,22 @@ WhenToUse: Read before changing researchctl experiment execution, moving immutab
 
 `rag-evaluation-system` has independently developed the missing execution semantics: canonical immutable experiment specifications, content-derived identities, compatibility validation against immutable artifacts, distinct append-only runs, ordered events, immutable traces, and terminal summaries that cannot be replaced. Its typed RAG builder and laboratory façade make authoring pure and side effects explicit. These semantics are broadly useful, but their current implementation is coupled to RAG artifact types such as corpus snapshots, chunk sets, embedding sets, BM25 indexes, and evaluation datasets.
 
-The proposed architecture moves the **generic experiment kernel** into `researchctl` while leaving domain vocabulary and execution in adapters. `researchctl` becomes the cross-purpose control plane and run ledger. Codesign, RAG evaluation, and coding-agent skill evaluation compile domain-specific plans into one generic immutable experiment specification and emit one generic run manifest. The mutable research graph remains distinct from the immutable run ledger. The graph records evolving questions, confidence, decisions, and reports; the ledger records exactly what was executed and observed.
+The proposed architecture moves the **generic execution kernel** into `researchctl` while leaving domain vocabulary and execution in adapters. `researchctl` becomes the cross-purpose control plane and run ledger. Domain plans compile into one core-owned, versioned execution identity; executions produce append-only runs and attempts; completed executions can be exported as portable, idempotently importable run bundles. The mutable research graph remains distinct from the append-only ledger. The graph records evolving questions, confidence, decisions, and reports; the ledger records what was requested, attempted, produced, and reviewed.
 
-The design has six principal components:
+The current codesign and RAG implementations are prototypes and evidence sources, not contracts that constrain the target. Their fixtures are retained to expose real structured metrics, artifact lineage, lifecycle failures, and identity hazards, but the implementation may change their schemas, APIs, output layouts, fingerprints, and commands to produce a more coherent ecosystem. No compatibility shim or identity-preserving migration is required unless a later deployment requirement establishes one.
 
-1. A generic, versioned experiment specification with canonical normalization and a stable fingerprint.
-2. Generic artifact references and a domain adapter boundary for lineage and compatibility checks.
-3. A SQLite-backed append-only ledger for specifications, runs, events, artifacts, metrics, traces, terminal summaries, and adjudications.
-4. A generic manifest envelope that every runner can emit and `researchctl` can import.
-5. A runner registry and external NDJSON protocol so domain executors do not become compile-time dependencies of the core CLI.
-6. A JavaScript laboratory API exposed by `require("researchctl")`, while domain modules such as `require("rag")`, `require("codesign")`, and `require("agent-eval")` retain typed, ergonomic builders that compile into the generic specification.
+The revised design has eight principal components:
 
-The first delivery should not start by moving RAG code. It should first stabilize the generic contracts—identity, canonicalization, artifact references, ledger schema, manifest protocol, and adapter interfaces—because those contracts determine whether existing RAG and codesign evidence can be migrated without identity drift.
+1. A core-owned execution identity envelope whose identity-bearing bytes are distinct from display metadata and whose domain payload is normalized by a pure, versioned domain canonicalizer.
+2. Verifiable artifact references with digests, sizes, bounded locations, and domain catalog validation.
+3. A project-local SQLite ledger with explicit migrations, application-enforced append-only records, runs, attempts, events, artifacts, structured metrics, traces, summaries, and reviews.
+4. Separate contracts for execution specifications, completed run exports, and live runner framing.
+5. Core-assigned run, attempt, and event identities, with producer identities and timestamps retained only as source metadata.
+6. A shared NDJSON request/response/stream framing model, preferably reusing devctl v2 transport conventions while defining laboratory-specific operations and events.
+7. Pure JavaScript authoring through `require("researchctl")` and a separately enabled privileged `require("researchctl/lab")` capability for persistence or execution.
+8. Remodelled codesign, RAG, and coding-agent adapters that prove the generic kernel without forcing prototype concepts into it.
+
+Implementation follows a walking skeleton rather than building several horizontal infrastructure layers first. The first executable slice imports one codesign-derived run export into a project-local ledger, links it to a graph experiment, and queries it through the CLI. Native execution, RAG remodelling, external runners, agent evaluation, JavaScript capabilities, and the workbench build outward from that proven slice.
 
 ## Problem statement and scope
 
@@ -74,7 +78,7 @@ These tools can already be composed manually, but they do not share an experimen
 
 The duplication has concrete costs:
 
-1. A codesign run manifest cannot represent a RAG run or an agent-evaluation run.
+1. A codesign run manifest cannot represent a RAG run or an agent-evaluation run, and should not become the generic schema merely because it exists.
 2. The current import bridge constructs `codesign_run_manifest` evidence directly, making the research graph depend on the producer's schema.
 3. RAG's strong immutable-run semantics are unavailable to codesign and agent evaluation.
 4. The researchctl workbench cannot display a common run timeline or compare metrics across domains.
@@ -87,14 +91,14 @@ This ticket defines the architecture and implementation sequence for a **domain-
 
 - generic specification and identity contracts;
 - append-only persistence;
-- artifact and compatibility interfaces;
-- generic manifests;
-- runner interfaces and process protocol;
+- verifiable artifact and domain compatibility interfaces;
+- separate execution-specification and completed-run-export contracts;
+- runner interfaces, shared NDJSON framing, supervision, and security;
 - JavaScript APIs;
 - integration with the existing research graph, renderer, and workbench;
-- migration paths for codesign and RAG;
+- coherent remodelling paths for the codesign and RAG prototypes, without an assumed compatibility requirement;
 - a first agent/skill-evaluation adapter using go-minitrace and diaries;
-- test, compatibility, and rollout strategy.
+- test, cutover, and operational rollout strategy.
 
 ### Non-goals
 
@@ -106,8 +110,9 @@ The first version will not:
 - require all artifacts to be stored inside the researchctl SQLite database;
 - provide a distributed scheduler;
 - treat evaluator-agent findings as accepted truth without adjudication;
-- remove existing codesign commands before compatibility is proven;
-- expose arbitrary host execution to untrusted JavaScript without an explicit runner policy.
+- preserve prototype codesign or RAG schemas, fingerprints, commands, package boundaries, or artifact layouts by default;
+- claim that a locally owned SQLite file is tamper-proof;
+- expose arbitrary host execution to untrusted JavaScript or ordinary project-loading runtimes.
 
 ## Terms and mental model
 
@@ -115,17 +120,25 @@ The first version will not:
 
 The research graph is the mutable description of what the team is trying to learn. It contains hypotheses, confidence, evidence links, decisions, and reports. These legitimately change as the investigation progresses.
 
-### Experiment specification
+### Graph experiment
 
-An experiment specification is the canonical description of one intended experiment configuration. It names the domain, versioned domain contract, immutable inputs, configuration, metrics, factors, and provenance that affect interpretation. Equivalent normalized specifications reuse one immutable identity.
+A graph experiment is the mutable research-planning entity already represented by `pkg/research/spec.ExperimentSpec`. It explains why an execution is relevant, which hypotheses it tests, which outputs are expected, and how success will be interpreted.
 
-### Run
+### Execution specification
 
-A run is one execution attempt of a specification. Starting the same specification twice creates two distinct run IDs. This is necessary for stochastic agents, repeated performance trials, environment failures, and controlled replications.
+An execution specification is the canonical, identity-bearing description of one requested experimental configuration. It names the domain contract, immutable inputs, normalized domain configuration, requested measurements, controlled factors, and intervention revisions. Display names, notes, paths, run IDs, observations, and review judgments are not identity-bearing.
+
+### Run and attempt
+
+A run is one scientific replicate of an execution specification. Starting the same specification twice creates two distinct run IDs. An attempt is one operational effort to execute a run. Retries, launch failures, process crashes, and cancellation races create distinct attempts without pretending that they are new scientific replicates.
+
+### Run export
+
+A run export is a portable, immutable bundle describing one completed or terminal run, including its canonical execution specification or a resolvable specification artifact, attempts, observations, artifact identities, and terminal outcome. It is separate from the live runner protocol and supports idempotent offline import.
 
 ### Artifact
 
-An artifact is immutable or versioned evidence referenced by URI and identity. The core records kind, identifier, content hash, schema, media type, and provenance. Domain adapters resolve and validate domain lineage.
+An artifact is immutable or versioned evidence referenced by identity and a bounded location. The core records role, kind, digest, byte size, schema, media type, producer, and location. Domain adapters resolve and validate domain lineage. File and directory outputs require a verifiable digest before a successful run can close.
 
 ### Event, trace, metric, and summary
 
@@ -171,7 +184,7 @@ The current persisted `Specification` is RAG-specific (`service.go:26-36`): it s
 
 `service.go:167-190` creates a distinct run and an initial `created` event in one transaction. `AppendEvent` assigns a monotonically increasing sequence and refuses to append after a terminal summary (`service.go:192-221`). Query traces are immutable and also rejected after completion (`service.go:224-239`). `CompleteRun` validates the terminal status and rejects a second terminal summary (`service.go:241-260` and following).
 
-These are generic execution invariants and should move into researchctl with minimal semantic change.
+These are useful prototype invariants, but the target re-expresses them with explicit attempts, authoritative ingestion order, verified artifacts, and project-local ownership rather than moving the service unchanged.
 
 ## 7. RAG typed builder and compatibility checks
 
@@ -186,13 +199,14 @@ The newest `pkg/raglab/laboratory.go` makes side effects explicit. `OpenSQLite` 
 | Capability | researchctl today | RAG today | Required shared platform |
 | --- | --- | --- | --- |
 | Research graph | Strong | Not primary | Keep in researchctl |
-| JS project DSL | Strong | RAG-specific builder under development | Add generic lab API; retain domain DSLs |
-| Immutable spec identity | No | Strong but RAG-specific | Generic, versioned normalizer and fingerprint |
-| Append-only runs/events | No | Strong | Move generic semantics into researchctl |
-| Artifact compatibility | Expected artifact names only | Strong RAG lineage checks | Generic catalog plus domain validators |
-| Runner abstraction | Codesign direct call | Executor pending | In-process and external runners |
-| Manifest | Codesign only | Internal run records | Generic envelope and domain payload |
-| Evidence attachment | Dry-run codesign patch plan | Separate API/UI | Project-to-run links without source mutation |
+| JS project DSL | Strong, pure graph builder | RAG-specific builder prototype | Keep pure builders; isolate privileged lab capabilities |
+| Stable project identity | Missing; project has only a name | Not applicable | Add explicit project ID before storing run links |
+| Execution identity | No shared contract | Content-derived but RAG-specific | Core-owned identity envelope plus pure domain canonicalizer |
+| Runs and attempts | Codesign run ID only | Append-only runs; no attempt model | Distinct scientific runs and operational attempts |
+| Artifact compatibility | Expected artifact names only | Strong RAG lineage checks | Verifiable core refs plus domain catalog validators |
+| Runner abstraction | Codesign direct call | Executor pending | In-process and external runners with core-assigned identity |
+| Exchange contract | Codesign-only manifest | Internal run records | Separate execution-spec and completed-run-export schemas |
+| Evidence attachment | Dry-run codesign patch plan | Separate API/UI | Project-local run links without source mutation |
 | Human adjudication | Decisions/review rules | RAG candidate/frozen protocol | Generic candidate judgment/adjudication records |
 | Workbench | Existing graph/workbench | RAG trace UI | Generic run views plus domain panels |
 | Agent evaluation | Manual composition | Not supported | Agent adapter, go-minitrace, diary, tests |
@@ -201,488 +215,535 @@ The newest `pkg/raglab/laboratory.go` makes side effects explicit. `OpenSQLite` 
 
 ```mermaid
 flowchart TD
-    Project[ResearchProject graph] --> Link[Project experiment/run links]
-    JS[require researchctl] --> Builder[Generic experiment builder]
-    RAG[require rag] --> Builder
-    Code[require codesign] --> Builder
-    Agent[require agent-eval] --> Builder
-
-    Builder --> Normalize[Domain adapter normalize and validate]
-    Normalize --> Spec[Immutable experiment specification]
-    Spec --> Lab[Laboratory]
-    Lab --> Ledger[(SQLite append-only ledger)]
-    Lab --> Runner[Runner registry]
-    Runner --> InProc[In-process runner]
-    Runner --> External[External NDJSON runner]
-
-    External --> Manifest[Generic run manifest]
-    InProc --> Manifest
-    Manifest --> Ledger
-    Ledger --> Evidence[Evidence projection]
-    Evidence --> Link
-    Ledger --> Workbench[Workbench and reports]
-    Project --> Workbench
+    Graph[Mutable ResearchProject graph] --> Link[Project experiment/run links]
+    PureJS[Pure JS/domain builders] --> Canonicalizer[Pure versioned domain canonicalizer]
+    Canonicalizer --> Identity[Core execution identity envelope]
+    Identity --> Lab[Laboratory service]
+    Lab --> Ledger[(Project-local SQLite ledger)]
+    Lab --> Attempt[Run and attempt controller]
+    Attempt --> InProc[In-process reference runner]
+    Attempt --> External[External runner over shared NDJSON framing]
+    InProc --> Observations[Events, artifacts, metrics, traces, summary]
+    External --> Observations
+    Observations --> Ledger
+    Ledger --> Export[Portable run export]
+    Export --> Import[Idempotent transactional importer]
+    Import --> Ledger
+    Ledger --> Projection[Evidence projection]
+    Projection --> Link
+    Graph --> UI[Reports and workbench]
+    Ledger --> UI
 ```
 
-The architecture has four ownership boundaries:
+The architecture has six ownership boundaries:
 
-1. The **research graph** explains why work is being done.
-2. The **laboratory kernel** proves which specification was executed and preserves observations.
-3. The **domain adapter/runner** understands domain configuration and execution.
-4. The **evidence projection** links immutable run evidence back into the evolving research graph.
+1. The **research graph** explains why work is being done and owns stable project and graph-experiment identities.
+2. The **domain canonicalizer** deterministically converts typed domain plans into canonical domain bytes without I/O or mutable catalog access.
+3. The **laboratory kernel** owns final execution identity, run/attempt identity, ingestion order, lifecycle invariants, and portable exports.
+4. The **domain validator and runner** understand domain configuration, artifact lineage, and execution.
+5. The **artifact layer** verifies immutable outputs and resolves bounded locations or external catalog identities.
+6. The **evidence projection** links append-only observations back into the evolving graph without rewriting authored JavaScript.
 
-## Generic package layout
+## Initial package layout
 
-Create a new package family rather than overloading `pkg/research/experimentrun`:
+Start with a small public contract and keep implementation packages internal until the API has survived multiple domains:
 
 ```text
 pkg/lab/
-├── spec/
-│   ├── types.go
-│   ├── normalize.go
-│   ├── fingerprint.go
-│   └── validation.go
-├── artifacts/
-│   ├── refs.go
-│   ├── catalog.go
-│   └── validation.go
-├── ledger/
-│   ├── store.go
-│   ├── sqlite.go
-│   ├── events.go
-│   ├── traces.go
-│   ├── metrics.go
-│   ├── summaries.go
-│   └── adjudications.go
-├── manifest/
-│   ├── schema.go
-│   ├── read.go
-│   ├── write.go
-│   └── import.go
-├── runner/
-│   ├── registry.go
-│   ├── protocol.go
-│   ├── external.go
-│   └── inprocess.go
-├── domain/
-│   ├── adapter.go
-│   └── registry.go
-└── laboratory.go
+├── specification.go       # identity-bearing execution contract
+├── artifacts.go           # verifiable refs and catalog interfaces
+├── observations.go        # events, structured metrics, traces, summaries
+├── export.go              # completed run-export contract
+├── adapter.go             # canonicalizer, validator, runner interfaces
+└── laboratory.go          # narrow public service interface
+
+internal/labsqlite/        # migrations, stores, queries, append-only enforcement
+internal/labrunner/        # in-process and NDJSON process control
+internal/adapters/codesign/
+internal/adapters/rag/
+internal/adapters/agenteval/
 ```
 
-Move the existing codesign evidence bridge to `pkg/adapters/codesign/researchbridge` or rename it to `pkg/research/evidenceimport/codesign`. The current package name must be freed so “experiment run” consistently means the durable run model.
+Promote implementation subpackages only after the codesign-derived import slice, native execution, and RAG remodelling demonstrate stable boundaries. The existing `pkg/research/experimentrun` bridge may be deleted or replaced outright; it is prototype code and does not require a compatibility package.
 
-## Generic specification contract
+## Generic execution specification contract
+
+The identity-bearing value and the stored presentation record are deliberately separate. This avoids a self-referential fingerprint and prevents renaming or adding notes from creating a scientifically different specification.
 
 ```go
-type Specification struct {
-    SchemaVersion       string            `json:"schema_version"`
-    Domain              string            `json:"domain"`
-    DomainSchemaVersion string            `json:"domain_schema_version"`
-    Name                string            `json:"name"`
-    Inputs              []artifacts.Ref   `json:"inputs"`
-    Configuration       json.RawMessage   `json:"configuration"`
-    Metrics             []MetricDefinition `json:"metrics"`
-    Factors             map[string]any    `json:"factors,omitempty"`
-    Provenance          Provenance        `json:"provenance"`
-    Fingerprint         string            `json:"fingerprint"`
+type ExecutionIdentity struct {
+    SchemaVersion       string              `json:"schemaVersion"`
+    IdentityScheme      string              `json:"identityScheme"`
+    Domain              string              `json:"domain"`
+    DomainSchemaVersion string              `json:"domainSchemaVersion"`
+    Inputs              []ArtifactRef       `json:"inputs"`
+    DomainConfig        json.RawMessage     `json:"domainConfig"`
+    RequestedMeasures   []MeasureDefinition `json:"requestedMeasures"`
+    Factors             json.RawMessage     `json:"factors,omitempty"`
 }
 
-type Provenance struct {
-    Sources   []string          `json:"sources,omitempty"`
-    Fragments []string          `json:"fragments,omitempty"`
-    Tags      map[string]string `json:"tags,omitempty"`
-    Notes     []string          `json:"notes,omitempty"`
+type SpecificationRecord struct {
+    ID                string            `json:"id"`
+    CanonicalIdentity json.RawMessage   `json:"canonicalIdentity"`
+    DisplayName       string            `json:"displayName"`
+    Provenance        Provenance        `json:"provenance,omitempty"`
+    Labels            map[string]string `json:"labels,omitempty"`
 }
 ```
 
-### Canonicalization rules
+### Identity and canonicalization rules
 
-1. Schema and domain versions are required and included in the fingerprint.
-2. Inputs are sorted by role, kind, and ID unless the domain marks order as semantically meaningful.
-3. Maps are serialized with lexicographically sorted keys using one canonical JSON implementation.
-4. Duplicate set-like values are removed; ordered values preserve order.
-5. Empty optional fields normalize to omission, not a mixture of null, empty array, and empty object.
-6. Domain configuration is normalized by the registered adapter before core canonicalization.
-7. The persisted canonical JSON is compared whenever an existing fingerprint is reused. A mismatch is a fatal fingerprint conflict.
-8. The normalization algorithm has its own version. Changing it requires a new schema/identity version.
-
-### What belongs in the specification
-
-Include values that change the meaning or reproducibility of the experiment:
-
-- immutable input artifact identities;
-- domain configuration;
-- metric definitions and cutoffs;
-- experimental arm and intervention policy;
-- skill or code revision;
-- model/provider/thinking configuration for agent experiments;
-- deterministic seed when the experiment promises deterministic replay;
-- runner contract version.
-
-Do not include observations:
-
-- run ID;
-- wall-clock start and end;
-- generated metrics;
-- output artifact paths;
-- failure text;
-- reviewer judgments.
+1. The core owns the final identity algorithm and hashes only `ExecutionIdentity`; `SpecificationRecord.ID` is not part of its own hash input.
+2. The domain canonicalizer is selected by `(domain, domainSchemaVersion)` and must be retained for old readable versions.
+3. `Canonicalize(raw json.RawMessage)` is pure and deterministic. It receives no context, clock, catalog, environment, or filesystem access.
+4. Domain canonicalization decides which domain arrays are ordered and which are sets. The core never guesses by sorting arbitrary arrays.
+5. The core canonicalizes the final envelope with one documented JSON algorithm, stores the exact bytes, and compares them whenever an ID is reused.
+6. Identity-scheme changes are explicit. A published identity is never silently reinterpreted.
+7. Display names, notes, labels, source paths, and other presentation metadata are excluded from identity.
+8. Actual runner build, resolved model version, host environment, timestamps, output paths, failures, observations, and judgments belong to runs or attempts, not the execution identity.
+9. Requested model/provider policy, intervention revision, immutable code or skill revision, measurement definitions, controlled factors, and deterministic seeds belong in identity when they change the intended experiment.
+10. Prototype RAG fingerprints and codesign config hashes are test evidence only. The target identity scheme does not need to reproduce them.
 
 ## Artifact model
 
 ```go
-type Ref struct {
+type ArtifactRef struct {
     Role          string            `json:"role"`
     Kind          string            `json:"kind"`
-    ID            string            `json:"id"`
-    ContentHash   string            `json:"content_hash,omitempty"`
-    SchemaVersion string            `json:"schema_version,omitempty"`
+    ID            string            `json:"id,omitempty"`
+    Digest        string            `json:"digest,omitempty"`
+    SizeBytes     *int64            `json:"sizeBytes,omitempty"`
+    SchemaVersion string            `json:"schemaVersion,omitempty"`
     URI           string            `json:"uri,omitempty"`
-    MediaType     string            `json:"media_type,omitempty"`
+    MediaType     string            `json:"mediaType,omitempty"`
+    Producer      string            `json:"producer,omitempty"`
     Metadata      map[string]string `json:"metadata,omitempty"`
 }
 ```
 
-The core validates identity completeness and hash syntax. A domain adapter validates semantic lineage through an `ArtifactCatalog`:
+Artifact rules:
+
+1. File outputs require a digest and byte size before a successful terminal summary is accepted.
+2. Directory outputs require a versioned tree manifest and digest; hashing an implementation-dependent directory traversal is not sufficient.
+3. Relative URIs resolve beneath a configured project artifact root after traversal and symlink checks.
+4. External catalog references identify the catalog namespace and immutable ID. The domain validator states why that external ID is immutable and may resolve a manifest digest.
+5. The ledger records verification result and time separately from the producer's claim.
+6. Mutable paths and presentation metadata do not substitute for immutable identity.
+
+Domain contracts are split so identity construction cannot accidentally perform mutable validation:
 
 ```go
-type Catalog interface {
-    Lookup(context.Context, Ref) (Metadata, error)
+type Canonicalizer interface {
+    Domain() string
+    SchemaVersion() string
+    Canonicalize(json.RawMessage) (json.RawMessage, error)
 }
 
-type Adapter interface {
-    Name() string
-    SchemaVersion() string
-    Normalize(context.Context, json.RawMessage) (json.RawMessage, error)
-    ValidateSpecification(context.Context, spec.Specification) ValidationReport
-    ValidateArtifacts(context.Context, spec.Specification, artifacts.Catalog) ValidationReport
+type Validator interface {
+    ValidateSpecification(context.Context, ExecutionIdentity) ValidationReport
+    ValidateArtifacts(context.Context, ExecutionIdentity, ArtifactCatalog) ValidationReport
 }
 ```
 
-Examples:
+RAG may validate corpus/chunk/index lineage after its prototype schema is remodelled. Codesign may validate topology and workload support while changing its current manifest and metric shapes. Agent evaluation validates scenario, prompt, intervention, rubric, repository base, and isolation boundaries.
 
-- RAG validates that a BM25 index and embedding set belong to the selected chunk set and that the evaluation dataset belongs to the selected corpus snapshot.
-- Codesign validates that topology, workload, backend, and metric definitions are supported by the selected simulator contract.
-- Agent evaluation validates that the scenario fixture, task prompt, skill snapshot, rubric, and repository base commit form one declared experiment arm.
+## Project-local SQLite ledger
 
-## SQLite ledger
+The first implementation uses one explicit laboratory database per project, defaulting to `<project-root>/.researchctl/lab.sqlite`. A future shared catalog may index several project-local ledgers, but project identity, relative artifact paths, backup, and evidence links remain unambiguous in v1.
 
-The ledger should be a separate concern from project-file materialization. The minimum schema is:
+The schema below is a directional minimum; Phase 0 must freeze a complete migration fixture before implementation:
 
 ```sql
+CREATE TABLE lab_metadata (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE TABLE lab_specifications (
   id TEXT PRIMARY KEY,
-  fingerprint TEXT NOT NULL,
   identity_scheme TEXT NOT NULL,
   schema_version TEXT NOT NULL,
   domain TEXT NOT NULL,
   domain_schema_version TEXT NOT NULL,
-  name TEXT NOT NULL,
-  canonical_spec_json TEXT NOT NULL,
+  canonical_identity_json TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  provenance_json TEXT NOT NULL,
+  labels_json TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  UNIQUE(domain, identity_scheme, fingerprint)
+  UNIQUE(identity_scheme, id)
 );
 
 CREATE TABLE lab_runs (
   id TEXT PRIMARY KEY,
   specification_id TEXT NOT NULL REFERENCES lab_specifications(id),
-  runner_name TEXT NOT NULL,
-  runner_version TEXT,
   replicate_index INTEGER,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  parent_run_id TEXT REFERENCES lab_runs(id)
 );
 
-CREATE TABLE lab_run_events (
+CREATE TABLE lab_run_attempts (
+  id TEXT PRIMARY KEY,
   run_id TEXT NOT NULL REFERENCES lab_runs(id),
+  attempt_index INTEGER NOT NULL,
+  runner_name TEXT NOT NULL,
+  requested_runner_version TEXT,
+  resolved_runner_version TEXT,
+  environment_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(run_id, attempt_index)
+);
+
+CREATE TABLE lab_events (
+  attempt_id TEXT NOT NULL REFERENCES lab_run_attempts(id),
   sequence INTEGER NOT NULL,
   event_type TEXT NOT NULL,
-  occurred_at TEXT NOT NULL,
+  producer_sequence INTEGER,
+  producer_occurred_at TEXT,
+  recorded_at TEXT NOT NULL,
   payload_json TEXT NOT NULL,
-  PRIMARY KEY(run_id, sequence)
+  PRIMARY KEY(attempt_id, sequence)
 );
 
-CREATE TABLE lab_run_artifacts (
-  run_id TEXT NOT NULL REFERENCES lab_runs(id),
+CREATE TABLE lab_artifacts (
+  attempt_id TEXT NOT NULL REFERENCES lab_run_attempts(id),
   ordinal INTEGER NOT NULL,
   role TEXT NOT NULL,
   kind TEXT NOT NULL,
   artifact_id TEXT,
-  uri TEXT NOT NULL,
-  content_hash TEXT,
+  uri TEXT,
+  digest TEXT,
+  size_bytes INTEGER,
   schema_version TEXT,
   media_type TEXT,
+  producer TEXT,
   metadata_json TEXT NOT NULL,
-  PRIMARY KEY(run_id, ordinal)
+  verified_at TEXT,
+  verification_json TEXT NOT NULL,
+  PRIMARY KEY(attempt_id, ordinal)
 );
 
-CREATE TABLE lab_run_metrics (
-  run_id TEXT NOT NULL REFERENCES lab_runs(id),
+CREATE TABLE lab_metrics (
+  attempt_id TEXT NOT NULL REFERENCES lab_run_attempts(id),
   ordinal INTEGER NOT NULL,
   name TEXT NOT NULL,
   scope TEXT,
-  numeric_value REAL,
-  text_value TEXT,
+  value_kind TEXT NOT NULL,
+  value_json TEXT NOT NULL,
+  numeric_projection REAL,
+  text_projection TEXT,
   unit TEXT,
   metadata_json TEXT NOT NULL,
-  PRIMARY KEY(run_id, ordinal)
+  PRIMARY KEY(attempt_id, ordinal)
 );
 
-CREATE TABLE lab_run_traces (
-  run_id TEXT NOT NULL REFERENCES lab_runs(id),
+CREATE TABLE lab_traces (
+  attempt_id TEXT NOT NULL REFERENCES lab_run_attempts(id),
   trace_kind TEXT NOT NULL,
   ordinal INTEGER NOT NULL,
   trace_json TEXT NOT NULL,
-  PRIMARY KEY(run_id, trace_kind, ordinal)
+  PRIMARY KEY(attempt_id, trace_kind, ordinal)
 );
 
-CREATE TABLE lab_terminal_summaries (
-  run_id TEXT PRIMARY KEY REFERENCES lab_runs(id),
-  status TEXT NOT NULL CHECK(status IN ('succeeded','failed','cancelled')),
+CREATE TABLE lab_attempt_summaries (
+  attempt_id TEXT PRIMARY KEY REFERENCES lab_run_attempts(id),
+  status TEXT NOT NULL CHECK(status IN ('succeeded','failed','cancelled','abandoned')),
   summary_json TEXT NOT NULL,
-  finished_at TEXT NOT NULL
+  producer_finished_at TEXT,
+  recorded_at TEXT NOT NULL
 );
 
-CREATE TABLE lab_adjudications (
+CREATE TABLE lab_run_summaries (
+  run_id TEXT PRIMARY KEY REFERENCES lab_runs(id),
+  selected_attempt_id TEXT REFERENCES lab_run_attempts(id),
+  status TEXT NOT NULL CHECK(status IN ('succeeded','failed','cancelled','abandoned')),
+  summary_json TEXT NOT NULL,
+  recorded_at TEXT NOT NULL
+);
+
+CREATE TABLE lab_reviews (
   id TEXT PRIMARY KEY,
   run_id TEXT NOT NULL REFERENCES lab_runs(id),
   subject_kind TEXT NOT NULL,
   subject_id TEXT NOT NULL,
-  decision TEXT NOT NULL CHECK(decision IN ('accepted','revised','rejected')),
+  decision TEXT NOT NULL,
+  supersedes_review_id TEXT REFERENCES lab_reviews(id),
   reviewer TEXT,
-  evidence_json TEXT NOT NULL,
+  review_json TEXT NOT NULL,
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE lab_run_imports (
+  source_namespace TEXT NOT NULL,
+  external_run_id TEXT NOT NULL,
+  run_id TEXT NOT NULL REFERENCES lab_runs(id),
+  export_digest TEXT NOT NULL,
+  imported_at TEXT NOT NULL,
+  PRIMARY KEY(source_namespace, external_run_id),
+  UNIQUE(export_digest)
 );
 ```
 
-Add triggers that reject updates and deletes of specifications, runs, events, artifacts, traces, terminal summaries, and adjudications. Metrics should also be append-only; corrections create a new metric record or adjudication rather than rewriting history.
+Project/run links use the stable project ID added to `ResearchProjectSpec` and the existing graph experiment ID. They are project-local but still explicit records.
 
-### Run lifecycle
+Every evidence table receives update/delete rejection triggers. Service methods also reject post-terminal writes. SQLite triggers provide **application-enforced append-only semantics**, not tamper-proof storage: a database owner can alter the file or remove triggers. If stronger audit guarantees become necessary, add hash-chained events and signed exports as a later threat-modelled feature.
+
+SQLite initialization must explicitly configure and test foreign keys, busy timeout, journal mode, transaction isolation, and read-only `query_only` behavior. Opening read-only must not create the database, its parent directory, migration rows, or WAL files.
+
+### Run and attempt lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Created
-    Created --> Submitted: start
-    Submitted --> Running: runner_started
+    [*] --> RunCreated
+    RunCreated --> AttemptCreated: start or retry
+    AttemptCreated --> Submitted: process accepted
+    AttemptCreated --> Failed: launch failure
+    Submitted --> Running: runner started
+    Submitted --> Cancelled: cancelled before start
     Running --> Running: event/artifact/metric/trace
-    Running --> Succeeded: terminal summary
-    Running --> Failed: terminal summary
-    Running --> Cancelled: terminal summary
-    Succeeded --> Adjudicated: human review
-    Failed --> Adjudicated: human review
-    Cancelled --> Adjudicated: human review
+    Running --> Succeeded: verified terminal summary
+    Running --> Failed: runner or verification failure
+    Running --> Cancelled: cancellation acknowledged
+    Running --> Abandoned: lease/owner lost
+    Failed --> AttemptCreated: retry same run
+    Cancelled --> AttemptCreated: retry same run
+    Abandoned --> AttemptCreated: recover/retry
+    Succeeded --> RunSucceeded: select successful attempt
+    Failed --> RunFailed: close without retry
+    Cancelled --> RunCancelled: close without retry
+    Abandoned --> RunAbandoned: close without retry
 ```
 
-Current state is derived from ordered events and terminal summary existence. Do not repeatedly mutate a `status` column as the authority.
+Authoritative state is derived from attempts, ordered ledger events, and write-once summaries. Producer sequence and timestamps are evidence, not ledger authority. A retry never appends to a terminal attempt.
 
 ## Laboratory API
 
 ```go
+type OpenMode string
+const (
+    OpenReadOnly OpenMode = "read-only"
+    OpenReadWrite OpenMode = "read-write"
+    OpenExecute OpenMode = "execute"
+)
+
 type OpenOptions struct {
-    Database       string
-    AllowWrites    bool
-    AllowExecution bool
+    ProjectRoot string
+    Database    string // defaults to <ProjectRoot>/.researchctl/lab.sqlite
+    ArtifactRoot string // defaults to <ProjectRoot>/.researchctl/artifacts
+    Mode        OpenMode
 }
 
-type Laboratory struct {
-    specs     SpecificationStore
-    runs      RunStore
-    artifacts artifacts.Catalog
-    domains   *domain.Registry
-    runners   *runner.Registry
-}
-
-func OpenSQLite(OpenOptions) (*Laboratory, error)
-func (l *Laboratory) Validate(context.Context, spec.Specification) ValidationReport
-func (l *Laboratory) Persist(context.Context, spec.Specification) (PersistResult, error)
-func (l *Laboratory) Start(context.Context, spec.Specification, StartOptions) (*Run, error)
-func (l *Laboratory) ImportManifest(context.Context, manifest.Manifest) (*Run, error)
-func (l *Laboratory) Complete(context.Context, runID string, TerminalSummary) error
-func (l *Laboratory) Adjudicate(context.Context, Adjudication) error
+func OpenProject(OpenOptions) (*Laboratory, error)
+func (l *Laboratory) Canonicalize(context.Context, DraftSpecification) (ExecutionIdentity, error)
+func (l *Laboratory) Validate(context.Context, ExecutionIdentity) ValidationReport
+func (l *Laboratory) Persist(context.Context, SpecificationRecord) (PersistResult, error)
+func (l *Laboratory) CreateRun(context.Context, string, RunOptions) (*Run, error)
+func (l *Laboratory) StartAttempt(context.Context, string, StartOptions) (*Attempt, error)
+func (l *Laboratory) ImportRunExport(context.Context, RunExport, ImportOptions) (ImportResult, error)
+func (l *Laboratory) ExportRun(context.Context, string) (RunExport, error)
+func (l *Laboratory) Review(context.Context, Review) error
 ```
 
-Opening an existing laboratory should not run migrations implicitly. Schema creation and migration use explicit CLI commands:
+The public service is narrow; event allocation, artifact verification, attempt completion, and run closure are mediated by an internal observation sink so runners cannot bypass lifecycle checks.
+
+Opening an existing laboratory never runs migrations implicitly. Schema creation and migration use explicit commands and default project-local paths:
 
 ```bash
-researchctl lab init --db research/lab.sqlite
-researchctl lab migrate --db research/lab.sqlite --dry-run
-researchctl lab migrate --db research/lab.sqlite
+researchctl lab init --project project.js
+researchctl lab migrate --project project.js --dry-run
+researchctl lab migrate --project project.js
+researchctl lab status --project project.js --read-only
 ```
 
-Read-only workbench and report commands must be able to open the database without mutation.
+Read-only workbench and report commands open SQLite in actual read-only/query-only mode and fail clearly when the schema version is unsupported.
 
-## Generic run manifest
+## Separate exchange contracts
 
-All runners emit one envelope. Domain-specific details live under `domainPayload` and domain-specific trace records.
+Three versioned contracts must not be conflated:
+
+1. `researchctl-execution-spec/v1` is the canonical identity-bearing request.
+2. `researchctl-run-export/v1` is a completed or terminal portable run bundle.
+3. The live runner protocol is an ephemeral request/response/event stream whose frames are ingested into the ledger.
+
+A run export includes the complete canonical specification so it can be imported into an empty project-local ledger:
 
 ```yaml
-schemaVersion: researchctl-run-manifest/v1
-runId: run-01J...
+schemaVersion: researchctl-run-export/v1
+source:
+  namespace: agent-eval-local
+  externalRunId: holdout-2026-07-15-01
 specification:
-  id: spec-...
-  fingerprint: sha256:...
-  domain: agent-eval
-  domainSchemaVersion: agent-eval/v1
-runner:
-  name: pi-agent-eval
-  version: git:abc123
-status: succeeded
-startedAt: 2026-07-15T14:00:00Z
-finishedAt: 2026-07-15T14:32:00Z
-artifacts:
-  - role: native-transcript
-    kind: pi-session-jsonl
-    uri: runs/run-01J/session.jsonl
-    contentHash: sha256:...
-  - role: normalized-transcript
-    kind: minitrace-archive
-    uri: runs/run-01J/minitrace/
-  - role: diary
-    kind: markdown
-    uri: runs/run-01J/diary.md
-metrics:
-  - name: acceptance_score
-    numericValue: 1
-    unit: ratio
-  - name: tool_failures
-    numericValue: 3
-    unit: count
-terminalSummary:
-  outcome: passed
-  notes: "Exact PR session identified with turn evidence."
-domainPayload: {}
+  id: sha256:...
+  identityScheme: researchctl-execution-identity/v1
+  canonicalIdentity:
+    schemaVersion: researchctl-execution-spec/v1
+    domain: agent-eval
+    domainSchemaVersion: agent-eval/v1
+    inputs: []
+    domainConfig: {}
+    requestedMeasures: []
+  displayName: Cross-workspace session discovery
+run:
+  id: run-01J...
+  replicateIndex: 1
+attempts:
+  - id: attempt-01J...
+    index: 1
+    runner:
+      name: pi-agent-eval
+      requestedVersion: git:abc123
+      resolvedVersion: git:abc123
+    environment: {}
+    events: []
+    artifacts:
+      - role: native-transcript
+        kind: pi-session-jsonl
+        uri: runs/run-01J/session.jsonl
+        digest: sha256:...
+        sizeBytes: 301204
+    metrics:
+      - name: acceptance_score
+        valueKind: number
+        value: 1
+        unit: ratio
+      - name: failures_by_kind
+        valueKind: object
+        value: {tool_schema: 0, hidden_subprocess: 1}
+        unit: count
+    traces: []
+    terminalSummary:
+      status: succeeded
+      recordedAt: 2026-07-15T14:32:00Z
+      payload: {outcome: passed}
+runSummary:
+  status: succeeded
+  selectedAttemptId: attempt-01J...
+  payload: {notes: "Exact PR session identified with turn evidence."}
 ```
 
-`researchctl experiment import-manifest` should become domain-neutral. The importer validates the envelope, checks the specification and artifact identities, writes ledger rows transactionally, and creates a project/run link. It should preserve `--dry-run`, but real import must be implemented.
+The importer canonicalizes and verifies the embedded execution identity, verifies available artifact digests, validates graph links, and writes the entire import transactionally. `(source.namespace, externalRunId)` and the canonical export digest make import idempotent. Reimporting identical bytes returns the existing run; reusing an external ID with different bytes is a conflict. `--dry-run` reports every planned row, path verification, warning, and conflict.
 
 ## Project graph integration
 
-Do not mutate authored `project.js` when a run completes. JavaScript source is not a safe machine-edit target, and the current import command is dry-run-only for good reason.
-
-Instead add project/run links to the laboratory database:
+Add a required stable `ID` to `ResearchProjectSpec`. The existing `ExperimentSpec.ID` remains the graph-experiment identity. The graph experiment may point to an execution-spec source path or builder output, but completed runs are linked in the project-local ledger rather than written back into JavaScript.
 
 ```sql
 CREATE TABLE project_experiment_runs (
-  project_identity TEXT NOT NULL,
+  project_id TEXT NOT NULL,
   experiment_id TEXT NOT NULL,
   run_id TEXT NOT NULL REFERENCES lab_runs(id),
   relation TEXT NOT NULL DEFAULT 'evidence',
   created_at TEXT NOT NULL,
-  PRIMARY KEY(project_identity, experiment_id, run_id, relation)
+  PRIMARY KEY(project_id, experiment_id, run_id, relation)
 );
 ```
 
-The project graph loader remains authoritative for goals and hypotheses. Renderer and workbench join the graph with linked immutable runs. A user can later promote a run into an authored `EvidenceSpec` or decision when interpretation is stable.
-
-Proposed commands:
+Loading a project verifies that the database metadata project ID matches the authored project ID. Renderer and workbench join the graph with linked runs. A person may later promote stable interpretation into an authored `EvidenceSpec` or decision, but raw execution observations remain in the ledger.
 
 ```bash
+researchctl experiment import-run \
+  --project project.js \
+  --experiment EXP-XWORKSPACE \
+  --dry-run run-export.yaml
+
 researchctl experiment attach-run \
   --project project.js \
   --experiment EXP-XWORKSPACE \
   --run run-01J...
 
-researchctl render R-SKILL \
-  --project project.js \
-  --lab research/lab.sqlite
+researchctl render R-SKILL --project project.js
 ```
 
 ## Runner architecture
 
-### In-process runner
+### In-process reference runner
 
-Keep an in-process adapter for current codesign compatibility. It wraps `experimentjs.RunFile`, converts its output into the generic manifest, and appends events through the laboratory.
+The codesign prototype becomes a disposable reference workload. Reshape its run specification, metrics, and artifact output as needed, then execute it through the same observation sink used by external runners. It does not need to preserve the current command flags, config hash, manifest layout, or artifact tree.
 
-### External runner
+### External runner framing
 
-RAG and agent-evaluation executors should not become core CLI dependencies. Use an NDJSON stdio protocol:
+Reuse devctl v2's proven transport conventions where practical: handshake first, request/response correlation, declared operations, deadline context, stream IDs, stderr for logs, and clean NDJSON stdout. Define laboratory semantics as a versioned operation over that framing rather than pretending generic devctl events already provide run lifecycle semantics.
 
 ```json
-{"type":"handshake","protocol":"researchctl-runner/v1","runner":"agent-eval","version":"git:abc"}
-{"type":"request","id":"req-1","operation":"start","runId":"run-01J","specification":{}}
-{"type":"event","runId":"run-01J","sequence":1,"kind":"worker_started","payload":{}}
-{"type":"artifact","runId":"run-01J","role":"transcript","uri":"runs/run-01J/session.jsonl","contentHash":"sha256:..."}
-{"type":"metric","runId":"run-01J","name":"acceptance_score","numericValue":1,"unit":"ratio"}
-{"type":"summary","runId":"run-01J","status":"succeeded","payload":{}}
+{"type":"handshake","protocol_version":"v2","plugin_name":"agent-eval","capabilities":{"ops":["lab.run.v1"],"streams":["lab.observations.v1"]}}
+{"type":"request","request_id":"req-1","op":"lab.run.v1","ctx":{"repo_root":"/workspace","deadline_ms":3600000,"dry_run":false},"input":{"run_id":"run-01J","attempt_id":"attempt-01J","specification":{}}}
+{"type":"response","request_id":"req-1","ok":true,"output":{"stream_id":"stream-1"}}
+{"type":"event","stream_id":"stream-1","event":"lab.lifecycle","producer_sequence":1,"payload":{"kind":"worker_started"}}
+{"type":"event","stream_id":"stream-1","event":"lab.artifact","producer_sequence":2,"payload":{"role":"transcript","uri":"runs/run-01J/session.jsonl","digest":"sha256:...","sizeBytes":301204}}
+{"type":"event","stream_id":"stream-1","event":"lab.metric","producer_sequence":3,"payload":{"name":"acceptance_score","valueKind":"number","value":1,"unit":"ratio"}}
+{"type":"event","stream_id":"stream-1","event":"lab.summary","producer_sequence":4,"payload":{"status":"succeeded"}}
+{"type":"event","stream_id":"stream-1","event":"end","ok":true}
 ```
 
-The process runner enforces:
+The laboratory assigns run ID, attempt ID, and ledger sequence before launching the process. It retains producer sequence separately. The process controller enforces frame-size limits, exact request/stream ownership, schema validation, deadline/cancellation, process-group termination, stderr capture, artifact path boundaries, secret redaction policy, and one terminal attempt summary. A runner crash, protocol violation, timeout, or artifact verification failure creates a failed or abandoned attempt through the controller even when no producer summary arrives.
 
-- one handshake before requests;
-- exact run ID matching;
-- monotonically increasing sequence numbers;
-- bounded frame sizes;
-- no stdout contamination;
-- cancellation through context and process termination;
-- stderr capture as an artifact;
-- terminal summary exactly once.
+Security is part of this phase, not deferred work. Runner discovery uses an explicit project configuration or allowlist; untrusted JavaScript cannot select arbitrary executables, environment variables, or host paths.
 
-A future implementation can reuse the devctl protocol if it provides the same lifecycle and artifact semantics. Do not invent a second incompatible protocol without comparing them explicitly.
-
-## Domain adapter contracts
+## Domain adapter and runner contracts
 
 ```go
-type Adapter interface {
+type Runner interface {
     Name() string
-    SchemaVersion() string
-    Normalize(context.Context, json.RawMessage) (json.RawMessage, error)
-    ValidateSpecification(context.Context, spec.Specification) ValidationReport
-    ValidateArtifacts(context.Context, spec.Specification, artifacts.Catalog) ValidationReport
+    Domains() []DomainVersion
+    Start(context.Context, AttemptRequest, ObservationSink) error
 }
 
-type ExperimentRunner interface {
-    Name() string
-    Domains() []string
-    Start(context.Context, RunRequest, EventSink) (manifest.Manifest, error)
+type ObservationSink interface {
+    AppendEvent(context.Context, EventInput) (Event, error)
+    RecordArtifact(context.Context, ArtifactInput) (Artifact, error)
+    RecordMetric(context.Context, MetricInput) (Metric, error)
+    RecordTrace(context.Context, TraceInput) (Trace, error)
+    CompleteAttempt(context.Context, AttemptSummary) error
 }
 ```
 
-The existing plugin registry should either grow dedicated domain/runner registries or the laboratory should own them. Do not add runners to `pkg/research/plugin.Registry` merely because it is named “plugin”; its current responsibilities are rendering and graph review, not execution security.
+The laboratory owns versioned canonicalizer, validator, and runner registries. The existing `pkg/research/plugin.Registry` remains focused on graph review, rendering, sources, and views; execution capabilities have a different security and lifecycle boundary.
 
-## JavaScript API
+## JavaScript API and capability split
 
-Extend `require("researchctl")` with generic experiment and laboratory builders while preserving the current project builder.
+`require("researchctl")` remains pure. It may build a graph project and execution specifications, but loading a project for validation, status, rendering, or filesystem planning cannot open a database or launch a process.
 
 ```js
 const research = require("researchctl");
+const agentEval = require("agent-eval");
 
-const spec = research.experiment("Cross-workspace session discovery")
-  .domain("agent-eval", "agent-eval/v1")
-  .input("scenario", research.artifact("scenario", "sha256:..."))
-  .input("skill", research.artifact("skillSnapshot", "git:064f187"))
-  .input("rubric", research.artifact("rubric", "sha256:..."))
-  .factor("arm", "skill-diary")
-  .factor("model", "gpt-5.6-terra")
-  .metric("acceptance_score", m => m.unit("ratio").required())
-  .metric("tool_failures", m => m.unit("count").required())
-  .provenance(p => p.source("evals/project.js").tag("scenario", "cross-workspace"))
+const domainPlan = agentEval.scenario("Cross-workspace session discovery")
+  .prompt(agentEval.artifact("prompt", "sha256:..."))
+  .skill(agentEval.artifact("skill-snapshot", "sha256:..."))
+  .rubric(agentEval.artifact("rubric", "sha256:..."))
+  .arm("skill-diary")
+  .requestedModel("umans-glm-5.2")
   .build();
 
-const lab = research.lab({
-  database: "research/lab.sqlite",
-  allowWrites: true,
-  allowExecution: true,
-});
-
-const validation = lab.validate(spec);
-if (!validation.ok) throw new Error(JSON.stringify(validation.issues));
-
-const persisted = lab.persist(spec);
-const run = lab.start(spec, { runner: "agent-eval", replicate: 1 });
+const spec = research.execution("Cross-workspace session discovery")
+  .domain(domainPlan)
+  .measure("acceptance_score", m => m.unit("ratio").required())
+  .measure("failures_by_kind", m => m.valueKind("object").unit("count"))
+  .build();
 ```
 
-### JavaScript safety and representation
+A separate module contains privileged operations and is registered only in explicitly capable runtimes such as the trusted REPL or a dedicated execution command:
+
+```js
+const lab = require("researchctl/lab");
+const opened = lab.openProject({root: ".", mode: "execute"});
+const persisted = opened.persist(spec);
+const run = opened.createRun(persisted.id, {replicate: 1});
+opened.startAttempt(run.id, {runner: "agent-eval"});
+```
+
+Safety rules:
 
 - Builders remain pure Go-backed references hidden behind typed wrappers.
-- `.build()` returns an immutable specification wrapper.
-- `lab` methods are the only side-effecting operations.
-- Opening a lab defaults to read-only and execution-disabled.
-- Domain modules return a typed domain plan that the generic builder accepts; they do not expose arbitrary JSON as the primary path.
-- TypeScript declarations are generated and checked for parity with runtime exports.
+- `.build()` returns an immutable wrapper around identity-bearing bytes plus separate display metadata.
+- `projectio.LoadProjectJS` enables `researchctl` but never `researchctl/lab`.
+- CLI execution and trusted workbench runtimes opt into the privileged module explicitly.
+- The privileged module still honors laboratory open mode, runner allowlists, project path boundaries, and secret policy.
+- Domain modules return typed domain plans; arbitrary JSON is an escape hatch for schema tooling, not the primary API.
+- TypeScript declarations and runtime export parity are tested separately for pure and privileged modules.
 
-## Domain integration 1: codesign
+## Domain integration 1: codesign-derived reference workload
 
-The existing codesign JS runner becomes the first compatibility adapter:
+Codesign is the first walking-skeleton workload because it already produces structured events, scalar and map-valued metrics, and artifacts. It is not a compatibility target. Its API and output model may be simplified to make the shared contracts coherent:
 
 ```js
 const research = require("researchctl");
@@ -696,24 +757,25 @@ const plan = codesign.runSpec("Offload break-even")
   .metrics(m => m.latencyP95("latency_p95"))
   .build();
 
-const spec = research.experiment("Offload break-even")
+const spec = research.execution("Offload break-even")
   .domain(plan)
-  .metric("latency_p95", m => m.unit("ns").required())
+  .measure("latency_p95", m => m.valueKind("number").unit("ns").required())
+  .measure("utilization_by_device", m => m.valueKind("object").unit("ratio"))
   .build();
 ```
 
-Migration steps:
+Remodelling steps:
 
-1. Wrap `experimentjs.RunFile` in `codesign.AdapterRunner`.
-2. Convert existing `RunManifest` into the generic manifest envelope.
-3. Preserve current artifact layout during the compatibility period.
-4. Make `researchctl experiment run` select the codesign adapter when the input exports a codesign domain plan.
-5. Move `PlanManifestImport` to a codesign adapter package and test generic import parity.
-6. Deprecate codesign-only flags only after generic runner parity.
+1. Characterize one existing run, including map-valued metrics, as design evidence.
+2. Write a new `researchctl-run-export/v1` fixture from that evidence; do not adapt the legacy manifest as the permanent core schema.
+3. Implement the first offline import, project link, and CLI query vertical slice.
+4. Reshape the codesign runner behind `ObservationSink`, letting the laboratory allocate run and attempt identity.
+5. Replace the current artifact layout with project-root-relative, digest-verified outputs if that simplifies invariants.
+6. Delete the codesign-specific bridge and flags once the new vertical slice covers the useful prototype behavior; no compatibility window is required.
 
-## Domain integration 2: RAG
+## Domain integration 2: remodelled RAG domain
 
-RAG retains its typed builder:
+RAG retains typed domain vocabulary, but its current database columns, fingerprints, façade, and builder details are prototype inputs rather than migration constraints:
 
 ```js
 const research = require("researchctl");
@@ -733,19 +795,19 @@ const ragPlan = rag.experiment("TTC hybrid retrieval")
   .metrics(m => m.precisionAt(5, 10).recallAt(10).ndcgAt(10).mrr())
   .build();
 
-const spec = research.experiment("TTC hybrid retrieval")
+const spec = research.execution("TTC hybrid retrieval")
   .domain(ragPlan)
   .build();
 ```
 
-Migration steps:
+Remodelling steps:
 
-1. Freeze and test the current RAG canonical specification/fingerprint behavior.
-2. Add a RAG adapter that normalizes the existing domain plan and validates artifact lineage against the RAG catalog.
-3. Import existing specifications/runs through a versioned migration preserving legacy IDs as external identities.
-4. Keep RAG artifact tables and retrieval executor in `rag-evaluation-system`.
-5. Replace RAG's internal run service only after generic ledger parity tests pass.
-6. Commit or supersede the currently untracked `pkg/raglab/laboratory.go`; do not depend on an untracked file from researchctl.
+1. Extract the useful invariants from the prototype: immutable artifact lineage, pure typed authoring, distinct runs, ordered events, write-once summaries, and read-only open.
+2. Design a RAG domain payload against the new execution identity rather than copying RAG table columns into the core.
+3. Decide which RAG artifacts remain in a domain catalog and give each a verifiable immutable manifest identity.
+4. Implement canonicalization and lineage validation against that remodelled catalog.
+5. Execute one TTC-style baseline through the generic run/attempt and observation contracts.
+6. Replace or delete the prototype run service and untracked laboratory façade after the new path passes domain tests. Existing prototype fingerprints and row IDs need not survive.
 
 ## Domain integration 3: coding-agent skill evaluation
 
@@ -765,11 +827,11 @@ const scenario = agentEval.scenario("Cross-workspace discovery")
   .acceptance("acceptance.sh")
   .build();
 
-const spec = research.experiment("go-minitrace skill evaluation")
+const spec = research.execution("go-minitrace skill evaluation")
   .domain(scenario)
-  .metric("acceptance_score", m => m.unit("ratio").required())
-  .metric("tool_failures", m => m.unit("count").required())
-  .metric("time_to_first_query", m => m.unit("seconds"))
+  .measure("acceptance_score", m => m.valueKind("number").unit("ratio").required())
+  .measure("failures_by_kind", m => m.valueKind("object").unit("count").required())
+  .measure("time_to_first_query", m => m.valueKind("number").unit("seconds"))
   .build();
 ```
 
@@ -777,7 +839,7 @@ The runner produces:
 
 ```text
 runs/<run-id>/
-├── manifest.yaml
+├── run-export.yaml
 ├── prompt.md
 ├── skill-snapshot/
 ├── native-session.jsonl
@@ -803,7 +865,7 @@ Generic workbench views:
 - artifacts and hashes;
 - metric table and comparisons;
 - terminal summary;
-- adjudication queue;
+- candidate-review and superseding-review queue;
 - project evidence attachment.
 
 Domain panels:
@@ -818,216 +880,386 @@ The generic server must render unknown domain payloads as structured JSON rather
 
 ### Decision: researchctl owns the generic laboratory kernel
 
-- **Context:** researchctl already owns the research graph, JS authoring, validation, rendering, deterministic workspace generation, and workbench.
-- **Options considered:** keep separate ledgers in every domain; create a new repository; put the generic ledger in researchctl.
-- **Decision:** implement the generic laboratory kernel in researchctl.
-- **Rationale:** this places execution evidence beside the graph that interprets it and reuses existing UI/reporting surfaces.
-- **Consequences:** researchctl gains a SQLite subsystem and runner security boundary; domain projects import stable generic packages or communicate by manifest/protocol.
-- **Status:** proposed.
+- **Context:** researchctl already owns the graph, project loading, validation, rendering, deterministic workspace generation, CLI, and workbench.
+- **Options considered:** separate ledgers in every domain; a new repository; a kernel inside researchctl.
+- **Decision:** implement the kernel in researchctl, keeping the initial public package narrow and implementation packages internal.
+- **Rationale:** execution evidence belongs beside the graph that interprets it, and premature extraction would duplicate CLI, JS, and workbench integration.
+- **Consequences:** researchctl gains SQLite and runner security responsibilities; extraction remains possible after multiple domains prove the boundary.
+- **Status:** accepted.
 
-### Decision: keep the research graph mutable and the run ledger append-only
+### Decision: prototypes inform the design but do not constrain it
 
-- **Context:** hypotheses and decisions evolve, while executed evidence must not change.
-- **Options considered:** make the whole project immutable; store runs directly in project files; separate graph and ledger.
-- **Decision:** separate mutable graph from append-only ledger and link them by project/experiment/run records.
-- **Rationale:** this preserves honest run history without preventing research interpretation from evolving.
-- **Consequences:** renderer/workbench must join two sources; authored project.js never needs machine mutation after a run.
-- **Status:** proposed.
+- **Context:** codesign and RAG were prototypes, and preserving their identities, schemas, layouts, or commands would force accidental complexity into the target.
+- **Options considered:** strict backward compatibility; one-time import compatibility; clean remodelling and hard cutover.
+- **Decision:** prefer coherent target contracts and permit hard cutovers. Preserve prototype fixtures only as evidence of real data shapes and failure modes.
+- **Rationale:** there is no deployment requirement for compatibility, and the ticket should not create one implicitly.
+- **Consequences:** old fingerprints and commands may disappear; any future compatibility requirement must be stated, scoped, and tested separately.
+- **Status:** accepted.
 
-### Decision: domain DSLs compile into one generic specification
+### Decision: keep the research graph mutable and the ledger append-only
 
-- **Context:** a fully generic DSL would lose RAG/codesign type safety; putting RAG concepts in the core would make it non-generic.
-- **Options considered:** one untyped JSON DSL; one core DSL containing every domain; typed domain builders compiling to a generic envelope.
-- **Decision:** keep domain builders and compile their immutable output into the generic specification.
-- **Rationale:** authors retain domain vocabulary while the ledger receives one stable contract.
-- **Consequences:** adapters must maintain JS/Go parity and version their normalized domain payloads.
-- **Status:** proposed.
+- **Context:** hypotheses and decisions evolve, while recorded execution observations must not be rewritten by ordinary application paths.
+- **Options considered:** make the whole project immutable; store runs in project files; separate graph and ledger.
+- **Decision:** separate the mutable graph from a project-local append-only ledger and link them by stable project, experiment, and run IDs.
+- **Rationale:** this preserves history without preventing interpretation from evolving or machine-editing authored JavaScript.
+- **Consequences:** `ResearchProjectSpec` needs a stable ID; renderer and workbench join two sources.
+- **Status:** accepted.
 
-### Decision: use generic manifests as the primary cross-repository boundary
+### Decision: core owns execution identity; domains own pure canonicalization
 
-- **Context:** importing every domain runner creates dependency cycles and release coupling.
-- **Options considered:** compile all domains into researchctl; Go plugins; manifests plus external runner protocol.
-- **Decision:** manifests are required; external NDJSON runners are the default cross-repository execution path; in-process runners are compatibility optimizations.
-- **Rationale:** a versioned data contract is easier to test, archive, and migrate than a shared process image.
-- **Consequences:** protocol conformance and schema migration tests become release-critical.
-- **Status:** proposed.
+- **Context:** core-owned generic sorting leaks semantic guesses, while domain-owned final hashes fragment identity rules and complicate tooling.
+- **Options considered:** core normalizes everything; each domain calculates final IDs; domains canonicalize payloads and core hashes the versioned envelope.
+- **Decision:** domain canonicalizers produce deterministic payload bytes without I/O; the core canonicalizes and hashes the final envelope.
+- **Rationale:** domain semantics remain local while one inspectable identity scheme governs the ecosystem.
+- **Consequences:** canonicalizers are versioned and retained; display metadata is excluded; prototype identities need not be reproduced.
+- **Status:** accepted.
+
+### Decision: distinguish scientific runs from operational attempts
+
+- **Context:** launch failures, retries, crashes, timeouts, and cancellation races cannot be represented honestly by a single idealized run lifecycle.
+- **Options considered:** every process attempt is a run; mutate one run across retries; run plus attempt records.
+- **Decision:** one run represents a scientific replicate and has one or more immutable attempts.
+- **Rationale:** this separates experimental repetition from orchestration recovery and matches the observed agent-evaluation launch failures.
+- **Consequences:** events and raw observations attach to attempts; the run summary selects or explains terminal attempts.
+- **Status:** accepted.
+
+### Decision: separate execution specifications, run exports, and live framing
+
+- **Context:** one “manifest” cannot simultaneously serve identity, online streaming, and self-contained offline import without ambiguity.
+- **Options considered:** one universal manifest; database-only integration; three versioned contracts.
+- **Decision:** define an execution-spec schema, a completed-run-export schema, and a live protocol operation.
+- **Rationale:** each contract gains clear completeness, authority, and idempotency rules.
+- **Consequences:** runners do not directly dictate ledger rows; offline exports include canonical spec bytes; import digests become first-class.
+- **Status:** accepted.
+
+### Decision: default to a project-local laboratory
+
+- **Context:** a shared database introduces unresolved project identity, relative path, backup, and ownership questions.
+- **Options considered:** one global ledger; user-selected shared DB; project-local DB with later federation.
+- **Decision:** default to `<project>/.researchctl/lab.sqlite` and a project-local artifact root.
+- **Rationale:** v1 becomes portable, bounded, and easy to back up; a later catalog can federate read models.
+- **Consequences:** projects need stable IDs and explicit export/import for movement between roots.
+- **Status:** accepted.
+
+### Decision: use structured JSON as the authoritative metric value
+
+- **Context:** existing codesign metrics already emit maps, while numeric/text-only columns lose data.
+- **Options considered:** scalar-only metrics; domain-specific metric tables; canonical JSON plus optional scalar projections.
+- **Decision:** store canonical `value_json` and `value_kind`, with numeric/text projections for indexing.
+- **Rationale:** this preserves scalar, object, array, and distribution-like outputs without domain leakage.
+- **Consequences:** comparison code validates compatible value kinds and units rather than assuming every metric is a float.
+- **Status:** accepted.
+
+### Decision: isolate privileged JavaScript laboratory capabilities
+
+- **Context:** project loading executes trusted JavaScript for validation and rendering; exposing process/database operations from the same module makes reads unexpectedly side-effecting.
+- **Options considered:** one module with flags; CLI-only execution; pure `researchctl` plus explicitly enabled `researchctl/lab`.
+- **Decision:** keep `researchctl` pure and register `researchctl/lab` only in trusted execution-capable runtimes.
+- **Rationale:** capability availability becomes structural rather than dependent only on runtime booleans.
+- **Consequences:** project loader and normal validators cannot execute; DTS and module-parity tests cover both surfaces separately.
+- **Status:** accepted.
+
+### Decision: reuse devctl v2 framing conventions with lab-specific semantics
+
+- **Context:** devctl already solves handshake, request correlation, streams, deadlines, and stdout contamination, but it does not define laboratory lifecycle or evidence.
+- **Options considered:** invent a new protocol; use devctl unchanged; share framing and define `lab.run.v1` operations/events.
+- **Decision:** directly reuse `github.com/go-go-golems/devctl/pkg/protocol` v2 frame types and validation conventions, define `lab.run.v1`/`lab.observations.v1` payloads in researchctl, and implement a laboratory-specific supervisor rather than reusing `devctl/pkg/runtime` unchanged.
+- **Rationale:** the public protocol package is small and already supplies the correct envelope, while the current runtime lacks laboratory frame-size, environment, artifact, terminal-summary, and recovery enforcement.
+- **Consequences:** researchctl gains a devctl protocol dependency; later supervisor extraction remains possible after both tools' security contracts align.
+- **Status:** accepted.
 
 ### Decision: opening a laboratory never performs implicit migrations
 
 - **Context:** read-only commands and workbench sessions must not alter evidence stores.
 - **Options considered:** auto-migrate on open; explicit init/migrate commands.
-- **Decision:** migrations are explicit and support dry-run.
-- **Rationale:** this matches the RAG laboratory's safety boundary and makes operational changes reviewable.
-- **Consequences:** users must run migration commands during upgrades; errors must clearly name required migration versions.
-- **Status:** proposed.
+- **Decision:** migrations are explicit and support dry-run; read-only uses actual SQLite read-only/query-only configuration.
+- **Rationale:** operational changes remain reviewable and tests can prove that reads create no files or WAL state.
+- **Consequences:** upgrade errors must name the required migration and remediation command.
+- **Status:** accepted.
 
-### Decision: automated judgments require adjudication
+### Decision: automated judgments remain candidates until reviewed
 
-- **Context:** RAG relevance labels and agent-evaluator issue cards can be plausible but wrong.
-- **Options considered:** trust evaluator output; store only human judgments; store candidates and append adjudications.
-- **Decision:** preserve candidate output and append human adjudication.
-- **Rationale:** this keeps automation useful without allowing it to redefine truth silently.
-- **Consequences:** the workbench needs an adjudication queue and reports must distinguish candidate from accepted results.
-- **Status:** proposed.
+- **Context:** RAG labels and agent-evaluator findings can be plausible but wrong, while deterministic acceptance checks may be mechanically authoritative.
+- **Options considered:** trust all automation; require review for every value; distinguish deterministic validations from candidate judgments.
+- **Decision:** deterministic validations retain their measured result; interpretive judgments remain candidates and receive append-only reviews that may supersede earlier reviews.
+- **Rationale:** automation stays useful without silently redefining human conclusions.
+- **Consequences:** reports and workbench distinguish measurement, candidate interpretation, and current reviewed interpretation.
+- **Status:** accepted.
 
 ## Implementation plan
 
-## Phase 0: Contract freeze and migration fixtures
+## Phase 0: Contract decisions and prototype characterization
 
-1. Capture golden canonical RAG specifications, fingerprints, runs, events, traces, and summaries.
-2. Capture codesign run manifests and experiment artifacts from existing fixtures.
-3. Define one agent-evaluation fixture with baseline/skill/diary artifacts.
-4. Add a design-level schema fixture for `researchctl-run-manifest/v1`.
-5. Document identity and canonicalization rules before moving code.
+**Status:** complete. The accepted contract is frozen in `reference/02-phase-0-contract-freeze.md`; schemas, canonicalization vectors, policies, protocol frames, and codesign/RAG characterizations pass the Phase 0 acceptance script.
 
-**Primary files:**
+Detailed tasks:
 
-- researchctl `pkg/codesign/artifacts/manifest.go`
-- researchctl `pkg/research/experimentrun/bridge.go`
+1. Accept or revise every proposed decision record in this document.
+2. Define the required `ResearchProjectSpec.ID` format, project schema-version change, validation, serialization, and fixture update strategy.
+3. Freeze schema fixtures for `researchctl-execution-spec/v1` and `researchctl-run-export/v1`.
+4. Specify exact identity-bearing fields, canonical JSON rules, number handling, Unicode handling, empty-value normalization, and test vectors.
+5. Specify run versus attempt semantics for launch failure, retry, timeout, cancellation, process crash, stale ownership, and successful-attempt selection.
+6. Specify file digest, directory tree manifest, artifact-root path, symlink, external catalog, and verification rules.
+7. Specify structured metric value kinds, units, scalar projections, comparison compatibility, and correction/supersession policy.
+8. Specify project-local database ownership, metadata keys, SQLite pragmas, read-only behavior, backup boundary, and migration versioning.
+9. Inspect devctl v2 implementation packages and decide whether to import, extract, or independently mirror only its public framing contract.
+10. Define runner executable allowlisting, environment capture, secret redaction, output-size limits, and cancellation policy before process execution work.
+11. Characterize one codesign run containing scalar and map-valued metrics; record which prototype fields are useful and which are discarded.
+12. Characterize one RAG run and artifact lineage; record reusable invariants without preserving prototype IDs or table shapes.
+13. Keep the existing agent-evaluation fixture and holdout as lifecycle, artifact, and adjudication evidence.
+14. Record explicitly that no prototype backward compatibility or identity migration is in scope unless a new requirement is approved.
+
+Primary evidence:
+
+- `pkg/research/spec/types.go`
+- `pkg/codesign/artifacts/manifest.go`
+- `pkg/codesign/registry/types.go`
+- `pkg/codesign/metrics/metrics.go`
 - RAG `internal/experimentspec/specification.go`
 - RAG `internal/services/experimentrun/service.go`
-- RAG `internal/db/migrations.go`
+- RAG `pkg/raglab/catalog.go`
+- ticket `fixtures/agent-eval/rag-session-attribution-v1/`
 
-**Exit criterion:** golden fixtures detect any accidental identity or manifest drift.
+**Exit criterion:** accepted ADRs and checked-in schema/test fixtures remove ambiguity about identity, attempts, artifacts, metrics, project ownership, import idempotency, and runner security.
 
-## Phase 1: Generic specification and artifacts packages
+## Phase 1: Codesign-derived offline import walking skeleton
 
-1. Add `pkg/lab/spec` and `pkg/lab/artifacts`.
-2. Implement canonical JSON, normalization, fingerprint conflict detection, and validation issues.
-3. Add domain and identity-scheme versions.
-4. Add adapter interfaces and a registry.
-5. Test deterministic fingerprinting across map order, omitted fields, and repeated builds.
+**Status:** not started.
 
-**Exit criterion:** a synthetic codesign, RAG, and agent spec can normalize and fingerprint without domain packages imported into core.
+Detailed tasks:
 
-## Phase 2: SQLite append-only ledger
+1. Add stable project ID to the graph schema, builders, validators, YAML/JSON fixtures, filesystem templates, and TypeScript declarations.
+2. Add the minimal `pkg/lab` public value contracts for execution identity, artifact refs, observations, and run exports.
+3. Add `internal/labsqlite` migration infrastructure and metadata validation.
+4. Create specification, run, attempt, event, artifact, structured metric, trace, summary, import, review, and project-link tables needed by the first slice.
+5. Add append-only update/delete triggers and service-level post-terminal checks.
+6. Implement explicit `researchctl lab init`, `lab migrate --dry-run`, `lab migrate`, and read-only `lab status`.
+7. Produce a new `researchctl-run-export/v1` fixture from one codesign-derived prototype run instead of treating the old manifest as the target schema.
+8. Implement strict run-export decoding, canonical export digest calculation, and schema diagnostics.
+9. Implement workspace-bounded artifact path resolution and digest/size verification for the fixture.
+10. Implement `experiment import-run --dry-run` with planned rows, graph-link validation, artifact checks, and conflict reporting.
+11. Implement transactional real import and rollback on any invalid observation, artifact, or graph link.
+12. Implement import idempotency by source namespace/external run ID and export digest.
+13. Implement CLI queries for specification, run, attempt, artifacts, and structured metrics.
+14. Add tests for a fresh database, repeated identical import, conflicting external ID, partial-import rollback, missing graph experiment, path escape, digest mismatch, and actual read-only open.
 
-1. Add explicit migrations and `researchctl lab init/migrate` commands.
-2. Implement immutable specification persistence and reuse.
-3. Implement distinct runs and ordered events.
-4. Implement artifacts, metrics, traces, terminal summaries, and adjudications.
-5. Add triggers rejecting updates/deletes and post-terminal writes.
-6. Add read APIs and pagination.
+**Exit criterion:** a user can initialize a project-local laboratory, dry-run and import one self-contained codesign-derived run export, link it to a graph experiment, query its structured observations, and reimport it idempotently.
 
-**Exit criterion:** concurrency and immutability tests pass; start twice yields distinct runs; terminal summary is write-once.
+## Phase 2: Native execution through runs, attempts, and the observation sink
 
-## Phase 3: Generic manifest and import
+**Status:** not started.
 
-1. Add schema, reader, writer, validator, and canonical serializer.
-2. Add import dry-run and transactional real import.
-3. Add project/experiment/run link persistence.
-4. Update renderer to project linked run evidence without mutating project.js.
-5. Preserve the current codesign patch-plan output as a compatibility view.
+Detailed tasks:
 
-**Exit criterion:** one generic importer accepts fixtures from all three domains.
+1. Implement the laboratory service over the Phase 1 store with explicit read-only, read-write, and execute modes.
+2. Implement core-assigned run IDs, attempt IDs, attempt indexes, ledger event sequences, and recorded timestamps.
+3. Implement the internal `ObservationSink` with event, artifact, metric, trace, and terminal-summary validation.
+4. Reshape the codesign prototype into an in-process reference runner; remove assumptions that conflict with the new contracts.
+5. Preserve both scalar and object-valued codesign metrics through canonical `value_json`.
+6. Write output artifacts beneath the project artifact root and verify digest/size before successful completion.
+7. Implement launch failure, runner error, protocol-equivalent observation error, and artifact verification failure as terminal attempts.
+8. Implement retry of failed/cancelled/abandoned attempts without mutating earlier attempts.
+9. Implement run closure and successful-attempt selection rules.
+10. Implement context cancellation and timeout behavior for in-process execution.
+11. Implement `researchctl experiment run` through the laboratory rather than direct `experimentjs.RunFile` invocation.
+12. Implement canonical `ExportRun` and prove that export → empty database import preserves the new contract.
+13. Add concurrency tests for sequence allocation and competing attempt completion.
+14. Add crash/failure-path tests ensuring no terminal attempt accepts later writes.
 
-## Phase 4: Laboratory and JavaScript API
+**Exit criterion:** one codesign-derived experiment executes natively through a run and attempt, records verified observations, retries safely after an injected failure, and round-trips through a canonical run export.
 
-1. Add `Laboratory`, explicit open modes, and runner/domain registries.
-2. Expose `research.experiment`, `research.artifact`, and `research.lab`.
-3. Implement hidden typed references and immutable `.build()` outputs.
-4. Generate TypeScript declarations and parity tests.
-5. Add JS integration tests for validate/persist/start/read-only rejection.
+## Phase 3: Remodel RAG onto the shared kernel
 
-**Exit criterion:** equivalent Go and JS builders serialize to identical canonical specs.
+**Status:** not started.
 
-## Phase 5: Codesign adapter migration
+Detailed tasks:
 
-1. Wrap current JavaScript experiment runner.
-2. Emit generic manifests while preserving legacy artifacts.
-3. Move codesign-specific import logic out of the generic package.
-4. Run existing experiments and compare metrics/artifacts byte-for-byte where appropriate.
-5. Keep legacy CLI aliases during one release window.
+1. Align the parent workspace Go version so cross-workspace integration tests run without `GOWORK=off` workarounds.
+2. Decide the target ownership of corpus snapshots, chunk sets, retrieval indexes, embedding sets, representation sets, and evaluation datasets.
+3. Define immutable manifest identities for every retained RAG catalog artifact.
+4. Define a new RAG domain payload against `ExecutionIdentity`; do not copy database column layout into the core.
+5. Implement a pure, versioned RAG canonicalizer.
+6. Implement structural RAG validation separately from read-only artifact lineage validation.
+7. Implement the remodelled RAG artifact catalog and lineage checks.
+8. Implement a RAG runner through `ObservationSink`, including query traces, structured metrics, costs, and terminal summary.
+9. Execute one TTC-style baseline and verify artifact lineage failure cases.
+10. Add repeat-run tests proving same execution identity but distinct runs and attempts.
+11. Replace or delete the prototype RAG run service, fingerprint code, and untracked laboratory façade where superseded.
+12. Document any retained RAG-specific package boundaries and why they remain domain concerns.
 
-**Exit criterion:** full CLI tutorial works through generic laboratory APIs with no loss of codesign evidence.
+**Exit criterion:** a remodelled RAG baseline is authored, validated, executed, exported, imported, and queried through the shared kernel with no RAG vocabulary in core ledger contracts.
 
-## Phase 6: RAG adapter migration
+## Phase 4: External runner framing, supervision, and security
 
-1. Implement RAG domain plan serialization and adapter validation.
-2. Implement an artifact catalog backed by the existing RAG database.
-3. Import legacy specs/runs preserving external identities and canonical payloads.
-4. Switch new RAG runs to the generic ledger behind a feature flag.
-5. Compare existing API/UI outputs and query traces.
-6. Remove the duplicate internal run service only after parity.
+**Status:** not started.
 
-**Exit criterion:** the existing TTC immutable baseline is readable and comparable through researchctl without result drift.
+Detailed tasks:
 
-## Phase 7: Agent/skill-evaluation adapter
+1. Inspect devctl v2 handshake, request/response, stream, process, and cancellation implementation for reusable package boundaries.
+2. Record the final transport decision: direct reuse, shared extraction, or compatible independent implementation.
+3. Define JSON schemas and conformance fixtures for `lab.run.v1` requests and `lab.observations.v1` stream events.
+4. Implement handshake timeout, capability validation, request correlation, stream ownership, frame-size bounds, and clean-stdout enforcement.
+5. Translate producer events into core-assigned ledger sequences while retaining producer sequence/timestamp metadata.
+6. Validate every artifact, metric, trace, and summary frame before persistence.
+7. Implement process-group startup, deadline propagation, cancellation, graceful termination, forced kill, and wait/reap behavior.
+8. Capture bounded stderr and process metadata as verified attempt artifacts.
+9. Convert runner exit, malformed frames, missing terminal summary, timeout, and controller crash recovery into explicit terminal/abandoned attempts.
+10. Add project configuration for runner executable allowlists, fixed arguments, permitted environment keys, working directory, and output root.
+11. Implement secret redaction and environment identity capture without persisting credential values.
+12. Add path traversal, symlink escape, oversized frame, stdout contamination, duplicate summary, out-of-order producer sequence, and cancellation-race tests.
+13. Publish a tiny external reference runner and protocol conformance test suite.
 
-1. Define scenario, agent, arm, diary, intervention, and rubric contracts.
-2. Implement clean-worktree preparation and fresh-agent launch.
-3. Capture native transcript, tests, diary, environment, and skill snapshot.
-4. Convert transcript with go-minitrace and run saved SQL evaluation queries.
-5. Produce candidate issue cards and human adjudication packet.
-6. Add baseline/skill/skill-plus-diary comparison report.
+**Exit criterion:** a standalone runner completes and fails under supervision with deterministic ledger outcomes, and the security/conformance suite rejects unsafe or malformed behavior.
 
-**Exit criterion:** one holdout scenario runs all arms and produces linked immutable evidence and an adjudicated promotion decision.
+## Phase 5: Coding-agent evaluation and append-only review
 
-## Phase 8: Workbench and operational hardening
+**Status:** partially evidenced, implementation not started. Two external experiments and one durable fixture already exist, but they are not yet represented through the kernel.
 
-1. Add generic specification/run/event/artifact/metric views.
-2. Add domain panel registration.
-3. Add cancellation, timeout, log capture, and protocol diagnostics.
-4. Add backup/export/import and schema migration playbooks.
-5. Add security review for runner executable/path boundaries.
+Detailed tasks:
 
-**Exit criterion:** an operator can inspect and compare codesign, RAG, and agent runs in one workbench.
+1. Define versioned scenario, arm, prompt, intervention, model-request, fixture, rubric, acceptance, and isolation contracts.
+2. Model baseline, skill-only, and skill-plus-diary as distinct execution identities; treat the diary as an intervention.
+3. Implement clean-worktree and bounded-source preparation with immutable manifests and checksums.
+4. Launch a fresh agent through the external runner and represent provider/model resolution or launch failure as attempts.
+5. Capture native transcript, prompt, skill snapshot, environment facts, acceptance output, evaluator inputs, saved SQL, reports, and stderr as verified artifacts.
+6. Run go-minitrace conversion and only saved report-bearing SQL queries.
+7. Record objective acceptance results separately from evaluator interpretations.
+8. Store scalar timing/scores and structured failure/category metrics without flattening them.
+9. Emit candidate issue/recommendation records with stable subjects and evidence references.
+10. Implement append-only reviews that accept, revise, reject, or supersede candidate interpretations.
+11. Import the existing observed fixture and holdout documentation as test inputs where their retained artifacts are sufficient.
+12. Run all three arms on one isolated holdout and render a reviewed promotion decision.
+13. Export the completed experiment and verify idempotent import into a clean project.
+
+**Exit criterion:** one controlled three-arm evaluation records retries and artifacts honestly, distinguishes measurements from candidate judgments, and ends with a traceable reviewed decision.
+
+## Phase 6: Pure JavaScript authoring and privileged laboratory capability
+
+**Status:** not started.
+
+Detailed tasks:
+
+1. Add pure `research.execution()` and artifact/measure builders to `require("researchctl")`.
+2. Add typed domain-plan integration for the remodelled codesign, RAG, and agent-evaluation modules.
+3. Ensure `.build()` separates canonical identity bytes from display name, provenance, and labels.
+4. Add `require("researchctl/lab")` as a separate native module for open/persist/create-run/start-attempt/export/import/review operations.
+5. Keep `projectio.LoadProjectJS` restricted to pure modules and add a regression test that privileged require fails there.
+6. Enable the privileged module only in explicitly trusted CLI/REPL runtime factories.
+7. Enforce project root, open mode, runner allowlist, and environment policy in every privileged JS operation.
+8. Generate and golden-test separate TypeScript declarations for pure and privileged surfaces.
+9. Add Go/JS canonical identity byte-parity tests for all three domains.
+10. Add typed-wrapper misuse, mutation-after-build, cross-runtime object, and unauthorized-execution tests.
+11. Document CLI-first execution as the default workflow and privileged JS as an explicit trusted automation API.
+
+**Exit criterion:** pure project/spec loading cannot write or execute, while an explicitly privileged runtime can perform the same laboratory workflow as the CLI with byte-identical identities.
+
+## Phase 7: Reports and workbench read models
+
+**Status:** not started.
+
+Detailed tasks:
+
+1. Add read APIs with pagination for specifications, runs, attempts, events, artifacts, metrics, traces, summaries, links, candidates, and reviews.
+2. Add graph experiment pages that join project-local run links without mutating the graph source.
+3. Add specification identity inspection and canonical diff views.
+4. Add run-group and attempt timelines that expose retries, launch failures, cancellation, and abandonment.
+5. Add artifact verification, digest, size, media, and bounded-location views.
+6. Add structured metric rendering for scalar, object, array, and unknown value kinds.
+7. Add generic trace JSON views that never fail on unknown domains.
+8. Add domain-enhanced RAG, codesign, and agent-evaluation panels only after generic views work.
+9. Add comparison views that reject incompatible units/value kinds and explain why.
+10. Add candidate/review queues and display current interpretation plus superseded review history.
+11. Update report rendering to include selected immutable run evidence and reviewed interpretation.
+12. Prove through filesystem and SQLite assertions that read-only workbench/report startup creates or changes no laboratory files.
+
+**Exit criterion:** an operator can inspect and compare every implemented domain through generic views, understand attempt history and artifact trust, and use domain panels only as enhancements.
+
+## Phase 8: Hard cutover, operations, and release readiness
+
+**Status:** not started.
+
+Detailed tasks:
+
+1. Remove superseded codesign-only experiment command paths, legacy manifest bridge, and obsolete artifact layouts.
+2. Remove superseded RAG specification/run services and untracked façade code; do not leave inactive compatibility shims.
+3. Remove temporary adapters used only to characterize prototypes.
+4. Add laboratory backup, restore, canonical export, import, and integrity-check commands.
+5. Define retention and archival policy for large artifacts while preserving ledger identity and explicit missing/archived state.
+6. Add migration dry-run, backup-before-migrate, rollback/recovery, and unsupported-version playbooks.
+7. Add `researchctl lab doctor` checks for schema, triggers, foreign keys, broken links, missing artifacts, digest mismatches, orphan runs, and stale attempts.
+8. Add canonicalization property/fuzz tests, import fuzz tests, SQLite concurrency tests, protocol conformance tests, and path-boundary security tests.
+9. Run full unit, integration, end-to-end, race/static-analysis, and clean-worktree smoke suites.
+10. Update README, embedded help, examples, intern guide, diary, changelog, and operational documentation to the final APIs.
+11. Perform security review of executable selection, environment capture, secrets, artifact paths, workbench writes, and privileged Goja modules.
+12. Decide whether multi-project federation or tamper-evident hash chaining deserves a new follow-up ticket rather than expanding v1.
+
+**Exit criterion:** prototype paths are gone, operations and recovery are documented and tested, security review is complete, and the coherent laboratory workflow is the only supported execution path.
 
 ## Testing strategy
 
-### Unit tests
+### Unit and property tests
 
-- canonical JSON and normalization;
-- fingerprint stability and conflict detection;
-- artifact ref validation;
-- event sequence allocation;
-- write-after-terminal rejection;
-- terminal-summary uniqueness;
-- domain registry and runner selection;
-- manifest validation;
-- JS builder validation and typed-ref misuse.
+- pure domain canonicalization and core envelope canonicalization;
+- identity stability, conflict detection, numeric/Unicode/empty-value vectors, and fuzz properties;
+- artifact ref, digest, tree-manifest, size, and path-boundary validation;
+- scalar, object, array, and unknown structured metric values;
+- core event sequence allocation versus producer sequence retention;
+- run/attempt transition and retry rules;
+- write-after-terminal and duplicate-summary rejection;
+- versioned canonicalizer, validator, and runner selection;
+- execution-spec and run-export schema validation;
+- pure/privileged JS builder validation, parity, and capability denial.
 
-### Database tests
+### Database and import tests
 
-- migrations from empty database;
-- migration dry-run output;
-- append-only triggers;
-- transaction rollback on partial import;
-- concurrent event append behavior;
-- duplicate specification reuse;
-- run pagination and joins;
-- project/run link uniqueness.
+- migrations from empty database and migration dry-run output;
+- actual read-only/query-only open with no files or WAL state created;
+- append-only triggers and service-level post-terminal checks;
+- transactional rollback on partial import;
+- identical-import idempotency and conflicting external-ID rejection;
+- concurrent event allocation and attempt completion;
+- duplicate specification reuse with canonical byte comparison;
+- run/attempt pagination and joins;
+- stable project/run link uniqueness and project-ID mismatch;
+- stale/abandoned attempt recovery;
+- backup, restore, and integrity checks.
 
-### Compatibility tests
+### Prototype characterization and cutover tests
 
-- legacy codesign manifest to generic manifest;
-- legacy RAG spec/run import with identity mapping;
-- existing researchctl project validation/rendering unchanged;
-- existing `researchctl experiment run` compatibility alias;
-- unknown domain payload remains inspectable as JSON.
+- codesign-derived fixture preserves representative scalar and map-valued observations in the new schema;
+- remodelled RAG tests preserve lineage invariants without preserving prototype IDs or tables;
+- old codesign-specific command/bridge paths are absent after cutover;
+- superseded RAG services and façade paths are absent after cutover;
+- unknown domain payload and structured metrics remain inspectable as JSON;
+- no domain package is imported by the core contract or SQLite implementation.
 
 ### End-to-end tests
 
-1. Codesign offload tutorial: validate, run, import, render.
-2. TTC RAG baseline: validate lineage, persist, start, execute, compare metrics.
-3. Agent skill experiment: run three arms, convert transcript, evaluate, adjudicate, render decision.
-4. Read-only workbench: open database without migration or writes.
-5. External runner cancellation and malformed-frame rejection.
+1. Offline walking skeleton: initialize, dry-run import, import, query, link, export, and idempotently reimport a codesign-derived run.
+2. Native reference execution: fail one attempt, retry the same run, verify artifacts, export, and import into a clean project.
+3. Remodelled RAG baseline: validate lineage, execute, preserve structured traces/metrics, and reject mismatched artifacts.
+4. Agent skill experiment: run three arms, convert transcript, evaluate, review candidates, and render a decision.
+5. Read-only workbench: open an existing database without migration, file creation, WAL creation, or writes.
+6. External runner: validate success, launch failure, crash, cancellation, timeout, malformed frames, path escape, and duplicate summary.
 
 ### Acceptance matrix
 
 | Requirement | Acceptance evidence |
 | --- | --- |
-| Same spec reuses identity | Two persists return same spec ID and canonical JSON |
-| Runs remain distinct | Two starts return different run IDs |
-| Evidence is append-only | SQL update/delete and post-terminal writes fail |
-| Cross-domain core | Core tests use no RAG/codesign imports |
-| RAG lineage preserved | Mismatched chunk/index/evaluation refs fail validation |
-| Codesign parity | Existing tutorial metrics match |
-| Agent reproducibility | Manifest includes prompt, skill, model, fixture, rubric identities |
-| Human authority | Candidate issues do not count as accepted until adjudicated |
-| JS parity | Go and JS produce byte-identical canonical spec |
-| Workbench extensibility | Unknown domain shows generic views; known domain enhances them |
+| Same identity reuses specification | Two equivalent drafts persist the same canonical identity bytes and spec ID |
+| Presentation does not change identity | Renaming or adding notes leaves spec ID unchanged |
+| Runs and attempts differ | Two replicates have different run IDs; a retry adds an attempt under one run |
+| Ledger authority is explicit | Core sequence/timestamps remain authoritative while producer metadata is retained |
+| Evidence is append-only | SQL update/delete and post-terminal writes fail through tested application paths |
+| Import is self-contained and idempotent | Empty DB import succeeds; identical reimport reuses; conflicting external ID fails |
+| Structured metrics survive | Codesign-derived object metrics round-trip without flattening |
+| Artifacts are verifiable | Digest, size, tree manifest, and path escape checks behave deterministically |
+| Cross-domain core | Core tests use no RAG/codesign/agent-eval imports |
+| RAG lineage remains a domain invariant | Mismatched chunk/index/evaluation refs fail remodelled validation |
+| Agent reproducibility | Export identifies prompt, intervention, requested model, fixture, rubric, and observed environment |
+| Human authority is explicit | Candidate interpretations do not become reviewed conclusions automatically |
+| JS capability separation | Project loading cannot require `researchctl/lab`; trusted runtime can |
+| Workbench extensibility | Unknown domains render generic data; known domains only enhance it |
 
 ## Operational workflows
 
@@ -1043,35 +1275,32 @@ researchctl apply project.js --out generated --output json
 ### Initialize and run an experiment
 
 ```bash
-researchctl lab init --db research/lab.sqlite
-researchctl experiment validate experiment.js --lab research/lab.sqlite
+researchctl lab init --project project.js
+researchctl experiment validate experiment.js --project project.js
 researchctl experiment run experiment.js \
-  --lab research/lab.sqlite \
-  --runner codesign
+  --project project.js \
+  --runner codesign-reference
 ```
 
 ### Import an externally executed run
 
 ```bash
-researchctl experiment import-manifest \
-  --lab research/lab.sqlite \
+researchctl experiment import-run \
   --project project.js \
+  --experiment EXP-XWORKSPACE \
   --dry-run \
-  runs/run-01J/manifest.yaml
+  runs/run-01J/run-export.yaml
 
-researchctl experiment import-manifest \
-  --lab research/lab.sqlite \
+researchctl experiment import-run \
   --project project.js \
-  runs/run-01J/manifest.yaml
+  --experiment EXP-XWORKSPACE \
+  runs/run-01J/run-export.yaml
 ```
 
 ### Render a report with run evidence
 
 ```bash
-researchctl render R-SKILL \
-  --project project.js \
-  --lab research/lab.sqlite \
-  > report.md
+researchctl render R-SKILL --project project.js > report.md
 ```
 
 ## Risks and mitigations
@@ -1086,37 +1315,49 @@ researchctl render R-SKILL \
 
 **Risk:** normalization changes split previously identical specs or collide distinct specs.
 
-**Mitigation:** version identity schemes, preserve canonical JSON, compare on reuse, maintain golden fixtures, and import legacy IDs as explicit external identities.
+**Mitigation:** version identity schemes and domain canonicalizers, preserve exact canonical bytes, compare on reuse, maintain cross-language test vectors, and never reinterpret a published scheme.
 
 ### Dependency and release coupling
 
 **Risk:** researchctl imports every domain project and becomes difficult to release.
 
-**Mitigation:** generic manifests and external runners are the stable boundary; in-process runners are optional.
+**Mitigation:** execution specs and run exports are stable data boundaries; external runners use versioned operations; in-process runners remain reference implementations rather than privileged domain dependencies.
 
 ### Unsafe runner execution
 
 **Risk:** user-selected executable paths or untrusted JS launch arbitrary processes.
 
-**Mitigation:** explicit allowlist/configuration, local-file path boundary validation, read-only defaults, structured protocol, context cancellation, and security review.
+**Mitigation:** privileged-module separation, explicit executable/argument/environment allowlists, artifact-root path and symlink validation, structured framing, frame limits, process-group cancellation, secret redaction, and security tests in the runner phase rather than at the end.
 
 ### Project graph and ledger divergence
 
 **Risk:** a run exists but is not linked to the intended experiment, or authored evidence points at the wrong run.
 
-**Mitigation:** import validates experiment IDs and expected metrics; project/run links are explicit; workbench exposes orphan runs and broken links.
+**Mitigation:** authored stable project ID, database project-ID metadata, import validation of project/experiment IDs and requested measures, explicit links, and doctor/workbench views for orphan runs and broken links.
 
 ### Overwriting historical evidence
 
 **Risk:** corrected metrics or evaluator opinions replace original observations.
 
-**Mitigation:** append-only records and adjudications; terminal summaries are immutable; corrections cite superseded records.
+**Mitigation:** append-only observations and reviews; terminal attempt/run summaries are immutable; corrections append a new record that explicitly supersedes the earlier subject or review.
 
-### Uncommitted RAG API dependency
+### Prototype overfitting
 
-**Risk:** implementation depends on `pkg/raglab/laboratory.go` before it is committed/stable.
+**Risk:** codesign or RAG prototype types become permanent generic contracts merely because they already exist.
 
-**Mitigation:** treat it as a design reference; port generic contracts from committed services and tests; stabilize the RAG façade separately.
+**Mitigation:** treat prototypes as characterization fixtures, require synthetic-domain core tests, permit hard cutovers, and delete superseded bridges/services after each vertical slice.
+
+### Local append-only is not tamper-proof
+
+**Risk:** SQLite triggers prevent ordinary application updates but a database owner can modify the file or drop triggers.
+
+**Mitigation:** state the threat model precisely, verify triggers and integrity through `lab doctor`, retain canonical run exports, and defer hash chaining/signatures to a separate requirement if tamper evidence becomes necessary.
+
+### Artifact retention and disappearance
+
+**Risk:** large transcripts, traces, or indexes are pruned while ledger rows still imply that evidence is locally available.
+
+**Mitigation:** use explicit available/archived/missing verification state, retain digest and archival locator, make pruning an audited operation, and never silently delete the only verified copy.
 
 ### Workspace Go-version drift
 
@@ -1150,20 +1391,22 @@ Rejected as the primary cross-repository boundary because build/platform constra
 
 ### Use only files, no SQLite ledger
 
-Rejected because atomic event sequencing, append-only constraints, queries, comparisons, and concurrent workbench access are significantly harder to guarantee over loose files. Manifests remain portable exports, not the sole working store.
+Rejected because atomic event sequencing, attempt closure, append-only constraints, idempotent imports, queries, comparisons, and concurrent workbench access are significantly harder to guarantee over loose files. Canonical run exports remain portable artifacts, not the sole working store.
 
-## Open questions
+## Phase 0 questions resolved
 
-1. Should the generic core own fingerprint calculation, or should each domain provide a versioned identity scheme? The migration design must preserve existing RAG identities while giving new domains consistent rules.
-2. Should the external runner protocol reuse devctl stdio v2 exactly, or define a narrower researchctl-runner protocol? Compare lifecycle, cancellation, and artifact semantics before choosing.
-3. How should secrets and environment variables be represented so that reproducibility metadata is useful without storing credentials?
-4. Should project/run links live in the main laboratory database or a project-local overlay database?
-5. What is the retention policy for large transcript and trace artifacts? The ledger should store URIs/hashes, but operators need pruning and archival rules.
-6. Should metric corrections be new metric rows, adjudications, or both?
-7. How many releases should preserve legacy codesign CLI behavior?
-8. Is a new generic module name (`require("researchctl/lab")`) clearer than adding top-level exports to `require("researchctl")`?
-9. How should runner images/environment identities be normalized across local processes, containers, and remote execution?
-10. Which candidate judgments require human adjudication by default, and which deterministic validations may be accepted automatically?
+1. Canonical identity uses RFC 8785/JCS behavior plus mandatory NFC, rejection of unpaired surrogates, and safe IEEE-754 integers; larger integers use decimal strings.
+2. Researchctl directly reuses `devctl/pkg/protocol` v2 envelopes but owns lab payloads and its hardened supervisor.
+3. Project schema v2 requires an authored ID matching `^PRJ-[A-Z0-9][A-Z0-9._-]{2,63}$`; the transition is a hard cutover.
+4. Directory identity uses sorted regular-file entries in `researchctl-artifact-tree/v1`, with SHA-256 over JCS-canonical manifest bytes; v1 rejects symlinks.
+5. Attempt environment requires OS and architecture and records available runtime/executable/container digests; paths are project-relative where possible.
+6. Secret metadata records only allowlisted key name and presence, never value or a stable value hash.
+7. Active controllers heartbeat at most every 15 seconds; an unrenewed 60-second lease makes a non-terminal attempt eligible for abandonment.
+8. Measurement correction appends a metric with `supersedesOrdinal`; interpretive correction appends or supersedes a review.
+9. V1 performs no automatic pruning. Explicit archival retains digest, manifest, and availability state; retention automation waits for Phase 8.
+10. Deterministic schema, digest, acceptance-script, and protocol checks may feed run outcome. Model-generated labels, issue cards, relevance judgments, and recommendations remain candidates until reviewed.
+
+The normative details and frozen digests are in `reference/02-phase-0-contract-freeze.md`.
 
 ## Intern reading order
 
@@ -1171,11 +1414,12 @@ Rejected because atomic event sequencing, append-only constraints, queries, comp
 2. Read researchctl `pkg/research/spec/types.go` to understand the mutable graph.
 3. Read `pkg/gojamodules/researchctl/builders.go` to understand JS-to-Go builder wiring.
 4. Read `pkg/research/filesystem/plan.go` and templates to understand generated project artifacts.
-5. Read `cmd/researchctl/cmds/experiment.go` and `pkg/research/experimentrun/bridge.go` to see the current codesign coupling.
-6. Read RAG `internal/experimentspec/specification.go` and `internal/services/experimentrun/service.go` for canonical specs and append-only runs.
-7. Read RAG `pkg/raglab/builder.go` and `catalog.go` for typed authoring and compatibility validation.
-8. Read the uncommitted `pkg/raglab/laboratory.go` only as a proposed façade.
-9. Implement Phase 0 fixtures before writing new core types.
+5. Read `cmd/researchctl/cmds/experiment.go`, `pkg/research/experimentrun/bridge.go`, `pkg/codesign/registry/types.go`, and `pkg/codesign/metrics/metrics.go` to see current coupling and structured metric evidence.
+6. Read RAG `internal/experimentspec/specification.go` and `internal/services/experimentrun/service.go` for useful prototype invariants, not target APIs.
+7. Read RAG `pkg/raglab/builder.go` and `catalog.go` for typed authoring and compatibility-validation patterns.
+8. Read the uncommitted `pkg/raglab/laboratory.go` only as design evidence that may be deleted.
+9. Review every Phase 0 decision and schema fixture before writing core types.
+10. Implement the Phase 1 offline import walking skeleton before adding native or external execution.
 
 ## References
 

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "researchctl-runner-policy/v1",
+  "runners": {
+    "agent-eval": {
+      "executable": "/usr/local/bin/researchctl-agent-eval-runner",
+      "arguments": ["serve-stdio"],
+      "workingDirectory": ".",
+      "allowedEnvironment": ["HOME", "PATH", "TMPDIR", "RESEARCHCTL_MODEL_PROFILE"],
+      "secretEnvironment": ["OPENAI_API_KEY"],
+      "artifactRoot": ".researchctl/artifacts",
+      "maxFrameBytes": 8388608,
+      "maxStderrBytes": 10485760,
+      "handshakeTimeoutMilliseconds": 2000,
+      "defaultDeadlineMilliseconds": 3600000,
+      "terminateGraceMilliseconds": 5000
+    }
+  }
+}

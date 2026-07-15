@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "researchctl-phase-0-expected-identities/v1",
+  "executionSpecification": {
+    "file": "execution-spec.codesign.json",
+    "identityScheme": "researchctl-execution-identity/v1",
+    "id": "sha256:d273fcce1dfa8e4481f83b021b2334b55803f797d57ede8e237c09ed86ccc653"
+  },
+  "runExport": {
+    "file": "run-export.codesign.json",
+    "digest": "sha256:ecfb46ed3fecbd0259d47b57a9959fbbcb6cc56d787aea933717ea63f816699b"
+  },
+  "directoryTree": {
+    "file": "tree-manifest.example.json",
+    "digest": "sha256:5a03bcfbd8f39987aefc5e9c64bb6e5f0e8fc9ab5752d71530dd34654d8567c0"
+  }
+}

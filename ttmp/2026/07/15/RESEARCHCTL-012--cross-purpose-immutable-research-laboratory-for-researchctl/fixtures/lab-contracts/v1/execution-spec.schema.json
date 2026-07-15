@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://researchctl.dev/schemas/researchctl-execution-spec-v1.json",
+  "title": "researchctl execution specification v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "identityScheme",
+    "domain",
+    "domainSchemaVersion",
+    "inputs",
+    "domainConfig",
+    "requestedMeasures"
+  ],
+  "properties": {
+    "schemaVersion": {"const": "researchctl-execution-spec/v1"},
+    "identityScheme": {"const": "researchctl-execution-identity/v1"},
+    "domain": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}$"},
+    "domainSchemaVersion": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,63}/v[1-9][0-9]*$"},
+    "inputs": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/artifactRef"}
+    },
+    "domainConfig": {"type": "object"},
+    "requestedMeasures": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/measure"}
+    },
+    "factors": {"type": "object"}
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "catalogRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespace", "id"],
+      "properties": {
+        "namespace": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,63}$"},
+        "id": {"type": "string", "minLength": 1, "maxLength": 512}
+      }
+    },
+    "artifactRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "kind"],
+      "properties": {
+        "role": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,63}$"},
+        "kind": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "id": {"type": "string", "minLength": 1, "maxLength": 512},
+        "digest": {"$ref": "#/$defs/digest"},
+        "sizeBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "schemaVersion": {"type": "string", "minLength": 1, "maxLength": 128},
+        "uri": {"type": "string", "minLength": 1, "maxLength": 2048},
+        "mediaType": {"type": "string", "minLength": 1, "maxLength": 255},
+        "catalog": {"$ref": "#/$defs/catalogRef"},
+        "metadata": {"type": "object", "additionalProperties": {"type": "string"}}
+      },
+      "anyOf": [
+        {"required": ["digest"]},
+        {"required": ["catalog"]}
+      ]
+    },
+    "measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "valueKind", "required"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "valueKind": {"enum": ["null", "boolean", "number", "string", "object", "array"]},
+        "unit": {"type": "string", "minLength": 1, "maxLength": 64},
+        "required": {"type": "boolean"},
+        "config": {"type": "object"}
+      }
+    }
+  }
+}

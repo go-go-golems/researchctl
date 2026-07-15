@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "researchctl-run-export/v1",
+  "source": {
+    "namespace": "codesign-prototype",
+    "externalRunId": "run-test"
+  },
+  "specification": {
+    "id": "sha256:d273fcce1dfa8e4481f83b021b2334b55803f797d57ede8e237c09ed86ccc653",
+    "identityScheme": "researchctl-execution-identity/v1",
+    "canonicalIdentity": {
+      "schemaVersion": "researchctl-execution-spec/v1",
+      "identityScheme": "researchctl-execution-identity/v1",
+      "domain": "codesign-reference",
+      "domainSchemaVersion": "codesign-reference/v1",
+      "inputs": [
+        {
+          "role": "run-spec",
+          "kind": "codesign-run-spec",
+          "digest": "sha256:a0504d1e9fec6e0c8ad40decc33b20a43767b6e9f6b1e6114f43bcb7e3950239",
+          "sizeBytes": 148,
+          "schemaVersion": "codesign-reference-run/v1",
+          "uri": "artifacts/codesign-run-spec.json",
+          "mediaType": "application/json"
+        }
+      ],
+      "domainConfig": {
+        "backend": "cpu-sim",
+        "topology": {
+          "devices": [
+            {"id": "accel0", "type": "simple-device"},
+            {"id": "cpu0", "type": "simple-device"}
+          ]
+        },
+        "workload": {"count": 100, "stages": ["encode", "infer"]},
+        "policy": "minimum-finish-time"
+      },
+      "requestedMeasures": [
+        {"name": "latency_p95", "valueKind": "number", "unit": "ns", "required": true},
+        {"name": "tasks_by_device", "valueKind": "object", "unit": "tasks", "required": true}
+      ],
+      "factors": {"arm": "reference"}
+    },
+    "displayName": "Codesign structured-metric reference run",
+    "provenance": {
+      "source": "pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.yaml",
+      "purpose": "Phase 0 target-shape characterization, not legacy compatibility"
+    },
+    "labels": {"fixture": "phase-0"}
+  },
+  "run": {
+    "id": "run_01JZ0000000000000000000000",
+    "replicateIndex": 1,
+    "createdAt": "2026-07-15T17:00:00Z"
+  },
+  "attempts": [
+    {
+      "id": "attempt_01JZ0000000000000000000001",
+      "index": 1,
+      "runner": {
+        "name": "codesign-reference",
+        "requestedVersion": "prototype",
+        "resolvedVersion": "prototype:phase-0"
+      },
+      "environment": {"os": "linux", "arch": "amd64", "secrets": []},
+      "createdAt": "2026-07-15T17:00:00Z",
+      "events": [
+        {
+          "sequence": 1,
+          "type": "attempt.created",
+          "recordedAt": "2026-07-15T17:00:00Z",
+          "payload": {}
+        },
+        {
+          "sequence": 2,
+          "type": "runner.launch-failed",
+          "recordedAt": "2026-07-15T17:00:01Z",
+          "payload": {"code": "EXEC_NOT_FOUND"}
+        }
+      ],
+      "artifacts": [],
+      "metrics": [],
+      "traces": [],
+      "terminalSummary": {
+        "status": "failed",
+        "recordedAt": "2026-07-15T17:00:01Z",
+        "payload": {"reason": "runner launch failed"}
+      }
+    },
+    {
+      "id": "attempt_01JZ0000000000000000000002",
+      "index": 2,
+      "runner": {
+        "name": "codesign-reference",
+        "requestedVersion": "prototype",
+        "resolvedVersion": "prototype:phase-0"
+      },
+      "environment": {"os": "linux", "arch": "amd64", "secrets": []},
+      "createdAt": "2026-07-15T17:01:00Z",
+      "events": [
+        {
+          "sequence": 1,
+          "type": "attempt.created",
+          "recordedAt": "2026-07-15T17:01:00Z",
+          "payload": {}
+        },
+        {
+          "sequence": 2,
+          "type": "runner.started",
+          "producerSequence": 1,
+          "producerOccurredAt": "2026-07-15T17:01:01Z",
+          "recordedAt": "2026-07-15T17:01:01.010Z",
+          "payload": {"backend": "cpu-sim"}
+        },
+        {
+          "sequence": 3,
+          "type": "runner.completed",
+          "producerSequence": 2,
+          "producerOccurredAt": "2026-07-15T17:01:02Z",
+          "recordedAt": "2026-07-15T17:01:02.010Z",
+          "payload": {"eventCount": 502}
+        }
+      ],
+      "artifacts": [
+        {
+          "ordinal": 1,
+          "role": "run-spec",
+          "kind": "codesign-run-spec",
+          "uri": "artifacts/codesign-run-spec.json",
+          "digest": "sha256:a0504d1e9fec6e0c8ad40decc33b20a43767b6e9f6b1e6114f43bcb7e3950239",
+          "sizeBytes": 148,
+          "schemaVersion": "codesign-reference-run/v1",
+          "mediaType": "application/json",
+          "metadata": {},
+          "verification": {"status": "verified", "verifiedAt": "2026-07-15T17:01:02Z"}
+        }
+      ],
+      "metrics": [
+        {
+          "ordinal": 1,
+          "name": "latency_p95",
+          "valueKind": "number",
+          "value": 115100,
+          "numericProjection": 115100,
+          "unit": "ns",
+          "metadata": {}
+        },
+        {
+          "ordinal": 2,
+          "name": "tasks_by_device",
+          "valueKind": "object",
+          "value": {"accel0": 87, "cpu0": 13},
+          "unit": "tasks",
+          "metadata": {}
+        }
+      ],
+      "traces": [
+        {
+          "ordinal": 1,
+          "kind": "codesign-summary",
+          "value": {"eventCount": 502, "deviceTypes": {"accel0": "simple_device", "cpu0": "simple_device"}}
+        }
+      ],
+      "terminalSummary": {
+        "status": "succeeded",
+        "producerFinishedAt": "2026-07-15T17:01:02Z",
+        "recordedAt": "2026-07-15T17:01:02.020Z",
+        "payload": {"requiredArtifactsVerified": true}
+      }
+    }
+  ],
+  "runSummary": {
+    "status": "succeeded",
+    "selectedAttemptId": "attempt_01JZ0000000000000000000002",
+    "recordedAt": "2026-07-15T17:01:02.030Z",
+    "payload": {"attemptCount": 2}
+  }
+}

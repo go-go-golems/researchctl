@@ -41,3 +41,36 @@ Steps 5-6: ran revision 58bc1a3 on a bounded go-go-goja PR 95 holdout (27/27 acc
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/experiments/01-goja-pr95-review-hardening-skill-holdout/01-experiment-overview.md — Experiment identity, isolation, correct attribution, confirmed improvements, remaining defects, and promotion decision
+
+## 2026-07-15
+
+Step 7: revised the laboratory architecture after fresh review, removed prototype compatibility constraints, replaced the rollout with nine walking-skeleton phases, and expanded status tracking to 183 stable-ID tasks
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md — Core identity, run/attempt, artifact, run-export, runner, JS capability, and phase redesign
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/index.md — Current architecture and Phase 0 status
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Chronological rationale, commands, failure, and review instructions
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Detailed Phase 0-8 tasks and durable exit gates
+
+## 2026-07-15
+
+Validated the revised ticket and uploaded RESEARCHCTL-012 Revised Laboratory Architecture.pdf to /ai/2026/07/15/RESEARCHCTL-012 without overwriting the earlier review bundle
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md — Validated revised architecture included in the new bundle
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Recorded revision rationale, validation, and delivery
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Included detailed 183-task Phase 0-8 progress ledger
+
+## 2026-07-15
+
+Step 8: completed Phase 0 by accepting all architecture decisions, freezing execution-spec and run-export schemas, adding JCS and rejection vectors, characterizing codesign/RAG prototypes, and passing the checksummed Phase 0 acceptance suite
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/lab-contracts/v1/execution-spec.schema.json — Frozen execution identity schema and artifact/measure contract
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/lab-contracts/v1/run-export.schema.json — Frozen self-contained run/attempt export schema
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/02-phase-0-contract-freeze.md — Normative accepted v1 contracts and Phase 1 handoff
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/scripts/03-phase0-acceptance.sh — Checksums, schemas, canonical identities, artifacts, policies, decisions, and task gate
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — All Phase 0 tasks and exit gate marked complete

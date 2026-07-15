@@ -14,16 +14,26 @@ Owners: []
 RelatedFiles:
     - Path: abs:///home/manuel/.codex/skills/go-minitrace-transcript-analysis/SKILL.md
       Note: Revised go-minitrace attribution workflow at skill commit 58bc1a3
+    - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md
+      Note: Revised architecture contracts, decisions, walking-skeleton phases, and exit criteria
     - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/experiments/01-goja-pr95-review-hardening-skill-holdout/01-experiment-overview.md
       Note: Skill-only holdout experiment result, evaluation, storage decision, and next comparison arm
     - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/fixtures/agent-eval/rag-session-attribution-v1/fixture-manifest.yaml
       Note: Observed skill-plus-diary fixture, corrected identity model, checksums, and acceptance contract
+    - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/index.md
+      Note: Updated ticket orientation, decisions, status, and cautions
+    - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/02-phase-0-contract-freeze.md
+      Note: Normative completed Phase 0 contract and Phase 1 handoff
+    - Path: repo://ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md
+      Note: Authoritative 183-task phase-by-phase progress ledger
 ExternalSources: []
-Summary: Chronological investigation record for designing the cross-purpose researchctl laboratory, including repository evidence, command and test outcomes, architectural decisions, documentation work, validation, and delivery preparation.
-LastUpdated: 2026-07-15T13:45:00-04:00
+Summary: Chronological investigation record for designing and implementing the researchctl laboratory plan, including the completed Phase 0 contract freeze, prototype evidence, schemas, canonicalization vectors, acceptance results, failures, and Phase 1 handoff.
+LastUpdated: 2026-07-15T19:10:00Z
 WhatFor: Use this diary to understand how the proposed architecture was derived, which commands and source files informed it, what failed, and what future implementers must verify.
 WhenToUse: Read before resuming RESEARCHCTL-012 or reviewing the assumptions and evidence behind the primary design guide.
 ---
+
+
 
 
 
@@ -711,3 +721,308 @@ The worker prompt and reports were originally plain Markdown artifacts. Under a 
 ### Technical details
 
 The committed experiment package is Markdown-only. The complete local run remains at `/tmp/pi-skill-holdout-goja-pr95-v1` and is approximately 136 MB, including bounded source snapshots and rebuildable normalized archives.
+
+## Step 7: Revise the laboratory architecture and replace the phase plan
+
+A fresh review agreed with the graph/ledger and domain-adapter direction but found that the original design was too infrastructure-first and left identity, retries, offline import, structured metrics, project identity, and JavaScript privilege boundaries unresolved. I revised the architecture around core-owned execution identity, project-local storage, scientific runs plus operational attempts, verified artifacts, separate execution-spec/run-export/live-stream contracts, and a codesign-derived offline import walking skeleton.
+
+The follow-up clarification that codesign and RAG were prototypes removed the need for compatibility shims or legacy identity preservation. The new plan treats both systems as evidence sources that may be remodelled or deleted, expands Phases 0–8 into 183 stable-ID tasks, and makes each phase exit gate describe an observable end-to-end capability.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, update the design, update the phases and for each phase add detailed tasks so we can keep a precise overview of where we are at."
+
+**Follow-up user prompt (verbatim):** "also, codesign was just a prototype, it's not something we necessarily need to preserve, nor is RAG. We can still manipulate and modify these to make a more coherent ecosystem, if that influences things."
+
+**Assistant interpretation:** Revise RESEARCHCTL-012 using the fresh architecture critique, remove accidental compatibility constraints, replace the horizontal phase plan with walking-skeleton phases, and create a detailed task ledger that precisely exposes current and future status.
+
+**Inferred user intent:** Make the ticket an operational source of truth for building a coherent laboratory from first principles rather than preserving prototype accidents, with enough task granularity to resume, delegate, and review each phase confidently.
+
+### What I did
+
+- Read the complete 1,209-line original design, complete 713-line diary, ticket index, changelog, and current task list.
+- Rechecked concrete source evidence in:
+  - `pkg/research/spec/types.go`;
+  - `cmd/researchctl/cmds/experiment.go`;
+  - `pkg/research/experimentrun/bridge.go`;
+  - `pkg/codesign/artifacts/manifest.go`;
+  - `pkg/codesign/registry/types.go`;
+  - `pkg/codesign/metrics/metrics.go`;
+  - RAG immutable-spec/run/catalog code;
+  - installed devctl v2 protocol documentation.
+- Rewrote the design contracts for:
+  - identity-bearing execution specifications versus presentation records;
+  - pure domain canonicalizers and core-owned hashes;
+  - stable project identity;
+  - project-local SQLite ownership;
+  - runs versus attempts;
+  - structured JSON metrics;
+  - verified file/directory/catalog artifacts;
+  - self-contained idempotent run exports;
+  - devctl-style NDJSON framing with laboratory-specific semantics;
+  - pure `researchctl` versus privileged `researchctl/lab` JavaScript modules.
+- Added twelve decision records, including the accepted decision that prototypes do not constrain the target.
+- Replaced the old horizontal implementation plan with nine walking-skeleton phases, each containing status, detailed tasks, and an observable exit criterion.
+- Rewrote `tasks.md` as the authoritative progress view and ran:
+
+```bash
+docmgr task migrate --ticket RESEARCHCTL-012
+```
+
+- Preserved existing phase exit IDs and cross-cutting task IDs, while docmgr stamped 169 new stable task IDs.
+- Updated `index.md` to reflect the revised architecture, prototype policy, and current Phase 0 status.
+- Validated the index, design, and diary frontmatter and ran `git diff --check`.
+- Dry-ran and uploaded a new four-document reMarkable bundle named `RESEARCHCTL-012 Revised Laboratory Architecture` without overwriting the earlier review PDF.
+
+### Why
+
+- Building specification, ledger, manifest, and JavaScript layers horizontally before exercising a real domain would make abstraction errors expensive.
+- The original scalar metric columns could not preserve current codesign map-valued metrics, demonstrating that prototype evidence must pressure-test the generic model even when compatibility is not required.
+- A self-contained offline import slice proves identity, persistence, artifact verification, graph linking, and querying before process supervision adds failure modes.
+- Separating run from attempt is necessary to represent launch failures and retries already observed in the agent-evaluation fixture.
+- Pure and privileged JavaScript modules make side-effect authority structural rather than relying only on runtime booleans.
+
+### What worked
+
+- The design now consistently distinguishes graph experiments, execution specifications, scientific runs, operational attempts, observations, run exports, and reviews.
+- The user clarification allowed removal of compatibility windows, legacy identity mapping, parity gates, and inactive-shim planning.
+- `docmgr task migrate` stamped all new checklist items successfully.
+- Task reporting now shows 179 open and 4 complete tasks, including explicit Phase 0 evidence already finished.
+- Frontmatter validation passed for the index, design, and diary.
+- `git diff --check` passed.
+- `docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30` returned `✅ All checks passed`.
+- The reMarkable upload returned `OK: uploaded RESEARCHCTL-012 Revised Laboratory Architecture.pdf -> /ai/2026/07/15/RESEARCHCTL-012`.
+
+### What didn't work
+
+During the preceding fresh review, my first repository commands used `ttmp/...` relative to the workspace parent instead of the nested `researchctl/` repository. They failed with:
+
+```text
+wc: ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md: No such file or directory
+fatal: not a git repository (or any of the parent directories): .git
+```
+
+I corrected subsequent shell commands with `cd researchctl` and file reads with the `researchctl/` prefix. No design files were changed by the failed commands.
+
+The first final `git diff --check` found an extra blank line appended by the changelog command:
+
+```text
+ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/changelog.md:55: new blank line at EOF.
+```
+
+I removed it and reran successfully. The later changelog entry for reMarkable delivery appended the same extra EOF blank and produced the same message at line 65. I removed that blank as well. The final `git diff --check` and `docmgr doctor` passed after both corrections.
+
+### What I learned
+
+- Prototype freedom materially improves the design: legacy IDs and commands no longer distort core identity or rollout decisions.
+- Codesign remains valuable because its object-valued metrics expose a real generic-schema requirement, not because its API deserves preservation.
+- RAG remains valuable for lineage and append-only invariants, not as a package or table template.
+- A completed run export must embed canonical execution identity bytes; an ID/fingerprint reference alone cannot support import into an empty ledger.
+- SQLite triggers provide application-enforced append-only behavior, not tamper-proof evidence.
+- Security belongs in the external-runner phase and JavaScript capability structure, not in a final hardening pass.
+
+### What was tricky to build
+
+The hardest part was replacing compatibility-oriented language without discarding useful prototype evidence. A clean cutover does not mean ignoring existing behavior: structured metrics, RAG lineage, write-once summaries, launch failures, and source-isolation artifacts still shape the target. The revised design therefore characterizes prototypes, writes new target-schema fixtures from them, and then permits deletion of obsolete code.
+
+The task ledger also had to remain precise without losing continuity. Existing phase IDs were retained as new phase exit gates, existing experiment and cross-cutting task IDs were preserved, and every new atomic task received a stable docmgr ID. This gives future updates a durable target even though the phase content changed materially.
+
+### What warrants a second pair of eyes
+
+- The exact canonical JSON and identity-byte rules before they become published contracts.
+- Whether project-local SQLite is the right v1 default for every intended workflow.
+- Whether run/attempt separation is sufficient or also needs run groups for sweeps.
+- The boundary for reusing or extracting devctl v2 framing code.
+- The directory tree-manifest and external-catalog trust model.
+- Whether 183 tasks are at the right granularity or some validation tasks should be grouped after Phase 0.
+
+### What should be done in the future
+
+- Complete Phase 0 decision review and check in schema fixtures before production code.
+- Characterize one codesign run with object metrics and one RAG lineage/run example.
+- Resolve the devctl framing reuse task before external-runner implementation.
+- Do not add compatibility shims unless a concrete deployment requirement is approved later.
+
+### Code review instructions
+
+- Start with the revised executive summary and terms in `design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md`.
+- Review all decision records before reviewing SQL or API sketches.
+- Review the Phase 0–2 sequence to confirm that the offline import walking skeleton proves the right boundaries.
+- Compare each design phase with the matching section in `tasks.md`; phase exit IDs are the durable top-level checkpoints.
+- Validate with:
+
+```bash
+docmgr task list --ticket RESEARCHCTL-012
+docmgr validate frontmatter --doc ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/index.md --suggest-fixes
+docmgr validate frontmatter --doc ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/design-doc/01-cross-purpose-research-laboratory-architecture-and-implementation-guide.md --suggest-fixes
+docmgr validate frontmatter --doc ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md --suggest-fixes
+docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30
+git diff --check
+```
+
+### Technical details
+
+The revised design is 1,451 lines. The task ledger contains 183 tasks: four completed evidence/review tasks and 179 open implementation/decision tasks. Phase 0 is in progress; Phases 1–8 are not started. The first implementation exit is an idempotent offline import of a self-contained codesign-derived run export into a project-local ledger.
+
+The revised review bundle is `RESEARCHCTL-012 Revised Laboratory Architecture.pdf` under `/ai/2026/07/15/RESEARCHCTL-012`.
+
+## Step 8: Complete Phase 0 in one pass
+
+Phase 0 moved from a reviewed proposal to a frozen, executable contract. I resolved every open architecture question, accepted all twelve decision records, wrote a normative contract reference, and checked in schemas, identity vectors, policy fixtures, protocol frames, and concrete codesign/RAG characterizations. The fixtures deliberately encode hard cases the implementation must preserve: object-valued metrics, a failed launch followed by a successful retry, producer versus ledger sequencing, verified artifacts, and candidate RAG judgments.
+
+The phase now has one acceptance command rather than relying on prose review. It validates all fixture checksums and JSON schemas, recomputes the execution identity and export/tree digests, exercises positive and rejection canonicalization vectors, verifies artifact bytes and lifecycle consistency, checks runner/SQLite policy, parses protocol frames, and refuses to pass while any Phase 0 task or decision remains open.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, that might be too much, but whatever, let's move on and do it."
+
+**Follow-up user prompt (verbatim):** "work steadfastly do all phase 0 in one go"
+
+**Assistant interpretation:** Complete every Phase 0 decision and artifact now, validate the full contract package, mark the phase complete, and leave Phase 1 ready for implementation without asking for incremental approvals.
+
+**Inferred user intent:** Stop expanding the plan and turn the foundational architecture into a concrete, testable baseline from which implementation can proceed immediately.
+
+### What I did
+
+- Inspected current researchctl graph validation, JavaScript builders, codesign manifests, structured metrics, and existing run artifacts.
+- Queried the live RAG prototype database for specification, run, summary, artifact, and evaluation-dataset evidence.
+- Inspected devctl's public `pkg/protocol` and `pkg/runtime` implementations rather than relying only on help text.
+- Created `reference/02-phase-0-contract-freeze.md` and froze:
+  - project schema v2 and `PRJ-*` identity syntax;
+  - RFC 8785/JCS plus NFC, scalar-Unicode, and safe-integer restrictions;
+  - pure versioned domain canonicalizers;
+  - run/attempt lifecycle, retry, heartbeat, lease, and terminal rules;
+  - structured metric kinds and supersession;
+  - file, directory-tree, and external-catalog artifact identity;
+  - project-local SQLite pragmas and actual read-only behavior;
+  - runner allowlists, environment/secret policy, frame/stderr limits, and cancellation;
+  - direct devctl v2 protocol-envelope reuse with a researchctl-specific supervisor;
+  - deterministic validation versus candidate interpretation boundaries.
+- Added frozen JSON Schemas:
+  - `fixtures/lab-contracts/v1/execution-spec.schema.json`;
+  - `fixtures/lab-contracts/v1/run-export.schema.json`.
+- Added a self-contained codesign execution specification and two-attempt run export with:
+  - failed launch attempt;
+  - successful retry;
+  - scalar `latency_p95` metric;
+  - object `tasks_by_device` metric;
+  - verified run-spec artifact;
+  - core and producer sequence/timestamp examples.
+- Added JCS positive/rejection vectors, a directory tree manifest, SQLite/runner policies, devctl v2 lab frames, expected digests, and checksums.
+- Added codesign and RAG characterization fixtures that explicitly list retained invariants and discarded prototype details.
+- Added three ticket scripts:
+  - `scripts/01-jcs.mjs`;
+  - `scripts/02-validate-phase0-contracts.py`;
+  - `scripts/03-phase0-acceptance.sh`.
+- Marked all eighteen open Phase 0 tasks and the phase exit gate complete.
+- Ran:
+
+```bash
+ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/scripts/03-phase0-acceptance.sh
+```
+
+### Why
+
+- Phase 1 needs exact bytes and failure semantics, not another layer of architecture prose.
+- JCS test vectors prevent Go and JavaScript builders from silently producing different identities later.
+- A run export with both launch failure and retry proves the run/attempt distinction before SQLite code exists.
+- Codesign's map metric and RAG's nested metric/lineage structures ensure the core is genuinely cross-domain.
+- Direct protocol-package reuse avoids duplicating devctl framing, while rejecting unmodified runtime reuse keeps laboratory security requirements explicit.
+- Checksummed fixtures make later contract drift visible and intentional.
+
+### What worked
+
+- Both schemas validated through Python `jsonschema` Draft 2020-12 validation.
+- The frozen execution ID is:
+
+```text
+sha256:d273fcce1dfa8e4481f83b021b2334b55803f797d57ede8e237c09ed86ccc653
+```
+
+- The frozen run-export digest is:
+
+```text
+sha256:ecfb46ed3fecbd0259d47b57a9959fbbcb6cc56d787aea933717ea63f816699b
+```
+
+- The frozen tree-manifest digest is:
+
+```text
+sha256:5a03bcfbd8f39987aefc5e9c64bb6e5f0e8fc9ab5752d71530dd34654d8567c0
+```
+
+- Four positive canonicalization vectors and three rejection vectors passed.
+- All fifteen fixture checksums passed.
+- Lifecycle validation confirmed two ordered attempts, contiguous ledger event sequences, a selected successful attempt, two value-kind-correct metrics, and verified artifact bytes.
+- The acceptance script returned `OK: Phase 0 acceptance passed`.
+- Ticket status now reports 22 complete and 161 open tasks; Phase 1 is the next unchecked phase.
+
+### What didn't work
+
+Two initial reads guessed filenames that do not exist:
+
+```text
+ENOENT: no such file or directory, access '/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/research/validate/validate.go'
+ENOENT: no such file or directory, access '/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/gojamodules/researchctl/typescript.go'
+```
+
+I used `rg --files` and read the actual files `pkg/research/validate/structural.go` and `pkg/gojamodules/researchctl/module.go`.
+
+The first checksum-generation command attempted to chmod the acceptance script from the fixture directory using an incorrect relative `../../scripts` path. It redirected the error and used `|| true`, so the mistake was hidden. I corrected permissions explicitly from the repository root and verified all three scripts with `stat`.
+
+As in the preceding documentation step, `docmgr changelog update` appended an extra EOF blank line. Final verification reported:
+
+```text
+ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/changelog.md:77: new blank line at EOF.
+```
+
+I removed the extra line and reran `git diff --check`.
+
+### What I learned
+
+- `devctl/pkg/protocol` is a small reusable envelope package, while `devctl/pkg/runtime` currently merges the full host environment and lacks laboratory frame-size and evidence checks. Reusing the first but not the second is the coherent v1 boundary.
+- Existing RAG data confirms that nested metrics, storage maps, immutable lineage, and candidate judgments all need distinct representation; a scalar metric table would not work.
+- The RAG evaluation dataset in the inspected database is still `candidate`, so the frozen contract permits it only for explicitly exploratory arms.
+- Execution identity must reject unsafe integers and non-NFC/unpaired-surrogate strings to remain cross-language deterministic.
+- A source manifest ID alone is insufficient for offline import; the run export must embed the full canonical execution identity.
+
+### What was tricky to build
+
+The central difficulty was making canonicalization concrete without implementing Phase 1 prematurely. The fixture helper follows JCS's ECMAScript serialization and UTF-16 key order while enforcing additional NFC, scalar-Unicode, and safe-integer constraints. Positive vectors prove stable bytes; rejection vectors prove that values likely to diverge across Go and JavaScript fail before hashing.
+
+The second sharp edge was keeping prototype evidence useful without turning it into compatibility. The codesign and RAG characterization files preserve observed IDs and hashes as provenance but explicitly classify each behavior as retained or discarded. The target run export is newly authored against the frozen schema rather than a renamed legacy manifest.
+
+### What warrants a second pair of eyes
+
+- The project-ID regex and hard schema-v2 cutover before Phase 1 updates every fixture.
+- Direct dependency on `devctl/pkg/protocol` versus extracting it into a smaller shared module later.
+- JCS implementation parity when the Go implementation is added.
+- The 15-second heartbeat and 60-second abandonment lease defaults.
+- Catalog-only artifact identity and the exploratory exception for candidate RAG datasets.
+- Whether the run-export schema should add more conditional JSON Schema checks for metric `valueKind`; the acceptance script enforces them now.
+
+### What should be done in the future
+
+- Begin Phase 1 with project schema v2 and use the frozen fixtures directly.
+- Implement Go canonicalization against every positive and rejection vector before adding persistence.
+- Do not change frozen fields or digests without updating the contract reference, schemas, expected identities, checksums, diary, and changelog together.
+
+### Code review instructions
+
+- Start with `reference/02-phase-0-contract-freeze.md`.
+- Review `execution-spec.schema.json`, then `execution-spec.codesign.json` and `expected-identities.json`.
+- Review `run-export.schema.json`, then the failed/successful attempts in `run-export.codesign.json`.
+- Compare `codesign-characterization.json` and `rag-characterization.json` to their cited prototype evidence.
+- Review `devctl/pkg/protocol/types.go` before approving the framing decision.
+- Validate from the researchctl root:
+
+```bash
+ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/scripts/03-phase0-acceptance.sh
+docmgr task list --ticket RESEARCHCTL-012
+docmgr doctor --ticket RESEARCHCTL-012 --stale-after 30
+git diff --check
+```
+
+### Technical details
+
+Phase 0 adds two schemas, ten other data/policy/characterization files plus three artifact payloads, three executable validation scripts, and one normative reference document. The fixture package is protected by fifteen SHA-256 checksum entries. All twelve design decisions are accepted, all Phase 0 tasks are checked, and Phase 1 starts at task `y35d` (add stable project ID to Go graph types and schema constants).

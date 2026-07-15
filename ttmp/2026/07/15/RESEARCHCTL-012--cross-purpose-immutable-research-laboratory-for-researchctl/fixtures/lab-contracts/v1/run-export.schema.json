@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://researchctl.dev/schemas/researchctl-run-export-v1.json",
+  "title": "researchctl run export v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "source", "specification", "run", "attempts", "runSummary"],
+  "properties": {
+    "schemaVersion": {"const": "researchctl-run-export/v1"},
+    "source": {"$ref": "#/$defs/source"},
+    "specification": {"$ref": "#/$defs/specification"},
+    "run": {"$ref": "#/$defs/run"},
+    "attempts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/attempt"}},
+    "runSummary": {"$ref": "#/$defs/runSummary"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespace", "externalRunId"],
+      "properties": {
+        "namespace": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,63}$"},
+        "externalRunId": {"type": "string", "minLength": 1, "maxLength": 255}
+      }
+    },
+    "specification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "identityScheme", "canonicalIdentity", "displayName"],
+      "properties": {
+        "id": {"$ref": "#/$defs/digest"},
+        "identityScheme": {"const": "researchctl-execution-identity/v1"},
+        "canonicalIdentity": {"$ref": "https://researchctl.dev/schemas/researchctl-execution-spec-v1.json"},
+        "displayName": {"type": "string", "minLength": 1, "maxLength": 255},
+        "provenance": {"type": "object"},
+        "labels": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "replicateIndex", "createdAt"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$"},
+        "replicateIndex": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "createdAt": {"$ref": "#/$defs/timestamp"},
+        "parentRunId": {"type": "string", "pattern": "^run_[0-9A-HJKMNP-TV-Z]{26}$"}
+      }
+    },
+    "runner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "resolvedVersion"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "requestedVersion": {"type": "string", "maxLength": 255},
+        "resolvedVersion": {"type": "string", "minLength": 1, "maxLength": 255}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "type", "recordedAt", "payload"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "type": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "producerSequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "producerOccurredAt": {"$ref": "#/$defs/timestamp"},
+        "recordedAt": {"$ref": "#/$defs/timestamp"},
+        "payload": {}
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ordinal", "role", "kind", "uri", "digest", "sizeBytes", "verification"],
+      "properties": {
+        "ordinal": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "role": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,63}$"},
+        "kind": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "id": {"type": "string", "maxLength": 512},
+        "uri": {"type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"},
+        "digest": {"$ref": "#/$defs/digest"},
+        "sizeBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "schemaVersion": {"type": "string", "maxLength": 128},
+        "mediaType": {"type": "string", "maxLength": 255},
+        "metadata": {"type": "object"},
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "verifiedAt"],
+          "properties": {
+            "status": {"const": "verified"},
+            "verifiedAt": {"$ref": "#/$defs/timestamp"}
+          }
+        }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ordinal", "name", "valueKind", "value"],
+      "properties": {
+        "ordinal": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "scope": {"type": "string", "maxLength": 255},
+        "valueKind": {"enum": ["null", "boolean", "number", "string", "object", "array"]},
+        "value": {},
+        "numericProjection": {"type": "number"},
+        "textProjection": {"type": "string"},
+        "unit": {"type": "string", "maxLength": 64},
+        "metadata": {"type": "object"},
+        "supersedesOrdinal": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ordinal", "kind", "value"],
+      "properties": {
+        "ordinal": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "kind": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{1,127}$"},
+        "value": {}
+      }
+    },
+    "attemptSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "recordedAt", "payload"],
+      "properties": {
+        "status": {"enum": ["succeeded", "failed", "cancelled", "abandoned"]},
+        "producerFinishedAt": {"$ref": "#/$defs/timestamp"},
+        "recordedAt": {"$ref": "#/$defs/timestamp"},
+        "payload": {}
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "index", "runner", "environment", "createdAt", "events", "artifacts", "metrics", "traces", "terminalSummary"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^attempt_[0-9A-HJKMNP-TV-Z]{26}$"},
+        "index": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "runner": {"$ref": "#/$defs/runner"},
+        "environment": {"type": "object"},
+        "createdAt": {"$ref": "#/$defs/timestamp"},
+        "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+        "artifacts": {"type": "array", "items": {"$ref": "#/$defs/artifact"}},
+        "metrics": {"type": "array", "items": {"$ref": "#/$defs/metric"}},
+        "traces": {"type": "array", "items": {"$ref": "#/$defs/trace"}},
+        "terminalSummary": {"$ref": "#/$defs/attemptSummary"}
+      }
+    },
+    "runSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "selectedAttemptId", "recordedAt", "payload"],
+      "properties": {
+        "status": {"enum": ["succeeded", "failed", "cancelled", "abandoned"]},
+        "selectedAttemptId": {"type": ["string", "null"], "pattern": "^attempt_[0-9A-HJKMNP-TV-Z]{26}$"},
+        "recordedAt": {"$ref": "#/$defs/timestamp"},
+        "payload": {}
+      }
+    }
+  }
+}

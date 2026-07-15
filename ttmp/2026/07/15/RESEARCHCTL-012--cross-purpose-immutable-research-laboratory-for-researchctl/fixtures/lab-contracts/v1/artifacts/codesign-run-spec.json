@@ -1,0 +1,1 @@
+{"backend":"cpu-sim","experimentId":"EXP-OFFLOAD","schemaVersion":"codesign-reference-run/v1","workload":{"count":100,"stages":["encode","infer"]}}

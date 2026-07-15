@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "researchctl-prototype-characterization/v1",
+  "prototype": "rag-evaluation-system",
+  "source": {
+    "database": {
+      "path": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/rag-eval.db",
+      "digest": "sha256:857f326097a04cc60212330250199c7c24b955474799228271afb1aec34b26fc"
+    },
+    "snapshotManifest": {
+      "path": "data/manifests/ttc-baseline-v1.json",
+      "digest": "sha256:b62d3e7be7c069992668ce67bccf5a5fb6aabe37058429ddf8aab37b17522fd8"
+    },
+    "candidateMetrics": {
+      "path": "data/artifacts/metrics/ttc-baseline-v1-candidate-retrieval.json",
+      "digest": "sha256:cd18f51c0e8eba4cb1c41e2534093e86cf700eb186c38f3860683f60944e29bf"
+    }
+  },
+  "observedLineage": {
+    "corpusSnapshot": "sha256:be434a1422487d33e324b5f3833067dcc530efab2df0fea2f7e7bfa9ca86f409",
+    "chunkSet": "sha256:ef7bdab76583f092d7bc50c9f501fe8c17739d395fcb37d0eaaba5a09c7c9392",
+    "bm25Artifact": "sha256:cf6491873ec521135ade41000800751dc8eeaecba52dabbeacda1cf530f7b691",
+    "embeddingSet": "sha256:2665c5249b8352ce6904fc00c934534dd179f3eeef0a6a75429a9034be0e03e0",
+    "evaluationDataset": "candidate:ttc-baseline-v1",
+    "rules": [
+      "chunk set belongs to corpus snapshot",
+      "BM25 artifact belongs to chunk set",
+      "embedding set belongs to chunk set",
+      "evaluation dataset belongs to corpus snapshot"
+    ]
+  },
+  "observedRun": {
+    "specificationId": "sha256:eb5394310850984ace1179968cbf8c0e2961c0f6d73699c4ec40eff1ff5bc751",
+    "runId": "run_56ba7b2a9cac6486a65cc21a77251239",
+    "status": "succeeded",
+    "metrics": {
+      "hybrid": {
+        "queries": 20,
+        "answerableQueries": 19,
+        "recallAt10": 0.8421052631578947,
+        "meanReciprocalRank": 0.6048872180451128
+      },
+      "latencyMs": {"mean": 216, "p50": 207, "p95": 298}
+    },
+    "storageBytes": {
+      "bm25Artifact": 12320744,
+      "traceFile": 3436858,
+      "sqliteEmbeddingBlobs": 6217728,
+      "sqliteDatabase": 24973312
+    }
+  },
+  "retainAsTargetRequirements": [
+    "typed domain authoring remains separate from persistence",
+    "artifact manifests and lineage are immutable domain inputs",
+    "same canonical request may reuse specification identity",
+    "each execution creates a distinct run",
+    "events and traces are append-only",
+    "terminal summaries are write-once",
+    "candidate relevance judgments remain candidates until reviewed"
+  ],
+  "discardAsPrototypeDetails": [
+    "RAG-specific columns in the generic specification table",
+    "rag-eval-experiment-spec/v1 fingerprint identity",
+    "prototype experiment and run row IDs",
+    "query-card-specific trace table as the generic trace model",
+    "untracked pkg/raglab Laboratory facade",
+    "candidate evaluation dataset as accepted truth"
+  ],
+  "targetConstraint": "A candidate evaluation dataset may be recorded as an input only when the execution identity explicitly marks the arm as exploratory; accepted benchmark runs require a frozen dataset manifest.",
+  "compatibilityRequired": false
+}
