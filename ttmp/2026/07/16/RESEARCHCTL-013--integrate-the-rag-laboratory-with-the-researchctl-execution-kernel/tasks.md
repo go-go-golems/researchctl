@@ -167,6 +167,6 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 - [x] Update the diary with final validation, failures, review instructions, and follow-ups. <!-- t:r70d -->
 - [x] Update ticket index, changelog, relations, and task status. <!-- t:r70e -->
 - [x] Run `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30` cleanly. <!-- t:r70f -->
-- [ ] Upload the final design, diary, contract, parity, and operator bundle to reMarkable. <!-- t:r70g -->
+- [x] Upload the final design, diary, contract, parity, and operator bundle to reMarkable. <!-- t:r70g -->
 - [ ] Push or hand off all committed changes with exact branch/revision information. <!-- t:r70h -->
 - [ ] **Phase 7 exit gate:** the shared kernel is the only supported native RAG execution path, evidence is reproducible and documented, validation passes, and the ticket is continuation-ready. <!-- t:r70i -->

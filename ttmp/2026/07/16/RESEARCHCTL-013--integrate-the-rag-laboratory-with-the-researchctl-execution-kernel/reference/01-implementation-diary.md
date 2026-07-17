@@ -1160,6 +1160,7 @@ The final hardening pass also made both repositories pass their full pinned lint
 - Removed the incompatible local Goja module from the parent researchctl workspace so workspace-native tests resolve the module-compatible Goja version.
 - Reran full tests, race tests, vet, full linters, frontend build/typechecks, property repetitions, fuzzing, no-mutation checks, and Phase 4/5 acceptance.
 - Added fresh storage measurements and the final hardening/handoff analysis.
+- Dry-ran, uploaded, and verified the ten-document final PDF bundle at `/ai/2026/07/16/RESEARCHCTL-013/RESEARCHCTL-013 Final RAG Laboratory Integration`.
 
 ### Why
 
@@ -1252,4 +1253,5 @@ Process boundary: required and implemented
 Additional OS sandbox: follow-up for untrusted/multi-tenant workers
 Researchctl lint: 0 issues
 RAG lint: 0 issues
+Final reMarkable bundle: /ai/2026/07/16/RESEARCHCTL-013/RESEARCHCTL-013 Final RAG Laboratory Integration
 ```
