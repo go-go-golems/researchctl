@@ -1179,6 +1179,7 @@ The final hardening pass also made both repositories pass their full pinned lint
 - Phase 4 acceptance still reports zero parity discrepancies across 60 traces.
 - Phase 5 acceptance still reports zero blocking discrepancies across imported/native 148-card runs and 88 accepted deterministic representative-chunk changes.
 - The cutover commit deleted 2,773 lines while preserving domain execution and parity.
+- Researchctl was pushed to `wesen/task/benchmark-cpu-inference` at `e9e6226`; RAG was pushed to `origin/task/rag-eval-ttc` at `dd5141a` after its full pre-push test/lint/release gate passed.
 
 ### What didn't work
 
@@ -1203,6 +1204,8 @@ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL Command "web" not found
 The correct gates are `pnpm --dir web typecheck`, `pnpm --dir web build`, and the reusable package's `test:focused` script.
 
 Full RAG lint initially exposed the previously recorded unchecked-close, formatting, predeclared-name, and unused-method backlog. Fixing the first reported set revealed additional unchecked-close findings because the linter limited repeated reports. All occurrences were corrected; the final full run reports `0 issues`.
+
+The RAG pre-push release hook ran `go generate ./...` and left generated `logcopter.go` files in the working tree after the successful push. The tracked generated change was restored and the untracked generated files were removed; the pushed commit and final working tree remain clean.
 
 ### What I learned
 

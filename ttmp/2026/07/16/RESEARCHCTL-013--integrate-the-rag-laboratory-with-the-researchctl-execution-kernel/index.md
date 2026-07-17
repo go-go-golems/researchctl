@@ -12,11 +12,12 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: "Coordinated extraction of a pure RAG specification and observation-only runner, integrated with researchctl-owned identity, lifecycle, artifact custody, persistence, export, and import."
-LastUpdated: 2026-07-16T20:01:27-04:00
-WhatFor: "Track the complete RAG integration from contract freeze through TTC parity, expansion import, documentation, and hardening."
-WhenToUse: "Use as the entry point for all RESEARCHCTL-013 design, implementation, review, and continuation work."
+Summary: Coordinated extraction of a pure RAG specification and observation-only runner, integrated with researchctl-owned identity, lifecycle, artifact custody, persistence, export, and import.
+LastUpdated: 2026-07-17T12:56:12.798492455-04:00
+WhatFor: Track the complete RAG integration from contract freeze through TTC parity, expansion import, documentation, and hardening.
+WhenToUse: Use as the entry point for all RESEARCHCTL-013 design, implementation, review, and continuation work.
 ---
+
 
 # Integrate the RAG laboratory with the researchctl execution kernel
 
