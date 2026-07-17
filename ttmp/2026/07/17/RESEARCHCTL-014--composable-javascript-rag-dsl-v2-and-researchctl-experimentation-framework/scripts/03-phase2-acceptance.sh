@@ -4,7 +4,7 @@ set -euo pipefail
 RAG_REPO="${RAG_REPO:-/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system}"
 cd "$RAG_REPO"
 
-test "$(git rev-parse HEAD)" = "ba8f0e97dc56cf9238478f2178e726426f39900b"
+git merge-base --is-ancestor ba8f0e97dc56cf9238478f2178e726426f39900b HEAD
 test "$(git status --porcelain)" = ""
 
 ! rg -n 'rag-retrieval-spec/v1|rag-query-trace/v1' pkg/ragcontract

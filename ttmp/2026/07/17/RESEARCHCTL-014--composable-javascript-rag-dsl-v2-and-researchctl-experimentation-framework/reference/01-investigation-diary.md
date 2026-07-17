@@ -13,6 +13,14 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/examples/xgoja/rag-v2/xgoja.yaml
+      Note: xgoja provider doctor DTS and build fixture
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
+      Note: In-place require-rag v2 Goja adapter and hidden references (commit f6d93b5)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module_test.go
+      Note: Runtime parity golden negative and runnable-example tests
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/typescript.go
+      Note: Precise v2 TypeScript declaration contract (commit f6d93b5)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/compiler_test.go
       Note: Graph matrix identity and fuzz invariants
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/normalize.go
@@ -27,6 +35,12 @@ RelatedFiles:
       Note: Canonical v2 IR product study and execution contracts (commit ba8f0e9)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/prototype_wire.go
       Note: Disposable v1 DTO isolation pending deletion (commit 6671010)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/builders.go
+      Note: Pure pipeline query product study and fragment builders (commit 4d50083)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/compile.go
+      Note: Pure product study explain and preview compilation (commit 4d50083)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/descriptors.go
+      Note: Pure typed v2 descriptor factories (commit 4d50083)
     - Path: repo://cmd/researchctl/cmds/external_experiment.go
       Note: Generic serialized execute-spec CLI (commit efdfaac)
     - Path: repo://examples/process-runner-echo/main.go
@@ -53,6 +67,7 @@ LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 
@@ -1373,6 +1388,181 @@ The greenfield cutover also created a sequencing problem: rewriting `ragcontract
 The committed identity golden records pipeline ID `sha256:858d1cba418eaf519fa62ea2e2161f31a0a51d827df90f1539ae3471fd5d2061`, product ID `sha256:3f329690c85d23d1cbc1b1b83aaa6a58624fb02fc10b9dae06375f293859d7f5`, and study ID `sha256:0cb9dcd1a46e4964301959a8c9ff0e5d9e4d4f7a391e1d71a15a9d502a1b9350`. The ten cell IDs are stored in lexical variant/factor order in `pkg/ragcompiler/testdata/identities.golden.json`; the formatted file SHA-256 is `942ee5c6eb9d0135eb9ad0332e052a03899aaed9ea5425cf1aac6452a6b1bbf3`.
 
 `ragcontract` production imports are exactly: `bytes`, `crypto/sha256`, `encoding/hex`, `encoding/json`, `fmt`, `io`, `regexp`, `sort`, and `strings`.
+
+## Step 12: Replace `require("rag")` with the pure Go-backed v2 DSL
+
+Phase 3 destructively replaced the v1 JavaScript experiment API under the existing `require("rag")` name. The new surface creates Go-owned descriptors, fragments, pipelines, query plans, products, studies, variants, and factor references; executes configurator lambdas immediately; and compiles only data through `pkg/ragmodel` and `pkg/ragcompiler`.
+
+The implementation also added precise TypeScript declarations, xgoja provider validation/build fixtures, byte-equivalence tests between JavaScript and pure Go authoring, five runnable examples, and explicit negative coverage for every retired v1 lifecycle/export/descriptor name. No JavaScript authoring call opens an artifact, database, provider, index, network connection, or researchctl lifecycle.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 3"
+
+**Assistant interpretation:** Implement and close all Phase 3 tasks: pure Go authoring state, the in-place Goja v2 API cutover, TypeScript/provider packaging, parity and negative tests, examples, validation, diary, and focused commits.
+
+**Inferred user intent:** Make the accepted v2 design usable from JavaScript without reintroducing runtime authority or compatibility baggage, while preserving one canonical semantic compiler shared with future product and study execution.
+
+**Commit (pure authoring model):** `4d50083850069fc9c6a2404c07599130b4125ef6` — "rag: add pure v2 authoring model"
+
+**Commit (Goja DSL cutover):** `f6d93b51d23ba6abdc2182d3735582fb1ce3733d` — "rag: replace JavaScript authoring API with v2"
+
+### What I did
+
+- Added dependency-light `pkg/ragmodel` with typed immutable descriptors/configs and pure builders for:
+  - corpus inputs, unitizers, transcript unitizers, chunkers;
+  - raw/summary/question representation composition;
+  - embedding/index/retrieval/collapse/fusion/hydration/reranking/generation operators;
+  - pipelines, fragments, query plans, request/response/runtime contracts;
+  - products, studies, variants, factors, measures, invariants, explanations, and previews.
+- Extended the compiler so factor references such as `{ "$factor": "collapse" }` resolve recursively inside every variant node before normalization. This supports a different number of channel-collapse nodes per variant without invalid global node overrides.
+- Extended representation recipe expansion so generated question descriptors can depend explicitly on an earlier named summary representation.
+- Extended product plans with canonical request/response contracts and max-concurrency runtime policy.
+- Rewrote `pkg/gojamodules/rag/module.go` in place:
+  - module version is now `v2`;
+  - descriptors and all major authoring values use runtime-private `goja.Symbol` references;
+  - nested configurators execute synchronously and are never retained;
+  - module factories are namespaced as designed, including `rag.transcript.units.agentsViewRuns()`;
+  - fluent pipeline/query/product/study/variant/factor/metric/invariant/request/response/runtime builders delegate to pure Go state;
+  - terminals are limited to `validate`, `explain`, `compileProduct`, `compileStudy`, and `preview`.
+- Replaced TypeScript declarations with named config/descriptor/builder/target types and recursive JSON value types. The declarations contain no semantic `any` map.
+- Updated the xgoja provider tests and added `examples/xgoja/rag-v2/xgoja.yaml`.
+- Deleted the old `examples/rag-lab-js` v1 examples and added runnable v2 examples for product compilation, five-variant study compilation, immediate fragments, explain, and preview.
+- Added runtime and pure-service tests for:
+  - `engine.New()`/native registry `require("rag")` loading;
+  - runtime/TypeScript top-level export parity;
+  - hidden non-enumerable symbols;
+  - immediate callback execution and callback-error propagation;
+  - product and study compilation;
+  - ten-cell study/preview behavior;
+  - JavaScript versus pure-Go byte-identical product and study DTOs;
+  - factor resolution;
+  - missing input/target rejection;
+  - runnable examples;
+  - retired API/descriptor absence.
+- Ran xgoja doctor, DTS generation, and a full generated-host build.
+- Added `scripts/04-phase3-acceptance.sh` and made Phase 2 acceptance use an ancestor check so it remains valid after later phases.
+
+### Why
+
+- JavaScript must remain a composition grammar, not an execution environment. Moving all mutable authoring state into pure Go ensures provider calls and lifecycle operations have nowhere to hide in builder methods.
+- Runtime-private symbols make typed values unforgeable through ordinary object literals and keep pointers out of `Object.keys`, JSON, normalized IR, exports, and workers.
+- Immediate callback execution allows readable nested fluent configuration while satisfying the hard boundary that no function, closure, bytecode, source, or Goja value crosses compilation.
+- A pure Go model makes JavaScript-versus-Go byte equivalence testable and gives product/CLI code a non-Goja authoring path.
+- Resolving factor references in compiler configs is more coherent than global override lists when five variants contain different channel counts.
+
+### What worked
+
+- `require("rag")` now exposes the same module name with only the v2 API and `version === "v2"`.
+- Five variants crossed with chunk/unit collapse compile and preview correctly; factor placeholders do not survive execution specifications.
+- `Object.keys(fragment)` is empty while the fragment remains usable by `.use(fragment)`.
+- Product and study targets authored independently in JavaScript and pure Go canonicalize to byte-identical JSON values.
+- Runtime/TypeScript parity tests cover every enumerable top-level export.
+- All five checked-in examples execute in a Goja runtime with the native module registered.
+- `xgoja doctor`, `xgoja gen-dts`, and `xgoja build` succeeded for the new provider fixture.
+- Full repository tests, standalone tests, targeted race tests, vet, glazed-lint, and pinned golangci-lint `v2.12.2` passed.
+- Import inspection shows `pkg/ragmodel` depends only on JSON/format/sort plus `ragcontract` and `ragcompiler`; it imports no I/O, network, provider, index engine, SQLite, or researchctl package.
+
+### What didn't work
+
+After the module was replaced, the old tests failed exactly because they still expected the removed v1 API:
+
+```text
+--- FAIL: TestModuleExportsPureResearchctlSpecification
+    module_test.go:34: pure export failed: TypeError: Object has no member 'experiment'
+--- FAIL: TestEngineRegistrarCanRequirePureRagModule
+    module_test.go:114: exports = map[string]interface {}{"experiment":"undefined", "open":"undefined", "version":"v2"}
+```
+
+I replaced those tests rather than adding aliases. New negative tests require `experiment`, `artifact`, `grade`, `open`, `exportSpecification`, `rawChunks`, `summaries`, and `questions` to remain absent.
+
+The first authoring-builder constructor edit introduced extra closing braces:
+
+```text
+pkg/ragmodel/builders.go:30:2: expected declaration, found 'if'
+pkg/ragmodel/builders.go:176:6: expected '(', found NewProduct
+pkg/ragmodel/builders.go:301:6: expected '(', found NewStudy
+```
+
+I rewrote the constructors as ordinary multiline functions and formatted before continuing.
+
+The first five-variant study run resolved factor references only for final collapse, leaving channel-local collapse scopes as objects:
+
+```text
+GoError: variant all: RAG_V2_COLLAPSE_SCOPE at $.nodes[channel.001.collapse].config.scope: scope must be chunk or unit
+```
+
+Global override lists cannot name a variable number of per-variant channel nodes safely. I changed study expansion to recursively replace typed `$factor` references in every node config using the selected factor value before normalization. Explicit overrides remain supported.
+
+The first runnable-example test used `RunScript` directly, where top-level CommonJS `module` is not defined:
+
+```text
+ReferenceError: module is not defined at ../../../examples/rag-v2/01-product.js:13:1
+```
+
+The relative `require()` loader worked; only the top-level test harness lacked the CommonJS export object. I initialized `const module = { exports: {} }` before each script, matching the generated runner's module wrapper.
+
+Attempting to query the xgoja version with a conventional flag failed:
+
+```text
+Error: unknown flag: --version
+```
+
+This did not block validation. I used the installed help/commands directly and successfully ran doctor, DTS generation, and build.
+
+### What I learned
+
+- Runtime-private Goja symbols are the cleanest hidden-reference mechanism: unlike string sentinel fields, they are absent from ordinary enumeration/JSON and are unique per runtime.
+- Callback immediacy is best tested with a counter and compiled JSON inspection, not inferred from implementation structure.
+- Factor references are a compiler substitution concern, not a study-wide node-override concern, when variant graph shapes differ.
+- JSON golden tests and cross-language parity tests serve different purposes: goldens freeze contract evolution, while JS/Go parity proves both authoring frontends reach the same semantic value.
+- xgoja provider registration, DTS generation, and generated-host compilation catch packaging failures that direct `require()` unit tests cannot.
+
+### What was tricky to build
+
+The most subtle boundary was nested descriptor composition. A structured-summary factory receives a Go-backed generation descriptor through a JavaScript options object. Generic JSON decoding would discard its private symbol, so the adapter explicitly extracts and type-checks the descriptor before decoding its pure generation config. The resulting representation descriptor is still ordinary Go data.
+
+Representation recipe expansion also needed dependency-aware parallelism. Raw and summary operators consume chunks in parallel, while synthetic questions may name an earlier summary as `from`. The compiler now tracks named representation outputs, adds the explicit source edge, merges all outputs through an ordinary registered node, and rejects unknown/later dependencies.
+
+The study DSL's `query(ctx => ...)` callback is executed immediately with a Go-backed factor context. `ctx.factor("collapse")` creates a typed hidden factor reference, which serializes only as a data placeholder in authoring config and is replaced before normalized IR. No callback is retained for later cells.
+
+### What warrants a second pair of eyes
+
+- Review the public TypeScript naming and config fields before Phase 4 operator codecs make them costly to change.
+- Review whether top-level `rag.variant(...)` should gain direct `.use()` integration in the variants collection; it is currently a typed standalone authoring value while `variants.add(...)` is the primary study grammar.
+- Review whether product request/response contracts need additional field types before product runtime implementation.
+- Review generated representation dependency semantics in `representations.compose`: current dependencies are explicit by prior descriptor name and intentionally reject forward references.
+- Review whether `validate(study)` should eventually perform a dry expansion using placeholder bindings; currently deep binding/manifest validation remains in `compileStudy` as intended.
+
+### What should be done in the future
+
+- Phase 4 should connect the existing semantic operator registry to typed native implementations and runtime codecs without adding defaults outside the compiler.
+- Phase 4 should execute the normalized representation dependency edges and emit trace/derivation evidence matching the v2 contracts.
+- Later CLI work should load these pure authoring scripts through the same safe module selection and pass explicit immutable bindings.
+- Delete the isolated `Prototype*` v1 DTOs when the new worker replaces `pkg/raglab`.
+
+### Code review instructions
+
+- Start with `pkg/ragmodel/descriptors.go`, `builders.go`, `compile.go`, and `validation.go`.
+- Then review `pkg/gojamodules/rag/module.go` for adapter-only responsibilities and private symbol handling.
+- Compare `typescript.go` to the runtime parity test and generated DTS.
+- Run:
+
+  ```bash
+  go test ./... -count=1
+  go test -race ./pkg/ragmodel ./pkg/gojamodules/rag ./pkg/xgoja/providers/rag ./pkg/ragcompiler ./pkg/ragcontract -count=1
+  GOWORK=off go test ./pkg/ragmodel ./pkg/gojamodules/rag ./pkg/xgoja/providers/rag ./pkg/ragcompiler ./pkg/ragcontract -count=1
+  go vet ./pkg/ragmodel ./pkg/gojamodules/rag ./pkg/xgoja/providers/rag ./pkg/ragcompiler ./pkg/ragcontract
+  xgoja doctor -f examples/xgoja/rag-v2/xgoja.yaml
+  xgoja gen-dts -f examples/xgoja/rag-v2/xgoja.yaml --out /tmp/rag-v2.d.ts
+  xgoja build -f examples/xgoja/rag-v2/xgoja.yaml
+  ```
+
+### Technical details
+
+The top-level v2 module exports are `pipeline`, `fragment`, `queryPlan`, `product`, `study`, `variant`, `validate`, `explain`, `compileProduct`, `compileStudy`, `preview`, `inputs`, `units`, `transcript`, `chunks`, `representations`, `embeddings`, `indexes`, `retrieve`, `collapse`, `fusion`, `hydration`, `rerank`, `generation`, `metrics`, `datasets`, `recipes`, and `version`.
+
+The generated xgoja binary was written to `dist/rag-v2-authoring` (ignored build output). The DTS acceptance output contains `export function pipeline(...)` and `export const version: "v2"`.
 
 ## Related
 

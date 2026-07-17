@@ -67,22 +67,22 @@
 
 ## Phase 3 — Go-backed JavaScript DSL v2 and TypeScript contract
 
-- [ ] Replace the current `require("rag")` public API in place; do not add a parallel module name. <!-- t:p301 -->
-- [ ] Implement typed hidden references for descriptors, pipeline builders, query plans, products, studies, variants, factors, and fragments. <!-- t:p302 -->
-- [ ] Implement immediate nested configurators and `.use(fragment)` without retaining Goja callbacks. <!-- t:p303 -->
-- [ ] Implement corpus, unitizer, chunker, representation, embedding, index, retrieval, collapse, fusion, hydration, reranker, generation, metric, and dataset descriptor factories. <!-- t:p304 -->
-- [ ] Namespace domain-specific transcript factories under `rag.transcript.*`. <!-- t:p305 -->
-- [ ] Implement pipeline/query/product/study fluent builders over the pure Go compiler model. <!-- t:p306 -->
-- [ ] Implement pure `validate`, `explain`, `compileProduct`, `compileStudy`, and `preview` terminals. <!-- t:p307 -->
-- [ ] Ensure JavaScript authoring performs no file, database, network, provider, index, or lifecycle work. <!-- t:p308 -->
-- [ ] Generate precise TypeScript declarations with named configs/descriptors/builders and no semantic `any` maps. <!-- t:p309 -->
-- [ ] Add declaration/runtime API parity tests and xgoja provider registration tests. <!-- t:p310 -->
-- [ ] Add runtime integration tests using `engine.New()` and `require("rag")`. <!-- t:p311 -->
-- [ ] Add golden tests proving JavaScript and pure-Go authoring compile to byte-identical target DTOs. <!-- t:p312 -->
-- [ ] Add negative tests proving retired lifecycle/export methods and old descriptor names are absent. <!-- t:p313 -->
-- [ ] Add runnable product, study, five-variant, fragment, explain, and preview examples. <!-- t:p314 -->
-- [ ] Run module/service tests, xgoja DTS generation/doctor where available, race tests, vet, and lint. <!-- t:p315 -->
-- [ ] Update diary/changelog and commit the Goja DSL v2 slice. <!-- t:p316 -->
+- [x] Replace the current `require("rag")` public API in place; do not add a parallel module name. <!-- t:p301 -->
+- [x] Implement typed hidden references for descriptors, pipeline builders, query plans, products, studies, variants, factors, and fragments. <!-- t:p302 -->
+- [x] Implement immediate nested configurators and `.use(fragment)` without retaining Goja callbacks. <!-- t:p303 -->
+- [x] Implement corpus, unitizer, chunker, representation, embedding, index, retrieval, collapse, fusion, hydration, reranker, generation, metric, and dataset descriptor factories. <!-- t:p304 -->
+- [x] Namespace domain-specific transcript factories under `rag.transcript.*`. <!-- t:p305 -->
+- [x] Implement pipeline/query/product/study fluent builders over the pure Go compiler model. <!-- t:p306 -->
+- [x] Implement pure `validate`, `explain`, `compileProduct`, `compileStudy`, and `preview` terminals. <!-- t:p307 -->
+- [x] Ensure JavaScript authoring performs no file, database, network, provider, index, or lifecycle work. <!-- t:p308 -->
+- [x] Generate precise TypeScript declarations with named configs/descriptors/builders and no semantic `any` maps. <!-- t:p309 -->
+- [x] Add declaration/runtime API parity tests and xgoja provider registration tests. <!-- t:p310 -->
+- [x] Add runtime integration tests using `engine.New()` and `require("rag")`. <!-- t:p311 -->
+- [x] Add golden tests proving JavaScript and pure-Go authoring compile to byte-identical target DTOs. <!-- t:p312 -->
+- [x] Add negative tests proving retired lifecycle/export methods and old descriptor names are absent. <!-- t:p313 -->
+- [x] Add runnable product, study, five-variant, fragment, explain, and preview examples. <!-- t:p314 -->
+- [x] Run module/service tests, xgoja DTS generation/doctor where available, race tests, vet, and lint. <!-- t:p315 -->
+- [x] Update diary/changelog and commit the Goja DSL v2 slice. <!-- t:p316 -->
 
 ## Phase 4 — Native RAG operator registry, execution engine, and observation worker
 

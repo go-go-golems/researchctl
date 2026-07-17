@@ -98,3 +98,14 @@ Phase 2 complete: replaced the canonical RAG package with dependency-free v2 IR/
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/normalize.go — Deterministic compiler core
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/types.go — Sole canonical RAG v2 contract
 
+
+## 2026-07-17
+
+Phase 3 complete: replaced require-rag in place with the pure Go-backed v2 descriptor/builder DSL, immediate hidden-symbol configurators, product/study/explain/preview terminals, precise TypeScript declarations, xgoja packaging, byte-identical JS/Go target tests, negative v1 absence tests, and runnable examples (commits 4d50083 and f6d93b5).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Detailed Phase 3 diary and validation evidence
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go — Goja v2 cutover
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/compile.go — Pure authoring compiler model
+
