@@ -13,8 +13,6 @@ Owners: []
 RelatedFiles:
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/executor.go
       Note: Defines the current executable RAG subset and observation behavior
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/laboratory.go
-      Note: Shows the prototype authoring persistence and execution concerns that must be separated
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/types.go
       Note: Defines the current typed RAG experiment vocabulary being remodelled
     - Path: repo://internal/labsqlite/execute.go
@@ -31,6 +29,7 @@ LastUpdated: 2026-07-16T20:01:27-04:00
 WhatFor: Use this guide to implement, review, or continue the RAG integration without conflating RAG domain semantics with laboratory lifecycle and persistence semantics.
 WhenToUse: Read before changing the RAG DSL, RAG runner, researchctl laboratory contracts, offline import, or TTC parity tests.
 ---
+
 
 
 # RAG laboratory integration architecture and implementation guide
@@ -996,6 +995,8 @@ Add CLI/JavaScript examples, status/query documentation, report corrections, and
 ### Phase 7 — Hardening and handoff
 
 Run race/static/security checks, remove superseded temporary adapters, document retained prototype boundaries, validate docmgr, upload final docs, and leave a continuation-ready diary.
+
+**Completed outcome:** both repositories pass workspace-native full tests, targeted race tests, vet, and full pinned linters. Canonicalization and run-export fuzz targets pass; read-only catalog bytes remain unchanged; worker stderr is redacted; reranker URLs reject embedded credentials; and fresh Phase 4/5 acceptance still has zero blocking discrepancies. The prototype JavaScript/database/API lifecycle and fingerprint authority were deleted after parity review. Historical immutable artifact services and migration tables remain domain catalog history, while researchctl is the only supported native execution lifecycle. See `analysis/03-phase-7-hardening-cleanup-and-handoff.md` for the complete authority map, storage measurements, isolation decision, and handoff.
 
 ## 16. Testing and acceptance strategy
 

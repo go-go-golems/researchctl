@@ -15,8 +15,12 @@ RelatedFiles:
       Note: Corrected implementation claims (commit f73fa9d)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/README.md
       Note: Cross-repository operator boundary (commit 9ae90e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/services/immutableretrieval/bm25.go
+      Note: Full lint cleanup representative (commit dd5141a)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
-      Note: JavaScript pure export surface (commit d44d934)
+      Note: |-
+        JavaScript pure export surface (commit d44d934)
+        Phase 7 coherent lifecycle cutover (commit a6fe8c1)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/trace.go
       Note: Dependency-free query trace DTO (commit 828db44)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/types.go
@@ -31,12 +35,17 @@ RelatedFiles:
       Note: Phase 6 operator docs (commit a88d410)
     - Path: repo://internal/labsqlite/query.go
       Note: Phase 6 code change and generic output contract (commit 667b778)
+    - Path: repo://pkg/rag/labrunner/process.go
+      Note: Phase 7 secret-redaction hardening (commit 5ba95ae)
+    - Path: repo://ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/experiments/phase5-expansion/results/storage-measurement.json
+      Note: Fresh 148-card storage measurement
 ExternalSources: []
 Summary: Chronological implementation record for the coordinated RAG laboratory and researchctl execution-kernel integration.
 LastUpdated: 2026-07-16T20:01:27-04:00
 WhatFor: Use this diary to review completed steps, reproduce commands and failures, and continue implementation without rediscovering architecture decisions.
 WhenToUse: Read before resuming RESEARCHCTL-013 and update after every coherent implementation or validation step.
 ---
+
 
 
 
@@ -1116,4 +1125,131 @@ Declared maturity examples: candidate | frozen
 Worker protocol: researchctl-rag-runner-stdio/v1
 Payload trace schema: rag-query-trace/v1
 Core trace kind: rag-query-trace.v1
+```
+
+## Step 10: Complete hardening, coherent cutover, and final handoff
+
+Phase 7 removed the last competing native RAG lifecycle authority after the import and parity gates were already frozen. The RAG repository now exports pure specifications and emits domain observations only; researchctl exclusively owns runs, attempts, retries, ordering, timestamps, terminal state, custody, export, and import. Historical domain artifacts and migrations remain non-destructive evidence, but their prototype run writers and UI/API clients are gone.
+
+The final hardening pass also made both repositories pass their full pinned lint gates, added canonicalization/export fuzzing, redacted subprocess stderr, rejected credential-bearing reranker URLs, proved source-catalog byte immutability, reran 20-card and 148-card acceptance, and measured storage. The phase leaves candidate science explicitly provisional and moves adjudication, holdouts, real reranker freezing, and untrusted-worker sandboxing into separate follow-up work.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do it"
+
+**Assistant interpretation:** Execute all remaining RESEARCHCTL-013 Phase 7 cleanup, security, validation, publication, and handoff tasks.
+
+**Inferred user intent:** Finish the integration completely rather than stopping at documentation, including removal of superseded lifecycle code and delivery of reproducible final evidence.
+
+**Commit (researchctl code):** `5ba95ae63ccd3baad9148d5ca65da99dce3326d1` — "lab: fuzz contracts and redact runner diagnostics"
+
+**Commit (RAG cutover):** `a6fe8c1bf7df0cd4d7ea9a2c5ac84236eb7169b9` — "RAG: complete researchctl lifecycle cutover"
+
+**Commit (RAG lint):** `dd5141acddf31b65fdaebe44a00836c93d874b79` — "lint: close RAG resources explicitly"
+
+### What I did
+
+- Removed the RAG JavaScript/database/API lifecycle, prototype persisted executor, experiment run service, prototype specification fingerprint contract, SQLite laboratory façade, old examples, writable endpoints, frontend hooks, and Storybook mocks.
+- Kept pure DSL export, immutable artifact semantics, observation execution, retrieval/fusion/reranking/relevance, strict worker protocol, and the read-only domain catalog.
+- Replaced the former Evaluation UI with a researchctl handoff and read-only domain artifact counts.
+- Added negative tests proving lifecycle APIs/routes are absent.
+- Added canonicalization idempotency and strict run-export decoder fuzz targets.
+- Redacted worker stderr to byte count and SHA-256 and added a secret non-leak test.
+- Rejected reranker URLs with non-HTTP schemes, missing hosts, credentials, query strings, or fragments.
+- Fixed every pinned RAG lint finding, primarily by handling all close results explicitly.
+- Removed the incompatible local Goja module from the parent researchctl workspace so workspace-native tests resolve the module-compatible Goja version.
+- Reran full tests, race tests, vet, full linters, frontend build/typechecks, property repetitions, fuzzing, no-mutation checks, and Phase 4/5 acceptance.
+- Added fresh storage measurements and the final hardening/handoff analysis.
+
+### Why
+
+- A second run/fingerprint/database authority would leave the cutover incomplete and create ambiguous evidence.
+- Worker diagnostics and endpoint strings are common accidental secret channels.
+- Full lint and workspace-native tests are stronger handoff evidence than scoped exceptions.
+- Storage measurements establish the cost of normalized trace evidence before future scale work.
+
+### What worked
+
+- Full `go test ./...` now passes in both repositories without `GOWORK=off`.
+- Both full pinned golangci-lint runs report `0 issues`.
+- Targeted race tests, vet, web build/typecheck, and reusable frontend checks pass.
+- Fuzzing completed about 85,000 canonicalization and 40,000 run-export decoder executions without failure.
+- Source DB, WAL, and SHM hashes were identical before and after repeated read-only tests.
+- Phase 4 acceptance still reports zero parity discrepancies across 60 traces.
+- Phase 5 acceptance still reports zero blocking discrepancies across imported/native 148-card runs and 88 accepted deterministic representative-chunk changes.
+- The cutover commit deleted 2,773 lines while preserving domain execution and parity.
+
+### What didn't work
+
+The first required researchctl run without `GOWORK=off` selected an incompatible local Goja checkout from the parent workspace:
+
+```text
+../../../../go/pkg/mod/github.com/dop251/goja_nodejs@v0.0.0-20260212111938-1f56ff5bcf14/goutil/argtypes.go:14:10: undefined: goja.IsNumber
+...
+undefined: goja.IsBigInt
+undefined: goja.IsString
+```
+
+`go env GOWORK` showed `/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/go.work`, which explicitly selected `./goja`. Removing that local module from the parent workspace let Go resolve the compatible module version required by goja_nodejs. Full workspace-native tests then passed. The parent workspace file remains outside the researchctl repository and is not part of its commit.
+
+The initial frontend test command was invalid because `web/package.json` has no `test` script:
+
+```text
+undefined
+ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL Command "web" not found
+```
+
+The correct gates are `pnpm --dir web typecheck`, `pnpm --dir web build`, and the reusable package's `test:focused` script.
+
+Full RAG lint initially exposed the previously recorded unchecked-close, formatting, predeclared-name, and unused-method backlog. Fixing the first reported set revealed additional unchecked-close findings because the linter limited repeated reports. All occurrences were corrected; the final full run reports `0 issues`.
+
+### What I learned
+
+- Workspace-native validation tests dependency selection, not just source correctness; local workspace members can silently override compatible module versions.
+- A true lifecycle cutover includes UI clients, TypeScript declarations, examples, and routes, not only Go services.
+- Historical migration tables can remain without retaining a supported writer, preserving non-destructive database evolution.
+- Raw stderr is not safe evidence. Digest and size preserve diagnostic correlation without persisting secrets.
+- Trace-heavy exports scale roughly with query/channel evidence: the 148-card native export is about 9.9 MB and the two-run SQLite laboratory about 12.6 MB.
+
+### What was tricky to build
+
+- `ObservationExecutor` reused the retrieval algorithm from the persisted executor. Removing lifecycle persistence required narrowing that implementation to an unexported retrieval-only type without duplicating ranking behavior or changing traces.
+- The JavaScript module mixed pure builders with database, provider, and lifecycle methods. Removing authority required coordinated Go loader, TypeScript, tests, examples, and help changes.
+- The old Evaluation page depended deeply on removed RTK Query endpoints. It was replaced with a read-only catalog/handoff surface rather than a compatibility shim.
+- Source no-mutation had to include SQLite DB, WAL, and SHM bytes because WAL-aware read-only behavior was a prior failure mode.
+- Fresh size evidence had to be collected inside temporary acceptance directories before their cleanup traps ran.
+
+### What warrants a second pair of eyes
+
+- Review the deletion boundary in RAG commit `a6fe8c1`, especially historical experiment tables remaining without writers.
+- Review whether the abstract `ArtifactCatalog` domain validation contract should remain or move into a smaller manifest package later.
+- Review the subprocess stderr digest policy for operational usability.
+- Review the untrusted-worker sandbox follow-up before accepting third-party runner binaries.
+- Review the approximately 10 MB per 148-card run export before substantially larger benchmark suites.
+
+### What should be done in the future
+
+- Create a separate adjudication/holdout ticket; do not reopen this lifecycle integration ticket.
+- Freeze model/server/request identity before claiming real reranker parity.
+- Add OS-level sandboxing and environment allowlists before running untrusted or multi-tenant workers.
+- Consider compressed or paged trace transport only if scale measurements justify it, without changing canonical evidence.
+
+### Code review instructions
+
+- Begin with RAG commit `a6fe8c1`: `pkg/gojamodules/rag`, `pkg/raglab`, `internal/api`, and `EvaluationPage.tsx`.
+- Review researchctl `pkg/rag/labrunner/process.go` and `pkg/lab/fuzz_test.go` in `5ba95ae`.
+- Read `analysis/03-phase-7-hardening-cleanup-and-handoff.md` for the authority map and exact measurements.
+- Run both full test suites without `GOWORK=off`, both linters, targeted race tests, fuzz targets, frontend build/typechecks, and Phase 4/5 acceptance scripts.
+
+### Technical details
+
+```text
+20-card suite: 3 runs, 60 traces, 1,884,160-byte SQLite DB
+20-card exports: 683,607 BM25; 685,338 vector; 1,348,969 weighted RRF
+148-card suite: 2 runs, 296 traces, 12,582,912-byte SQLite DB
+148-card exports: 9,523,199 external; 9,927,684 native
+Process boundary: required and implemented
+Additional OS sandbox: follow-up for untrusted/multi-tenant workers
+Researchctl lint: 0 issues
+RAG lint: 0 issues
 ```

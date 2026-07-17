@@ -60,6 +60,28 @@ parity=json.load(open(root/'parity-report.json'))
 assert all(not v['traceDiscrepancies'] and not v['metricDiscrepancies'] for v in parity['methods'].values())
 print('OK: 3 native methods, 60 traces, exact document/metric parity, no active attempts, byte-identical round trip')
 PY
+if [[ -n "${SIZE_REPORT:-}" ]]; then
+  python3 - "$temporary/case" "$SIZE_REPORT" <<'PY'
+import json,pathlib,sys
+root=pathlib.Path(sys.argv[1]); output=pathlib.Path(sys.argv[2])
+def size(path): return path.stat().st_size if path.exists() else 0
+def tree_size(path): return sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
+db=root/'.researchctl/lab.sqlite'
+exports={name:size(root/f'results/{name}-run.json') for name in ('bm25','vector','rrf')}
+report={
+  'schemaVersion':'researchctl-rag-storage-measurement/v1',
+  'cardCountPerRun':20,
+  'runCount':3,
+  'traceCount':60,
+  'database':{'mainBytes':size(db),'walBytes':size(pathlib.Path(str(db)+'-wal')),'shmBytes':size(pathlib.Path(str(db)+'-shm'))},
+  'artifactTreeBytes':tree_size(root/'.researchctl/artifacts'),
+  'runExportBytes':exports,
+}
+report['database']['totalBytes']=sum(report['database'].values())
+output.parent.mkdir(parents=True,exist_ok=True); output.write_text(json.dumps(report,indent=2)+'\n')
+print('storage measurement:',json.dumps(report,sort_keys=True))
+PY
+fi
 
 GOWORK=off go test ./internal/labsqlite -run 'Test(ConcurrentSequenceAllocationCompletionAndPostTerminalRejection|ExecuteCancellationTimeoutAndArtifactFailureBecomeTerminalAttempts|ExecuteContextCancellationClosesAttemptAndRun|CancelledAndAbandonedAttemptsCanRetryUnderSameRun)' -count=1
 GOWORK=off go test ./pkg/rag/labrunner -run 'TestRunner(Failure|Retry|Missing)' -count=1

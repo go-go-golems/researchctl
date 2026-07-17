@@ -112,3 +112,13 @@ Phase 6 complete: operator/API help, pure examples, visible provenance/status, r
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/rag-laboratory.md — Embedded RAG operator tutorial
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/query.go — Generic native/imported provenance and candidate/frozen status output
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/reference/05-phase-6-rag-operator-and-api-reference.md — Phase 6 surface map and acceptance record
+
+## 2026-07-17
+
+Phase 7 hardening and coherent cutover complete: prototype lifecycle removed, full tests/race/vet/lint pass, fuzz/security/no-mutation gates pass, and Phase 4/5 parity remains exact (commits 5ba95ae, a6fe8c1, dd5141a)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/labrunner/process.go — Worker stderr redaction
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/analysis/03-phase-7-hardening-cleanup-and-handoff.md — Final hardening evidence and handoff
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go — Pure-only JavaScript RAG surface

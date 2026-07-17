@@ -17,8 +17,6 @@ RelatedFiles:
       Note: External 148-card trace evidence preserved by digest and size
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/rag-eval.db
       Note: Source catalog run and trace evidence queried for the frozen baseline
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/services/experimentrun/service.go
-      Note: Defines prototype identity and lifecycle behavior observed in the database
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/executor.go
       Note: Defines prototype trace and metric behavior characterized by the fixtures
     - Path: repo://pkg/lab/runtime.go
@@ -29,6 +27,7 @@ LastUpdated: 2026-07-16T20:45:00-04:00
 WhatFor: Use as the Phase 0 evidence baseline and as the source of prototype identifiers and fixtures for contract/parity work.
 WhenToUse: Consult before changing contracts, comparing native behavior, importing expansion evidence, or interpreting the July 16 report.
 ---
+
 
 
 # Phase 0 baseline and source evidence

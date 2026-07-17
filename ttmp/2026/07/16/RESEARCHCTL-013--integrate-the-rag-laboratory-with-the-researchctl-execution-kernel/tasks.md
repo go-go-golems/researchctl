@@ -152,21 +152,21 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 7 — Hardening, cleanup, and handoff
 
-- [ ] Run full Go tests in both repositories without `GOWORK=off`. <!-- t:r701 -->
-- [ ] Run targeted race tests for core lifecycle and RAG observer/adapter concurrency. <!-- t:r702 -->
-- [ ] Run `go vet`, pinned linters, frontend typechecks/tests, and scoped formatting checks. <!-- t:r703 -->
-- [ ] Run canonicalization and import fuzz/property tests. <!-- t:r704 -->
-- [ ] Run read-only no-mutation and source-catalog no-mutation tests. <!-- t:r705 -->
-- [ ] Run path, artifact, network configuration, environment, and secret-redaction security tests. <!-- t:r706 -->
-- [ ] Measure trace/database/artifact size for 20-card and 148-card runs. <!-- t:r707 -->
-- [ ] Decide whether process isolation is required as a follow-up. <!-- t:r708 -->
-- [ ] Remove temporary adapters and dual-write experiments. <!-- t:r709 -->
-- [ ] Delete or supersede prototype run/fingerprint/façade paths only after parity and migration review. <!-- t:r70a -->
-- [ ] Document retained domain-specific package boundaries and rationale. <!-- t:r70b -->
-- [ ] Review all commits and ensure generated files, databases, secrets, and unrelated changes are absent. <!-- t:r70c -->
-- [ ] Update the diary with final validation, failures, review instructions, and follow-ups. <!-- t:r70d -->
-- [ ] Update ticket index, changelog, relations, and task status. <!-- t:r70e -->
-- [ ] Run `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30` cleanly. <!-- t:r70f -->
+- [x] Run full Go tests in both repositories without `GOWORK=off`. <!-- t:r701 -->
+- [x] Run targeted race tests for core lifecycle and RAG observer/adapter concurrency. <!-- t:r702 -->
+- [x] Run `go vet`, pinned linters, frontend typechecks/tests, and scoped formatting checks. <!-- t:r703 -->
+- [x] Run canonicalization and import fuzz/property tests. <!-- t:r704 -->
+- [x] Run read-only no-mutation and source-catalog no-mutation tests. <!-- t:r705 -->
+- [x] Run path, artifact, network configuration, environment, and secret-redaction security tests. <!-- t:r706 -->
+- [x] Measure trace/database/artifact size for 20-card and 148-card runs. <!-- t:r707 -->
+- [x] Decide whether process isolation is required as a follow-up. <!-- t:r708 -->
+- [x] Remove temporary adapters and dual-write experiments. <!-- t:r709 -->
+- [x] Delete or supersede prototype run/fingerprint/façade paths only after parity and migration review. <!-- t:r70a -->
+- [x] Document retained domain-specific package boundaries and rationale. <!-- t:r70b -->
+- [x] Review all commits and ensure generated files, databases, secrets, and unrelated changes are absent. <!-- t:r70c -->
+- [x] Update the diary with final validation, failures, review instructions, and follow-ups. <!-- t:r70d -->
+- [x] Update ticket index, changelog, relations, and task status. <!-- t:r70e -->
+- [x] Run `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30` cleanly. <!-- t:r70f -->
 - [ ] Upload the final design, diary, contract, parity, and operator bundle to reMarkable. <!-- t:r70g -->
 - [ ] Push or hand off all committed changes with exact branch/revision information. <!-- t:r70h -->
 - [ ] **Phase 7 exit gate:** the shared kernel is the only supported native RAG execution path, evidence is reproducible and documented, validation passes, and the ticket is continuation-ready. <!-- t:r70i -->

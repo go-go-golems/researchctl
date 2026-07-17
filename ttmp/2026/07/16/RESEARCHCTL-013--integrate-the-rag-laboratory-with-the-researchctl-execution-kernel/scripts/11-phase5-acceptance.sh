@@ -41,4 +41,31 @@ assert native['byteIdentical'] and imported['rowCounts']['traces']==148
 assert status['counts']['lab_runs']==2 and status['counts']['lab_run_summaries']==2 and status['counts']['lab_traces']==296
 print('OK: 148 external traces imported, 148 native traces executed, metrics/ranks match, both runs terminal, round trips verified')
 PY
+if [[ -n "${SIZE_REPORT:-}" ]]; then
+  python3 - "$temporary" "$SIZE_REPORT" <<'PY'
+import json,pathlib,sys
+root=pathlib.Path(sys.argv[1]); output=pathlib.Path(sys.argv[2])
+def size(path): return path.stat().st_size if path.exists() else 0
+def tree_size(path): return sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
+db=root/'case/.researchctl/lab.sqlite'
+report={
+  'schemaVersion':'researchctl-rag-storage-measurement/v1',
+  'cardCount':148,
+  'runCount':2,
+  'traceCount':296,
+  'database':{
+    'mainBytes':size(db),
+    'walBytes':size(pathlib.Path(str(db)+'-wal')),
+    'shmBytes':size(pathlib.Path(str(db)+'-shm')),
+  },
+  'artifactTreeBytes':tree_size(root/'case/.researchctl/artifacts'),
+  'externalRunExportBytes':size(root/'artifacts/external-run.json'),
+  'nativeRunExportBytes':size(root/'native-run.json'),
+}
+report['database']['totalBytes']=sum(report['database'].values())
+output.parent.mkdir(parents=True,exist_ok=True)
+output.write_text(json.dumps(report,indent=2)+'\n')
+print('storage measurement:',json.dumps(report,sort_keys=True))
+PY
+fi
 printf 'OK: Phase 5 expansion acceptance passed\n'
