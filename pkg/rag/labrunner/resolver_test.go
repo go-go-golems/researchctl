@@ -59,6 +59,34 @@ func TestTTCCatalogReadOnlyResolutionAndLineage(t *testing.T) {
 	}
 }
 
+func TestTTCCatalogReadsCommittedRecordsStillInWAL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rag.db")
+	seedTTC(t, path)
+	writer, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = writer.Close() }()
+	if _, err := writer.Exec(`PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writer.Exec(`INSERT INTO evaluation_datasets VALUES('evaluation-in-wal','corpus','candidate','{}')`); err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := labrunner.OpenTTCSQLiteCatalog(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = catalog.Close() }()
+	resolved, err := catalog.ResolveCatalog(context.Background(), catalogRef(ragspec.InputRoleEvaluationDataset, ragspec.InputKindEvaluationDataset, "evaluation-in-wal"))
+	if err != nil {
+		t.Fatalf("read committed WAL record: %v", err)
+	}
+	if resolved.ID != "evaluation-in-wal" {
+		t.Fatalf("resolved = %#v", resolved)
+	}
+}
+
 func TestTTCCatalogRejectsLineageMismatch(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "rag.db")
 	seedTTC(t, path)
