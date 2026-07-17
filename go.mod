@@ -6,7 +6,7 @@ require (
 	github.com/dop251/goja v0.0.0-20260629171413-2a84ae0cf10d
 	github.com/dop251/goja_nodejs v0.0.0-20260212111938-1f56ff5bcf14
 	github.com/go-go-golems/glazed v1.3.6
-	github.com/go-go-golems/go-go-goja v0.10.1
+	github.com/go-go-golems/go-go-goja v0.10.3
 	github.com/go-go-golems/logcopter v0.1.0
 	github.com/mattn/go-sqlite3 v1.14.32
 	github.com/oklog/ulid v1.3.1
@@ -116,6 +116,7 @@ require (
 	golang.org/x/term v0.45.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 	golang.org/x/tools v0.47.0 // indirect
+	google.golang.org/protobuf v1.36.11 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
