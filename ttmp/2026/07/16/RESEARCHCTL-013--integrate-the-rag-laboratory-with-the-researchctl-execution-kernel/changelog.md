@@ -54,3 +54,11 @@ Completed Phase 1 contract freeze in commit d8841e95f89faaceda53e64acb4dc8c7ba4f
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/spec/types.go — Phase 1 contract implementation
+
+## 2026-07-16
+
+Completed Phase 2 across rag-evaluation-system commits d44d934 and 828db44: pure Go/JavaScript v1 export, dependency-free wire DTOs, cross-repository golden test, observation-only executor, explicit filter rejection, cancellation/partial-evidence behavior, metrics, traces, examples, and validation.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/observer.go — Phase 2 public observation boundary

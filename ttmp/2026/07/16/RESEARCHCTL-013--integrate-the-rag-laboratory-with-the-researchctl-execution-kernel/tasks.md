@@ -50,25 +50,25 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 2 — Extract truthful RAG authoring and execution boundaries
 
-- [ ] Add a public pure RAG specification export operation to the Go builder. <!-- t:r201 -->
-- [ ] Add the matching pure `exportSpecification()` JavaScript operation and TypeScript declaration. <!-- t:r202 -->
-- [ ] Verify pure export performs no SQLite, filesystem, network, run, or artifact mutation. <!-- t:r203 -->
-- [ ] Refactor the integration-facing public types so they do not expose `internal/services/experimentrun` types. <!-- t:r204 -->
-- [ ] Define public execution request, observer, event, metric, trace, and artifact DTOs. <!-- t:r205 -->
-- [ ] Extract an observation-only executor from prototype run persistence. <!-- t:r206 -->
-- [ ] Make filters fail capability validation until every channel enforces and traces them. <!-- t:r207 -->
-- [ ] Preserve explicit rejection of summary/question representations and parent-chunk collapse. <!-- t:r208 -->
-- [ ] Ensure vector execution requires a compatible explicit query embedder. <!-- t:r209 -->
-- [ ] Ensure reranking execution requires an explicit compatible reranker. <!-- t:r20a -->
-- [ ] Ensure the executor checks cancellation between cards and expensive stages. <!-- t:r20b -->
-- [ ] Ensure partial observations survive runner failure without domain-owned terminal persistence. <!-- t:r20c -->
-- [ ] Add tests proving the observer receives deterministic per-query and aggregate observations. <!-- t:r20d -->
-- [ ] Add tests proving unsupported plans fail before retrieval begins. <!-- t:r20e -->
-- [ ] Update Goja/xgoja examples to separate pure export from native execution. <!-- t:r20f -->
-- [ ] Document retained prototype façade behavior and planned removal boundary. <!-- t:r20g -->
-- [ ] Run full rag-evaluation-system Go and focused frontend validation. <!-- t:r20h -->
-- [ ] Commit pure authoring changes separately from observation-only execution changes. <!-- t:r20i -->
-- [ ] **Phase 2 exit gate:** rag-evaluation-system exports a pure public v1 specification and executes the supported subset through a public observer without creating or completing prototype runs. <!-- t:r20j -->
+- [x] Add a public pure RAG specification export operation to the Go builder. <!-- t:r201 -->
+- [x] Add the matching pure `exportSpecification()` JavaScript operation and TypeScript declaration. <!-- t:r202 -->
+- [x] Verify pure export performs no SQLite, filesystem, network, run, or artifact mutation. <!-- t:r203 -->
+- [x] Refactor the integration-facing public types so they do not expose `internal/services/experimentrun` types. <!-- t:r204 -->
+- [x] Define public execution request, observer, event, metric, trace, and artifact DTOs. <!-- t:r205 -->
+- [x] Extract an observation-only executor from prototype run persistence. <!-- t:r206 -->
+- [x] Make filters fail capability validation until every channel enforces and traces them. <!-- t:r207 -->
+- [x] Preserve explicit rejection of summary/question representations and parent-chunk collapse. <!-- t:r208 -->
+- [x] Ensure vector execution requires a compatible explicit query embedder. <!-- t:r209 -->
+- [x] Ensure reranking execution requires an explicit compatible reranker. <!-- t:r20a -->
+- [x] Ensure the executor checks cancellation between cards and expensive stages. <!-- t:r20b -->
+- [x] Ensure partial observations survive runner failure without domain-owned terminal persistence. <!-- t:r20c -->
+- [x] Add tests proving the observer receives deterministic per-query and aggregate observations. <!-- t:r20d -->
+- [x] Add tests proving unsupported plans fail before retrieval begins. <!-- t:r20e -->
+- [x] Update Goja/xgoja examples to separate pure export from native execution. <!-- t:r20f -->
+- [x] Document retained prototype façade behavior and planned removal boundary. <!-- t:r20g -->
+- [x] Run full rag-evaluation-system Go and focused frontend validation. <!-- t:r20h -->
+- [x] Commit pure authoring changes separately from observation-only execution changes. <!-- t:r20i -->
+- [x] **Phase 2 exit gate:** rag-evaluation-system exports a pure public v1 specification and executes the supported subset through a public observer without creating or completing prototype runs. <!-- t:r20j -->
 
 ## Phase 3 — Implement the researchctl RAG adapter
 
