@@ -1,0 +1,21 @@
+{
+  "database": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/experiments/phase4-native-ttc/.researchctl/lab.sqlite",
+  "projectId": "PRJ-RAG-NATIVE",
+  "schemaVersion": 1,
+  "readOnly": true,
+  "mode": "read-only",
+  "counts": {
+    "lab_artifacts": 6,
+    "lab_attempt_summaries": 6,
+    "lab_events": 212,
+    "lab_metrics": 25,
+    "lab_reviews": 0,
+    "lab_run_attempts": 6,
+    "lab_run_imports": 0,
+    "lab_run_summaries": 6,
+    "lab_runs": 6,
+    "lab_specifications": 4,
+    "lab_traces": 100,
+    "project_experiment_runs": 6
+  }
+}

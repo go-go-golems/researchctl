@@ -94,24 +94,24 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 4 — Native TTC walking skeleton and parity
 
-- [ ] Create a project fixture referencing the frozen TTC inputs. <!-- t:r401 -->
-- [ ] Execute a 20-card BM25-only native run. <!-- t:r402 -->
-- [ ] Execute a 20-card vector-only native run. <!-- t:r403 -->
-- [ ] Execute a 20-card weighted-RRF native run. <!-- t:r404 -->
-- [ ] Execute the supported deterministic reranker path or document why real-provider parity is non-deterministic. <!-- t:r405 -->
-- [ ] Compare card selection and denominator semantics with prototype evidence. <!-- t:r406 -->
-- [ ] Compare channel hit identities and ranks query by query. <!-- t:r407 -->
-- [ ] Compare fusion ordering and collapse behavior query by query. <!-- t:r408 -->
-- [ ] Compare per-query relevance observations and aggregate metrics. <!-- t:r409 -->
-- [ ] Define and justify numerical/model-server parity tolerances. <!-- t:r40a -->
-- [ ] Resolve or document every parity discrepancy. <!-- t:r40b -->
-- [ ] Prove failed/cancelled native execution leaves no permanently active run or attempt. <!-- t:r40c -->
-- [ ] Prove retries create attempts under one scientific run. <!-- t:r40d -->
-- [ ] Prove all post-terminal observations are rejected transactionally. <!-- t:r40e -->
-- [ ] Prove canonical native export imports into an empty database and re-exports byte-identically. <!-- t:r40f -->
-- [ ] Add `lab status`, `runs list`, and `runs show` assertions for RAG evidence. <!-- t:r40g -->
-- [ ] Add and run a Phase 4 end-to-end acceptance script. <!-- t:r40h -->
-- [ ] Document the native TTC baseline and parity result. <!-- t:r40i -->
+- [x] Create a project fixture referencing the frozen TTC inputs. <!-- t:r401 -->
+- [x] Execute a 20-card BM25-only native run. <!-- t:r402 -->
+- [x] Execute a 20-card vector-only native run. <!-- t:r403 -->
+- [x] Execute a 20-card weighted-RRF native run. <!-- t:r404 -->
+- [x] Execute the supported deterministic reranker path or document why real-provider parity is non-deterministic. <!-- t:r405 -->
+- [x] Compare card selection and denominator semantics with prototype evidence. <!-- t:r406 -->
+- [x] Compare channel hit identities and ranks query by query. <!-- t:r407 -->
+- [x] Compare fusion ordering and collapse behavior query by query. <!-- t:r408 -->
+- [x] Compare per-query relevance observations and aggregate metrics. <!-- t:r409 -->
+- [x] Define and justify numerical/model-server parity tolerances. <!-- t:r40a -->
+- [x] Resolve or document every parity discrepancy. <!-- t:r40b -->
+- [x] Prove failed/cancelled native execution leaves no permanently active run or attempt. <!-- t:r40c -->
+- [x] Prove retries create attempts under one scientific run. <!-- t:r40d -->
+- [x] Prove all post-terminal observations are rejected transactionally. <!-- t:r40e -->
+- [x] Prove canonical native export imports into an empty database and re-exports byte-identically. <!-- t:r40f -->
+- [x] Add `lab status`, `runs list`, and `runs show` assertions for RAG evidence. <!-- t:r40g -->
+- [x] Add and run a Phase 4 end-to-end acceptance script. <!-- t:r40h -->
+- [x] Document the native TTC baseline and parity result. <!-- t:r40i -->
 - [ ] Commit walking skeleton, parity fixtures, and acceptance evidence. <!-- t:r40j -->
 - [ ] **Phase 4 exit gate:** the 20-card TTC baseline executes, validates lineage, survives failure/cancellation, exports/imports, and matches documented prototype behavior through the shared kernel. <!-- t:r40k -->
 

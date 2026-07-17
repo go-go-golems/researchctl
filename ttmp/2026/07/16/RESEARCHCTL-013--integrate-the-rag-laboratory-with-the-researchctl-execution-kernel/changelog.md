@@ -70,3 +70,11 @@ Completed Phase 3 in commits 4478ce4 and 55b8302: shared-kernel RAG runner, veri
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/labrunner/runner.go — Phase 3 native adapter
+
+## 2026-07-16
+
+Implemented Phase 4 real TTC worker and native BM25/vector/weighted-RRF runs; exact card/channel/document/metric parity passed, deterministic RRF representative chunks replaced map-order behavior, lifecycle stayed terminal, and export/import reconstructed byte-identically.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/analysis/01-phase-4-native-ttc-parity-results.md — Phase 4 findings and acceptance evidence

@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "researchctl-rag-parity/v1",
+  "methods": {
+    "bm25": {
+      "prototypeRunId": "run_b57ed9283ef071e616e00f82e420f0cf",
+      "nativeRunId": "run_01KXPTABRDCD1QCMYWC7PSY6HT",
+      "cardCount": 20,
+      "traceDiscrepancies": [],
+      "acceptedTraceDifferences": [],
+      "metricDiscrepancies": [],
+      "nativeMetrics": {
+        "rag.query_count": 20,
+        "rag.answerable_query_count": 19,
+        "rag.mean_reciprocal_rank": 0.7473684210526316,
+        "rag.mean_relevant_document_recall_at_10": 0.7631578947368421,
+        "rag.wall_clock_duration_ms": 57
+      },
+      "prototypeMetrics": {
+        "answerableQueries": 19,
+        "meanReciprocalRank": 0.7473684210526316,
+        "meanRelevantRecallAtResults": 0.7631578947368421,
+        "queries": 20
+      }
+    },
+    "vector": {
+      "prototypeRunId": "run_c010c5b9b69e3009a32f062b2675074e",
+      "nativeRunId": "run_01KXPTB6RATYTWCRQY0FXYWMJ9",
+      "cardCount": 20,
+      "traceDiscrepancies": [],
+      "acceptedTraceDifferences": [],
+      "metricDiscrepancies": [],
+      "nativeMetrics": {
+        "rag.query_count": 20,
+        "rag.answerable_query_count": 19,
+        "rag.mean_reciprocal_rank": 0.8070175438596492,
+        "rag.mean_relevant_document_recall_at_10": 0.7894736842105263,
+        "rag.wall_clock_duration_ms": 1896
+      },
+      "prototypeMetrics": {
+        "answerableQueries": 19,
+        "meanReciprocalRank": 0.8070175438596492,
+        "meanRelevantRecallAtResults": 0.7894736842105263,
+        "queries": 20
+      }
+    },
+    "rrf": {
+      "prototypeRunId": "run_df3cce0d3068587675f5441e01f15002",
+      "nativeRunId": "run_01KXPTFFR6KYN9R9VFARJG1KXX",
+      "cardCount": 20,
+      "traceDiscrepancies": [],
+      "acceptedTraceDifferences": [
+        {
+          "cardId": "ttc-eval-001",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-002",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-003",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-004",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-005",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-006",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-007",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-008",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-009",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-011",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-012",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-013",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-014",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-016",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-018",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-019",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        },
+        {
+          "cardId": "ttc-eval-020",
+          "kind": "final-chunk-rank",
+          "reason": "historical RRF representative chunk depended on Go map iteration; native runner deterministically selects the channel contribution winner"
+        }
+      ],
+      "metricDiscrepancies": [],
+      "nativeMetrics": {
+        "rag.query_count": 20,
+        "rag.answerable_query_count": 19,
+        "rag.mean_reciprocal_rank": 0.8201754385964911,
+        "rag.mean_relevant_document_recall_at_10": 0.8157894736842105,
+        "rag.wall_clock_duration_ms": 1540
+      },
+      "prototypeMetrics": {
+        "answerableQueries": 19,
+        "meanReciprocalRank": 0.8201754385964911,
+        "meanRelevantRecallAtResults": 0.8157894736842105,
+        "queries": 20
+      }
+    }
+  }
+}
