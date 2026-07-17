@@ -24,27 +24,27 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 1 — Freeze RAG domain contract v1
 
-- [ ] Choose and document the public RAG domain DTO package boundary. <!-- t:r101 -->
-- [ ] Define `rag-retrieval` and `rag-retrieval/v1` constants. <!-- t:r102 -->
-- [ ] Define pure Go DTOs for dataset selection, representations, channels, fusion, reranking, collapse, metrics, and tags. <!-- t:r103 -->
-- [ ] Define the JSON Schema for the RAG domain payload. <!-- t:r104 -->
-- [ ] Define immutable input roles and kinds for corpus snapshot, chunk set, BM25, embeddings, evaluation data, representation sets, and models. <!-- t:r105 -->
-- [ ] Define manifest schemas and identity-bearing fields for every retained catalog artifact. <!-- t:r106 -->
-- [ ] Define lineage rules connecting corpus, chunks, retrieval artifacts, representations, and evaluation datasets. <!-- t:r107 -->
-- [ ] Define requested measure names, value kinds, units, required status, and formula notes. <!-- t:r108 -->
-- [ ] Define `rag-query-trace/v1`, including channel, fusion, collapse, reranking, relevance, and timing sections. <!-- t:r109 -->
-- [ ] Define event types and payload shapes for execution and per-query progress. <!-- t:r10a -->
-- [ ] Define optional output artifact roles, schemas, and media types. <!-- t:r10b -->
-- [ ] Define stable structural and capability validation issue codes. <!-- t:r10c -->
-- [ ] Define the initial supported capability matrix and explicit unsupported-feature policy. <!-- t:r10d -->
-- [ ] Implement pure normalization for set-like versus order-significant fields. <!-- t:r10e -->
-- [ ] Implement structural validation independent of catalog access. <!-- t:r10f -->
-- [ ] Implement capability validation for the v1 runner. <!-- t:r10g -->
-- [ ] Implement conversion from the domain payload and inputs to `lab.SpecificationRecord`. <!-- t:r10h -->
-- [ ] Add canonical JSON fixtures and expected researchctl specification IDs. <!-- t:r10i -->
-- [ ] Add Unicode, safe-integer, duplicate-key, enum, order, and unknown-field contract tests. <!-- t:r10j -->
-- [ ] Add prototype-to-target field and identity mapping documentation. <!-- t:r10k -->
-- [ ] Add a Phase 1 contract-freeze reference document. <!-- t:r10l -->
+- [x] Choose and document the public RAG domain DTO package boundary. <!-- t:r101 -->
+- [x] Define `rag-retrieval` and `rag-retrieval/v1` constants. <!-- t:r102 -->
+- [x] Define pure Go DTOs for dataset selection, representations, channels, fusion, reranking, collapse, metrics, and tags. <!-- t:r103 -->
+- [x] Define the JSON Schema for the RAG domain payload. <!-- t:r104 -->
+- [x] Define immutable input roles and kinds for corpus snapshot, chunk set, BM25, embeddings, evaluation data, representation sets, and models. <!-- t:r105 -->
+- [x] Define manifest schemas and identity-bearing fields for every retained catalog artifact. <!-- t:r106 -->
+- [x] Define lineage rules connecting corpus, chunks, retrieval artifacts, representations, and evaluation datasets. <!-- t:r107 -->
+- [x] Define requested measure names, value kinds, units, required status, and formula notes. <!-- t:r108 -->
+- [x] Define `rag-query-trace/v1`, including channel, fusion, collapse, reranking, relevance, and timing sections. <!-- t:r109 -->
+- [x] Define event types and payload shapes for execution and per-query progress. <!-- t:r10a -->
+- [x] Define optional output artifact roles, schemas, and media types. <!-- t:r10b -->
+- [x] Define stable structural and capability validation issue codes. <!-- t:r10c -->
+- [x] Define the initial supported capability matrix and explicit unsupported-feature policy. <!-- t:r10d -->
+- [x] Implement pure normalization for set-like versus order-significant fields. <!-- t:r10e -->
+- [x] Implement structural validation independent of catalog access. <!-- t:r10f -->
+- [x] Implement capability validation for the v1 runner. <!-- t:r10g -->
+- [x] Implement conversion from the domain payload and inputs to `lab.SpecificationRecord`. <!-- t:r10h -->
+- [x] Add canonical JSON fixtures and expected researchctl specification IDs. <!-- t:r10i -->
+- [x] Add Unicode, safe-integer, duplicate-key, enum, order, and unknown-field contract tests. <!-- t:r10j -->
+- [x] Add prototype-to-target field and identity mapping documentation. <!-- t:r10k -->
+- [x] Add a Phase 1 contract-freeze reference document. <!-- t:r10l -->
 - [ ] Commit the contract freeze separately from runtime implementation. <!-- t:r10m -->
 - [ ] **Phase 1 exit gate:** a pure deterministic RAG payload validates and produces frozen researchctl identity/trace/measure fixtures without opening a catalog or running retrieval. <!-- t:r10n -->
 

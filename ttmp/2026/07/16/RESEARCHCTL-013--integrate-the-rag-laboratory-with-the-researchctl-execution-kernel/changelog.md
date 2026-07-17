@@ -38,3 +38,11 @@ Completed Phase 0 baseline and initial delivery (documentation commit 519403c3f6
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/tasks.md — Phase 0 exit gate and authoritative progress ledger
+
+## 2026-07-16
+
+Implemented and froze rag-retrieval/v1: pure DTOs, strict decoding/canonicalization, structural and capability validation, manifest identity/lineage, requested measures, trace/event/artifact vocabulary, JSON Schemas, real-TTC golden identity, and contract reference.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/spec/types.go — Primary Phase 1 domain contract
