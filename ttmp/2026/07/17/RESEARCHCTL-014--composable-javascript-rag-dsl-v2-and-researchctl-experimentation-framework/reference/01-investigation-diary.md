@@ -13,6 +13,20 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: repo://cmd/researchctl/cmds/external_experiment.go
+      Note: Generic serialized execute-spec CLI (commit efdfaac)
+    - Path: repo://examples/process-runner-echo/main.go
+      Note: Non-RAG protocol conformance worker (commit efdfaac)
+    - Path: repo://go.mod
+      Note: Standalone go-go-goja v0.10.3 alignment (commit 28d7232)
+    - Path: repo://internal/labsqlite/processrunner_integration_test.go
+      Note: Real laboratory completion export partial evidence and secret tests (commit efdfaac)
+    - Path: repo://pkg/lab/processrunner/resolver.go
+      Note: Verified domain-neutral input resolution (commit efdfaac)
+    - Path: repo://pkg/lab/processrunner/runner.go
+      Note: Strict process execution frame dispatch artifact custody and secret guard (commit efdfaac)
+    - Path: repo://pkg/lab/processrunner/types.go
+      Note: Generic stdio v1 protocol and opaque worker contracts (commit efdfaac)
     - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md
       Note: Primary design produced by the investigation
     - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/02-evidence-catalogue-and-source-notes.md
@@ -25,6 +39,7 @@ LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 # Diary
@@ -1033,6 +1048,142 @@ Phase order is:
 ```
 
 The stored baseline explicitly records the one-way dependency requirement: `rag-evaluation-system -> researchctl`; researchctl must not import rag-evaluation-system.
+
+## Step 10: Implement the generic external-runner boundary
+
+Phase 1 replaced the RAG-specific process assumptions with a public, domain-neutral external-runner SDK. Researchctl can now execute an already-wrapped opaque laboratory specification through a strict NDJSON worker, verify all local inputs, retain generic observation and artifact custody, enforce terminal ordering, and preserve partial evidence without decoding any domain schema.
+
+The slice also added the generic `experiment execute-spec` command and a non-RAG echo worker. Its tests exercise the real SQLite laboratory, required measures, canonical exports, cancellation, process failures, bounded frames, malformed frames, artifact traversal/overwrite protection, and secret-canary rejection.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 9)
+
+**Assistant interpretation:** Continue the accepted implementation plan sequentially by completing Phase 1, validating it comprehensively, recording failures and decisions, and committing the generic researchctl slice independently of RAG implementation.
+
+**Inferred user intent:** Establish a trustworthy public researchctl boundary that the RAG-owned adapter can import without reaching into `internal/labsqlite` or leaking RAG vocabulary into researchctl.
+
+**Commit (dependency):** `28d7232ee58538e6bc447bd240d59a10fd20ba4d` — "deps: align go-go-goja REPL API"
+
+**Commit (code):** `efdfaacc159c3e3f8f13b2413099d6b919d8167f` — "lab: add generic external process runner"
+
+### What I did
+
+- Added `pkg/lab/processrunner` with:
+  - `researchctl-runner-stdio/v1` request, hello/capability, event, trace, metric, artifact, error, and completion contracts;
+  - an opaque worker attempt envelope containing the canonical generic specification;
+  - verified artifact-root-relative input resolution;
+  - direct argv process execution with no shell;
+  - strict one-payload frame decoding and hello/terminal ordering;
+  - bounded NDJSON frames, cancellation, process cleanup, and redacted stderr digest/byte diagnostics;
+  - exclusive artifact creation under `runs/<run>/<attempt>/external/`;
+  - configured secret-canary rejection before observations can reach the sink.
+- Added strict public decoding for `lab.SpecificationRecord`.
+- Added `researchctl experiment execute-spec` with explicit project, experiment, runner identity/version, argv, timeout, retry count, and secret-environment-name flags.
+- Added `examples/process-runner-echo`, a non-RAG conformance worker.
+- Added unit and real-laboratory integration coverage for protocol dispatch, required measures, completion, export validation, safe partial observations, malformed/unknown/oversized frames, cancellation, launch/exit failure, artifact traversal and overwrite, input digest/size/type checks, catalog rejection, and secret output.
+- Updated standalone dependency resolution from go-go-goja `v0.10.1` to `v0.10.3`, matching the active REPL API and allowing `GOWORK=off` tests/lint to pass.
+- Verified `pkg/lab` contains no RAG, retrieval, embedding, reranking, corpus, or chunk vocabulary in production source.
+- Ran full tests, targeted race tests, vet, standalone tests, and the pinned golangci-lint version.
+
+### Why
+
+- The specialized RAG repository must be able to compile and submit generic specifications through public researchctl APIs while researchctl remains independently buildable.
+- A hello-first strict protocol prevents a worker from emitting observations before identity, protocol, and opaque domain/version compatibility are established.
+- Researchctl must verify local bytes and own artifact custody without resolving domain catalog aliases or understanding domain manifests.
+- Secret scanning must happen before sink calls; rejecting after persistence would leave sensitive traces, events, metrics, artifacts, or terminal payloads in exports.
+- Exclusive artifact creation prevents a second frame from overwriting bytes whose earlier digest was already persisted.
+
+### What worked
+
+- `go test ./... -count=1` passed with the root workspace.
+- `GOWORK=off go test ./... -count=1` passed against released module dependencies.
+- `go test -race ./pkg/lab/... ./internal/labsqlite ./cmd/researchctl/cmds -count=1` passed.
+- `go vet ./...` passed.
+- `GOWORK=off go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.2 run -v` passed with `0 issues`.
+- The command-level test initialized a real lab, loaded a serialized `SpecificationRecord`, invoked a shell fixture through direct argv, satisfied a required numeric measure, completed the attempt, and returned a valid canonical export.
+- The failed secret-canary integration retained the safe event emitted before failure while excluding the sensitive trace from the database and export.
+
+### What didn't work
+
+The first oversized-frame test unexpectedly reached JSON decoding instead of failing at the scanner limit:
+
+```text
+--- FAIL: TestRunnerRejectsOversizedFramesAndPreservesEarlierObservations (0.00s)
+    runner_test.go:164: expected bounded-frame error, got PROCESS_RUNNER_DECODE_FRAME: json: cannot unmarshal number into Go value of type processrunner.Frame
+```
+
+The scanner's initial 64 KiB buffer exceeded the test's 256-byte configured maximum, so `bufio.Scanner` did not need to grow and did not enforce that smaller maximum. I capped the initial buffer at `min(64 KiB, MaxFrameBytes)`, after which the same frame failed at the intended bounded-read boundary.
+
+The first artifact-root secret test assumed an artifact directory always exists:
+
+```text
+--- FAIL: TestGenericProcessRunnerSecretCanaryCannotEnterErrorsExportsOrArtifacts (0.01s)
+    processrunner_integration_test.go:159: lstat .../artifacts: no such file or directory
+```
+
+No artifact had been accepted, so absence was the correct secure outcome. I changed the assertion to accept a nonexistent root and scan it only when present.
+
+The first standalone lint run exposed the baseline workspace/module dependency split:
+
+```text
+pkg/workbench/server/server.go:76:26: cannot use ctx (variable of interface type context.Context) as *engine.RuntimeFactory value in argument to replapi.New
+pkg/workbench/server/server.go:76:31: cannot use factory (variable of type *engine.RuntimeFactory) as zerolog.Logger value in argument to replapi.New
+pkg/workbench/server/server.go:76:40: cannot use resolved.Logger (variable of struct type zerolog.Logger) as replapi.Option value in argument to replapi.New
+```
+
+The root workspace used current go-go-goja while standalone `go.mod` still pinned `v0.10.1`. Upgrading to released `v0.10.3` made both build modes agree. The installed lint binary was also `2.4.0` while `.golangci-lint-version` requires `v2.11.2`; I reran via `go run ...@v2.11.2` and received `0 issues`.
+
+### What I learned
+
+- `bufio.Scanner.Buffer`'s maximum is only consulted when the current buffer must grow; the initial buffer must not exceed a caller-configured smaller limit.
+- The generic process boundary can remain fully typed around laboratory records while treating `domainConfig` and trace values as opaque JSON.
+- Secret-safe stderr handling is insufficient by itself. Worker stdout frames need pre-persistence canary checks, including decoded artifact bytes because JSON transports them as base64.
+- Standalone dependency validation is necessary in a multi-module workspace; passing workspace tests can hide an older released API in `go.mod`.
+- Safe partial observations are compatible with strict terminal behavior: previously accepted evidence remains, while completion is committed only after the process exits successfully.
+
+### What was tricky to build
+
+The hardest invariant was terminal ordering across two systems. A worker can emit a completion frame and then exit nonzero. Calling `CompleteAttempt` immediately would make the successful terminal state irreversible before process truth was known. The runner therefore buffers completion, waits for clean process exit, and only then commits it through the laboratory sink. Error frames are similarly terminal in protocol state but become runner errors after a clean process exit.
+
+Artifact custody had another sharp edge. `PrepareArtifactPath` validates normalization and symlink components but intentionally permits an existing regular destination. That is useful generically, but unsafe for streamed artifact frames because a duplicate name could overwrite bytes after the first digest was persisted. The process runner now opens with `O_CREATE|O_EXCL` and removes newly written bytes if sink verification fails.
+
+Secret handling required inspecting semantic frame strings after JSON decoding and artifact bytes after base64 decoding. Searching raw NDJSON alone would miss escaped strings and encoded binary payloads. The configured canary guard walks the decoded frame and separately scans artifact data before dispatch.
+
+### What warrants a second pair of eyes
+
+- Review whether inherited environment should remain the command default or whether a later hardening ticket should introduce an explicit environment allowlist. The current `--secret-env` names mark inherited values that must not appear in output, but do not sandbox the process.
+- Review the inline artifact-frame model and 32 MiB frame default before large product artifacts; the intended alternative is for domain workers to emit compact artifacts or a future separately verified staging mechanism, not unbounded frames.
+- Confirm that buffering a terminal completion until clean process exit matches every future worker's shutdown behavior.
+- Review whether `ErrorFrame.Retryable` should become a generic lifecycle policy input; Phase 1 preserves it as worker evidence while researchctl's current `MaxAttempts` behavior remains authoritative.
+
+### What should be done in the future
+
+- Implement Phase 2's canonical RAG v2 contract and compiler in `rag-evaluation-system` using only public researchctl types at the later adapter boundary.
+- Add stronger process sandboxing/resource controls in the separate untrusted-worker ticket rather than coupling them to the protocol.
+- Consider a streamed/file-staging artifact extension only after real artifact-size evidence shows inline bounded frames are insufficient.
+
+### Code review instructions
+
+- Start with `pkg/lab/processrunner/types.go`, then inspect `resolver.go` and `runner.go` in protocol order.
+- Review `internal/labsqlite/processrunner_integration_test.go` to see required-measure, export, partial-evidence, and secret persistence behavior through the real lab.
+- Review `cmd/researchctl/cmds/external_experiment.go` for the public serialized command boundary.
+- Validate with:
+
+  ```bash
+  go test ./... -count=1
+  go test -race ./pkg/lab/... ./internal/labsqlite ./cmd/researchctl/cmds -count=1
+  go vet ./...
+  GOWORK=off go test ./... -count=1
+  GOWORK=off go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.11.2 run -v
+  rg -n -i '\b(rag|retriev|embedd|rerank|corpus|chunk)\b' pkg/lab --glob '!**/*_test.go'
+  ```
+
+### Technical details
+
+The worker receives one canonical JSON request on stdin and emits one strict JSON object per stdout line. The first frame must be `hello`; exactly one payload matching `type` is allowed; `complete` or `error` is terminal; no frame may follow either. The runner compares protocol version, runner name/resolved version, and requested opaque domain/schema version before accepting observations.
+
+Local input references are resolved only beneath the laboratory artifact root and verified for regular-file type, optional size, and digest. Catalog aliases fail explicitly because domain adapters must resolve them before submission. Logical inputs without a URI remain data-only references.
 
 ## Related
 

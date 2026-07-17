@@ -27,21 +27,21 @@
 
 ## Phase 1 — Generic researchctl external-runner SDK and protocol
 
-- [ ] Define a domain-neutral `researchctl-runner-stdio/v1` request and NDJSON frame contract under public researchctl packages. <!-- t:p101 -->
-- [ ] Ensure the generic request carries `AttemptRequest`, opaque canonical domain configuration, verified generic artifact locations, and no domain-specific DTO. <!-- t:p102 -->
-- [ ] Define generic runner capability advertisement using opaque domain/version strings. <!-- t:p103 -->
-- [ ] Implement a generic process runner using direct argv execution without a shell. <!-- t:p104 -->
-- [ ] Implement generic event, trace-kind/value, metric, artifact, error, and terminal frame decoding. <!-- t:p105 -->
-- [ ] Preserve stderr content redaction, byte counts, SHA-256 diagnostics, bounded frame sizes, cancellation, and process cleanup. <!-- t:p106 -->
-- [ ] Implement generic artifact-name/path validation and attempt-root custody without RAG vocabulary. <!-- t:p107 -->
-- [ ] Add a generic `experiment execute-spec` loader/command for already-wrapped execution specifications. <!-- t:p108 -->
-- [ ] Add a deterministic non-RAG echo worker fixture proving the protocol and generic command. <!-- t:p109 -->
-- [ ] Add protocol strict-decoding, malformed-frame, unknown-frame, oversized-frame, partial-observation, cancellation, timeout, and launch-failure tests. <!-- t:p110 -->
-- [ ] Add generic required-measure and terminal-completion integration tests through the real laboratory. <!-- t:p111 -->
-- [ ] Add secret-canary tests scanning errors, events, traces, artifacts, exports, stdout, and stderr. <!-- t:p112 -->
-- [ ] Prove `pkg/lab` and the generic runner packages contain no RAG/retrieval/embedding vocabulary. <!-- t:p113 -->
-- [ ] Run researchctl unit tests, targeted race tests, vet, and pinned lint for the generic runner slice. <!-- t:p114 -->
-- [ ] Update diary/changelog and commit the generic researchctl runner/execute-spec slice. <!-- t:p115 -->
+- [x] Define a domain-neutral `researchctl-runner-stdio/v1` request and NDJSON frame contract under public researchctl packages. <!-- t:p101 -->
+- [x] Ensure the generic request carries `AttemptRequest`, opaque canonical domain configuration, verified generic artifact locations, and no domain-specific DTO. <!-- t:p102 -->
+- [x] Define generic runner capability advertisement using opaque domain/version strings. <!-- t:p103 -->
+- [x] Implement a generic process runner using direct argv execution without a shell. <!-- t:p104 -->
+- [x] Implement generic event, trace-kind/value, metric, artifact, error, and terminal frame decoding. <!-- t:p105 -->
+- [x] Preserve stderr content redaction, byte counts, SHA-256 diagnostics, bounded frame sizes, cancellation, and process cleanup. <!-- t:p106 -->
+- [x] Implement generic artifact-name/path validation and attempt-root custody without RAG vocabulary. <!-- t:p107 -->
+- [x] Add a generic `experiment execute-spec` loader/command for already-wrapped execution specifications. <!-- t:p108 -->
+- [x] Add a deterministic non-RAG echo worker fixture proving the protocol and generic command. <!-- t:p109 -->
+- [x] Add protocol strict-decoding, malformed-frame, unknown-frame, oversized-frame, partial-observation, cancellation, timeout, and launch-failure tests. <!-- t:p110 -->
+- [x] Add generic required-measure and terminal-completion integration tests through the real laboratory. <!-- t:p111 -->
+- [x] Add secret-canary tests scanning errors, events, traces, artifacts, exports, stdout, and stderr. <!-- t:p112 -->
+- [x] Prove `pkg/lab` and the generic runner packages contain no RAG/retrieval/embedding vocabulary. <!-- t:p113 -->
+- [x] Run researchctl unit tests, targeted race tests, vet, and pinned lint for the generic runner slice. <!-- t:p114 -->
+- [x] Update diary/changelog and commit the generic researchctl runner/execute-spec slice. <!-- t:p115 -->
 
 ## Phase 2 — Canonical RAG contract, typed IR, normalization, and target compiler
 

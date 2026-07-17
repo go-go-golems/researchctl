@@ -76,3 +76,14 @@ Phase 0 complete: baseline code fix committed as 2c3e460 and the full design/tas
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Phase 0 commit hashes and validation evidence
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/tasks.md — Phase 0 complete and Phase 1 active
 
+
+## 2026-07-17
+
+Phase 1 complete: added the public domain-neutral researchctl-runner-stdio/v1 SDK, verified input resolver, strict direct-argv process runner, secret/output and artifact custody controls, generic execute-spec CLI, echo worker, and real-laboratory conformance tests (commits 28d7232 and efdfaac).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/external_experiment.go — Public generic execution command
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/processrunner/runner.go — Generic runner implementation and protocol enforcement
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Detailed Phase 1 implementation diary
+
