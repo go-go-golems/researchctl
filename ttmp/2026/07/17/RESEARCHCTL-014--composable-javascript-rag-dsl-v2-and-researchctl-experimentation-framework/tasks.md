@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-- **Current phase:** Phase 0 — baseline, sequencing, and commit hygiene.
+- **Current phase:** Phase 1 — generic researchctl external-runner SDK and protocol.
 - **Target:** one greenfield RAG v2 system with researchctl remaining fully domain-independent.
 - **Commit rule:** each phase ends with passing phase gates, a diary/changelog update, and focused commits in every repository changed by that phase.
 - **Compatibility rule:** no aliases, converters, dual readers/runners, deprecated APIs, migration utilities, or retained prototype runtime paths in the final tree.
@@ -23,7 +23,7 @@
 - [x] Run and record available rag-sol2 deterministic self-tests or document exact environmental blockers. <!-- t:p012 -->
 - [x] Add a ticket-local acceptance script for phase/task/status/dependency checks. <!-- t:p013 -->
 - [x] Update the implementation diary with baseline commands, failures, commits, and review instructions. <!-- t:p014 -->
-- [ ] Commit the completed RESEARCHCTL-014 research/design package and Phase 0 implementation plan in researchctl. <!-- t:p015 -->
+- [x] Commit the completed RESEARCHCTL-014 research/design package and Phase 0 implementation plan in researchctl. <!-- t:p015 -->
 
 ## Phase 1 — Generic researchctl external-runner SDK and protocol
 

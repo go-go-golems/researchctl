@@ -917,6 +917,8 @@ I then established clean baselines in researchctl, rag-evaluation-system, and ra
 
 **Commit (code):** `2c3e460ac530973d9c4c4fccda7d9e507885f8ad` — "workbench: pass context to REPL API"
 
+**Commit (docs/plan):** `687eb22d18ebf8633f97bf7774b1d4b62f0efe0e` — "docs: plan RESEARCHCTL-014 implementation phases"
+
 ### What I did
 
 - Recorded starting branches/commits:

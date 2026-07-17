@@ -66,3 +66,13 @@ Phase 0 implementation baseline: expanded the ticket into 139 detailed phase tas
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/02-phase0-acceptance.sh — Reproducible Phase 0 acceptance
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/tasks.md — 139-task implementation ledger and phase gates
 
+
+## 2026-07-17
+
+Phase 0 complete: baseline code fix committed as 2c3e460 and the full design/task/diary package committed as 687eb22; Phase 1 generic runner work is now active.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Phase 0 commit hashes and validation evidence
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/tasks.md — Phase 0 complete and Phase 1 active
+
