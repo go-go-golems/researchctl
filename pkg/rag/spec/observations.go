@@ -10,7 +10,7 @@ const (
 )
 
 const (
-	TraceKindQuery = TraceSchemaVersion
+	TraceKindQuery = "rag-query-trace.v1"
 
 	ArtifactRoleSpecification = "rag-specification"
 	ArtifactRoleTraceBundle   = "rag-query-traces"
