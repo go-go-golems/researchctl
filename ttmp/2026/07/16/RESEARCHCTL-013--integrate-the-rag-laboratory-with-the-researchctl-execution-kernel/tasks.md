@@ -112,8 +112,8 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 - [x] Add `lab status`, `runs list`, and `runs show` assertions for RAG evidence. <!-- t:r40g -->
 - [x] Add and run a Phase 4 end-to-end acceptance script. <!-- t:r40h -->
 - [x] Document the native TTC baseline and parity result. <!-- t:r40i -->
-- [ ] Commit walking skeleton, parity fixtures, and acceptance evidence. <!-- t:r40j -->
-- [ ] **Phase 4 exit gate:** the 20-card TTC baseline executes, validates lineage, survives failure/cancellation, exports/imports, and matches documented prototype behavior through the shared kernel. <!-- t:r40k -->
+- [x] Commit walking skeleton, parity fixtures, and acceptance evidence. <!-- t:r40j -->
+- [x] **Phase 4 exit gate:** the 20-card TTC baseline executes, validates lineage, survives failure/cancellation, exports/imports, and matches documented prototype behavior through the shared kernel. <!-- t:r40k -->
 
 ## Phase 5 — Import expansion evidence and rerun natively
 

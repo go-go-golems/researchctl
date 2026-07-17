@@ -716,3 +716,138 @@ researchctl experiment run-rag exported-specification.js \
   --ttc-database /path/to/rag-eval.db \
   --runner /path/to/rag-worker
 ```
+
+## Step 7: Execute and prove native TTC parity
+
+This step connected the real rag-evaluation-system retrieval implementation to the researchctl process adapter. A new read-only `rag-lab-worker` maps the frozen payload and resolved inputs into the existing SQLite retrieval backend, loads the immutable evaluation cards, configures local embeddings when required, and emits observations over the Phase 3 protocol.
+
+BM25, vector, and weighted-RRF each executed all 20 baseline cards. Native card selection, channel ranks, final document ranks, relevance observations, and aggregate metrics match the historical prototype runs exactly. Canonical BM25 export/import reconstructed byte-identically. The investigation also found and fixed nondeterministic representative chunk selection in historical RRF fusion.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead."
+
+**Assistant interpretation:** Continue immediately with all Phase 4 real TTC execution, parity, lifecycle, round-trip, documentation, task, diary, validation, and commit work.
+
+**Inferred user intent:** Move from deterministic adapter proof to real scientific evidence without another planning checkpoint.
+
+**Commit (code):** `6a87baa41294f72c6b3f5539639d87c85c778533` — "RAG: add researchctl stdio worker"
+
+**Commit (code):** `3245fb2d62b25a355f02731c9e8956015e966799` — "RAG: make fused evidence selection deterministic"
+
+**Commit (evidence):** `8cf473d0e89b74e3dc0ae38479d3052d29cc3ac9` — "RAG: prove native TTC retrieval parity"
+
+### What I did
+
+- Added `cmd/rag-lab-worker` in rag-evaluation-system.
+- Opened the source database in immutable query-only mode.
+- Mapped researchctl contract/spec/input values to prototype executor values.
+- Reused existing BM25, vector, RRF, card loading, Ollama embedding, and optional reranker code.
+- Added a project fixture and BM25/vector/weighted-RRF exported specs.
+- Executed and recorded three successful 20-card native runs.
+- Compared every card, channel hit order, final result order, first relevant rank, recall, and aggregate metric.
+- Found the historical RRF semantic weight was 2 and corrected the parity specification.
+- Found map-order-dependent representative chunks in RRF and implemented deterministic contribution-based selection.
+- Verified six development runs/attempts were terminal, including an intentional first BM25 failure.
+- Verified generic status/list/show queries.
+- Imported a native BM25 export into an empty laboratory and reconstructed identical canonical bytes.
+- Added parity, round-trip, and fresh end-to-end acceptance scripts.
+- Added `analysis/01-phase-4-native-ttc-parity-results.md`.
+
+### Why
+
+- Phase 3 proved contracts; Phase 4 needed evidence that unchanged real retrieval semantics survive the new lifecycle boundary.
+- Query-level comparison catches drift hidden by aggregate metrics.
+- Deterministic citation chunk selection is required even when evaluation is document-based.
+- Export/import reconstruction is the portability acceptance criterion for the shared laboratory.
+
+### What worked
+
+- BM25 exactly matched MRR `0.7473684210526316` and Recall@10 `0.7631578947368421`.
+- Vector exactly matched MRR `0.8070175438596492` and Recall@10 `0.7894736842105263`.
+- Weighted RRF exactly matched MRR `0.8201754385964911` and Recall@10 `0.8157894736842105`.
+- All 60 native traces matched prototype channel and final document ranks.
+- The BM25 run export digest `sha256:f13e01d9be6d9619e9522fe6311fa93cbb90ab2c4b47356d97dbc62638546b44` reconstructed byte-identically.
+- Full RAG tests, targeted race tests, vet, changed-code lint, researchctl acceptance, and docmgr validation passed.
+- The fresh acceptance script completed all three real methods and cleanup in a temporary project.
+
+### What didn't work
+
+The first BM25 native attempt failed because the prototype BM25 row stores a relative artifact path and the worker inherited researchctl’s working directory:
+
+```text
+retrieve channel "lexical": cannot open index, path does not exist
+```
+
+The worker now accepts `--artifact-base` and defaults to the repository above the database’s `data/` directory.
+
+A diagnostic Python one-liner after the successful rerun had an unmatched parenthesis and failed with:
+
+```text
+SyntaxError: closing parenthesis ')' does not match opening parenthesis '['
+```
+
+The run itself had succeeded; the corrected inspection command confirmed it.
+
+The first status assertion expected `counts.runs`, but status uses table-qualified keys such as `counts.lab_runs`. The assertion was corrected.
+
+The first RRF native spec used semantic weight 1 and did not match the prototype. Inspecting prototype `config_json` showed `semantic: 2`. Weight 2 restored exact document/metric parity.
+
+Initial RRF comparison exposed representative chunk differences. The underlying cause was Go map iteration deciding which channel’s chunk populated a fused document. The corrected deterministic policy intentionally differs from historical chunk IDs on 17 cards while preserving exact document ranks and metrics.
+
+### What I learned
+
+- Historical prose/example weight values are not parity authority; persisted canonical prototype config is.
+- BM25/vector behavior is exactly preserved through a process and observation translation boundary.
+- Document-level collapse can hide nondeterministic citation chunk selection unless chunk IDs are compared separately.
+- Local embedding service and cache made vector/RRF reruns fast and exactly rank-stable.
+- Generic core queries are sufficient to inspect complete RAG evidence without RAG-specific storage columns.
+
+### What was tricky to build
+
+- The worker needed read-only database access while the existing backend expects relative Bleve paths. Resolving artifact base at process startup preserves the existing backend without mutating catalog rows.
+- Historical and target trace shapes use different field naming and channel representations. The parity script normalizes only for comparison and never rewrites source evidence.
+- A representative chunk discrepancy is scientifically relevant for citations but not for document relevance. The report distinguishes accepted deterministic-policy differences from blocking document/metric drift.
+- Real-provider reranking cannot claim deterministic parity without model/server digest and stable endpoint behavior, so the phase documents rather than disguises that limitation.
+
+### What warrants a second pair of eyes
+
+- Review the deterministic RRF representative-chunk policy and whether contribution, channel priority, or another citation rule is preferred.
+- Review committing full 20-card run exports (roughly 3.3 MB total) as durable evidence.
+- Review worker artifact-base derivation for nonstandard repository layouts.
+- Review metric parity tolerance (`1e-15`) and exact rank comparison policy.
+
+### What should be done in the future
+
+- Phase 5 should import and rerun the 148-card candidate expansion evidence using this worker.
+- Freeze a reranker model/server identity before claiming real reranker parity.
+- Consider recording RRF representative-selection policy explicitly in the domain schema/version.
+
+### Code review instructions
+
+- Review RAG commits `6a87baa` and `3245fb2` first.
+- Review `analysis/01-phase-4-native-ttc-parity-results.md` and `results/parity-report.json`.
+- Inspect the BM25/vector/RRF spec differences, especially RRF semantic weight 2.
+- Run:
+
+```bash
+ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/scripts/06-phase4-acceptance.sh
+```
+
+### Technical details
+
+Acceptance result:
+
+```text
+parity discrepancies: 0
+OK: 3 native methods, 60 traces, exact document/metric parity, no active attempts, byte-identical round trip
+OK: Phase 4 native TTC acceptance passed
+```
+
+RRF deterministic representative selection:
+
+```text
+highest weighted contribution
+→ lexicographically smaller channel on tie
+→ lexicographically smaller chunk ID on tie
+```

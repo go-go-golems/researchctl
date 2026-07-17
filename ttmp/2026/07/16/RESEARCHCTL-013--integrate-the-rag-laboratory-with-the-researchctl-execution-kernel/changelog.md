@@ -78,3 +78,11 @@ Implemented Phase 4 real TTC worker and native BM25/vector/weighted-RRF runs; ex
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/analysis/01-phase-4-native-ttc-parity-results.md — Phase 4 findings and acceptance evidence
+
+## 2026-07-16
+
+Closed Phase 4 after RAG commits 6a87baa/3245fb2 and researchctl evidence commit 8cf473d: 60 real traces have exact card/channel/document/metric parity, RRF citations are deterministic, all runs are terminal, and canonical export/import is byte-identical.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/tasks.md — Phase 4 exit gate
