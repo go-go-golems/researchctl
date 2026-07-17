@@ -1,0 +1,1040 @@
+---
+Title: Investigation Diary
+Ticket: RESEARCHCTL-014
+Status: active
+Topics:
+    - architecture
+    - experiments
+    - go-go-goja
+    - implementation-guide
+    - javascript-bindings
+    - researchctl
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md
+      Note: Primary design produced by the investigation
+    - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/02-evidence-catalogue-and-source-notes.md
+      Note: Evidence map and captured source interpretations
+    - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/01-normalize-v2-spec.mjs
+      Note: Executable normalization and matrix identity design probe
+ExternalSources: []
+Summary: Chronological research diary for the composable JavaScript RAG DSL v2 design, including source review, repository inventories, normalization experiment, design decisions, failures, and review instructions.
+LastUpdated: 2026-07-17T14:05:00.92773879-04:00
+WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
+WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
+---
+
+
+# Diary
+
+## Goal
+
+Capture the evidence-first research and design process for a robust v2 JavaScript API/DSL for retrieval, RAG, embeddings, product pipelines, playgrounds, and controlled experiments. The diary records repository facts, external patterns, tested assumptions, failures, resulting architecture decisions, and concrete continuation guidance.
+
+## Step 1: Establish the ticket, scope, and DSL design frame
+
+The work began by creating a dedicated RESEARCHCTL-014 ticket rather than reopening the completed RAG laboratory integration ticket. The new scope is intentionally broader than a v1 schema patch: design a composable RAG authoring language and typed IR that can serve both products and scientific studies while preserving researchctl's lifecycle authority.
+
+The Widget DSL project map and related Goja DSL articles established the governing ownership rule: JavaScript owns readable composition; Go owns invariant-bearing state, validation, normalization, lifecycle, resources, and durable values. This unlocked a compiler-oriented design rather than a JavaScript execution library.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Resume the already-created RESEARCHCTL-014 research/design workflow from the compacted session context and complete the evidence, design, ticket bookkeeping, validation, and reMarkable delivery.
+
+**Inferred user intent:** Produce an exhaustive, intern-ready technical design for a v2 RAG JavaScript DSL, rooted in researchctl, rag-sol2, and the Widget DSL research, with all work preserved in docmgr and delivered to reMarkable.
+
+### What I did
+
+- Used the existing ticket:
+  `ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework`.
+- Confirmed the primary documents:
+  - `design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md`;
+  - `reference/01-investigation-diary.md`.
+- Added a 25-item task ledger covering inventories, research, ownership, IR, primitives, products, experiments, identities, researchctl integration, traces, providers, extensions, alternatives, diagrams, implementation, tests, migration, diary, doctor, and upload.
+- Read the starting map:
+  `/home/manuel/code/wesen/go-go-golems/go-go-parc/Research/KB/Projects/widget-dsl.md`.
+- Read related articles about:
+  - intent-level grammar and stable IR;
+  - Go-backed JavaScript ownership;
+  - fluent builders, nested lambdas, and fragments;
+  - Widget IR execution and target architecture.
+- Loaded the full-blown research/design, textbook-authoring, docmgr, diary, and web extraction guidance.
+
+### Why
+
+- A separate ticket isolates v2 contract design from the completed v1 implementation and hardening work.
+- The Widget DSL research already solved analogous questions about authoring grammar, IR, targets, Goja ownership, and recipe expansion.
+- A detailed task ledger prevents the design from stopping at attractive JavaScript examples while omitting identities, traces, migration, or worker boundaries.
+
+### What worked
+
+- The existing research maps transferred cleanly to RAG: authoring grammar, normalized IR, target plans, and runtime observations became distinct layers.
+- The Goja DSL articles supplied concrete implementation patterns: hidden typed handles, immediate configurators, `.use(fragment)`, multi-error validation, precise DTS, and no callbacks crossing runtime ownership boundaries.
+- The completed RESEARCHCTL-013 architecture gave a firm non-negotiable lifecycle boundary.
+
+### What didn't work
+
+- The original long user prompt was compacted before this continuation turn and is not available verbatim in the active transcript. I did not fabricate a reconstruction. The exact active continuation prompt is recorded above; the full requested outcome is preserved in the ticket index and design scope.
+
+### What I learned
+
+- The central problem is not choosing fluent syntax. It is deciding which values are authoring conveniences, which are identity-bearing semantics, which are immutable data, and which belong to runtime observation.
+- Product and study targets need shared pipeline semantics but distinct lifecycle and validation.
+- A public generic DAG would undermine the desired opinionated API even if a typed DAG is useful internally.
+
+### What was tricky to build
+
+The first tricky point was preserving the breadth of the request without creating an unbounded “AI workflow” design. The symptom was a primitive list that could easily grow into arbitrary orchestration. I addressed this by defining a closed RAG phase vocabulary—corpus, units, chunks, representations, embedding, index, retrieval, collapse, fusion, hydration, reranking, generation, evaluation—and reserving extension for registered native operators.
+
+The second tricky point was reconciling product and research needs. A single target would mix request SLOs with datasets and replicates; separate semantic stacks would drift. The solution was one normalized pipeline IR with separate product and study target compilers.
+
+### What warrants a second pair of eyes
+
+- Whether the public API should expose any generic graph capability at all.
+- Whether product target compilation belongs in the same Go package as study compilation or only shares a lower-level model package.
+- Whether the proposed package name `pkg/rag/specv2` is preferable to `pkg/rag/spec/v2` in this repository's conventions.
+
+### What should be done in the future
+
+- Turn the accepted design into contract-first implementation phases rather than modifying v1 types in place.
+- Create a separate adjudication-method ticket before any candidate dataset is called a benchmark.
+
+### Code review instructions
+
+- Start with the ticket `tasks.md` and the design guide sections 1–5.
+- Verify ownership claims against `researchctl/pkg/lab/types.go` and `runtime.go`.
+- Compare the DSL design rules with the Widget DSL and Goja fluent-builder articles named in the evidence catalogue.
+
+### Technical details
+
+The decisive local rule was:
+
+```text
+JavaScript owns policy, composition, recipes, and presentation assembly.
+Go owns lifecycle, domain state, validation, host resources, and typed boundaries.
+```
+
+For this ticket, “presentation assembly” maps to authoring target DTOs, not HTML/UI.
+
+## Step 2: Inventory current contracts and research external composition patterns
+
+The next step mapped the actual v1 researchctl/RAG code and the richer rag-sol2 prototype before proposing new types. This showed precisely which concepts v1 already handles and which semantics are absent rather than merely disabled.
+
+External research then tested whether established composable APIs offered reusable patterns. The useful convergence was not one framework to adopt, but a set of design pressures: uniform composition, ordered typed stages, dependency graphs, provider-neutral model operations, dataset/task/scorer decomposition, matrix expansion, and separation of offline evaluation from production traces.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Gather enough concrete repository and external evidence to make each v2 recommendation reviewable and avoid speculative API design.
+
+**Inferred user intent:** Ensure an intern can trace the proposed architecture back to working code and established patterns rather than receiving a superficial DSL sketch.
+
+### What I did
+
+- Inventoried researchctl:
+  - `pkg/lab/types.go`, `runtime.go`, `canonical.go`;
+  - `pkg/rag/spec/types.go`, `validation.go`, `lab.go`, `trace.go`;
+  - `pkg/rag/labrunner/types.go`, `runner.go`, `process.go`;
+  - `pkg/rag/experimentjs/spec_loader.go`;
+  - `cmd/researchctl/cmds/rag_experiment.go`.
+- Inventoried RAG:
+  - `pkg/ragcontract`;
+  - `pkg/raglab` builder/export/observer/executor/types;
+  - `pkg/gojamodules/rag` module and TypeScript declarations;
+  - `cmd/rag-lab-worker/main.go`.
+- Inventoried rag-sol2:
+  - `real_corpus.js`;
+  - `lib/rag.js`;
+  - `lib/bleve-rag.js`;
+  - `lib/evaluation.js`;
+  - `evaluation.js`;
+  - `lib/generations.js`;
+  - the smoke fixture and experiment matrix reference.
+- Recorded key implementation sizes:
+  - researchctl contract/adapter files: 1,870 lines;
+  - RAG key contract/builder/worker files: 2,429 lines;
+  - rag-sol2 key playground files: 1,819 lines.
+- Searched and captured official or primary documentation for:
+  - unified;
+  - LangChain Expression Language;
+  - LlamaIndex query engines;
+  - Vercel AI SDK embeddings and reranking;
+  - Fowler Expression Builder;
+  - Pulumi inputs/outputs;
+  - Braintrust evaluation;
+  - LangSmith evaluation concepts;
+  - promptfoo configuration;
+  - OpenTelemetry GenAI attributes;
+  - DSPy.
+- Stored raw extraction snapshots under `sources/web/*.upstream.txt`.
+- Created `reference/02-evidence-catalogue-and-source-notes.md` with repository evidence, source interpretations, and design consequences.
+
+### Why
+
+- V2 must preserve current researchctl invariants rather than accidentally redesign lifecycle.
+- The rich rag-sol2 behavior is the strongest local semantic oracle for representations, collapse, hydration, and controlled variants.
+- External APIs are useful only when translated into local ownership and identity requirements.
+- Ticket-local source snapshots make the design reviewable even if web pages change.
+
+### What worked
+
+- `rg` inventories quickly exposed the v1 capability honesty checks: generated representations, filters, and parent collapse are declared but rejected.
+- Direct file reading confirmed that the worker emits observations only and researchctl owns completion.
+- rag-sol2's `vector_selftest.js`, `lib/bleve-rag.js`, and matrix reference provided concrete invariants for channel-local collapse, source hydration, unit collapse, and cost reporting.
+- Defuddle successfully captured 12 static documentation pages into approximately 153 KB of ticket-local source material.
+- The external sources reinforced, rather than contradicted, the local Goja/Widget DSL direction.
+
+### What didn't work
+
+The RxJS documentation page did not provide extractable static content:
+
+```text
+defuddle parse https://rxjs.dev/guide/operators --md
+Error: No content could be extracted from https://rxjs.dev/guide/operators
+```
+
+I removed the empty capture and did not rely on RxJS for a design claim.
+
+I also attempted to read a protocol file at a guessed path:
+
+```text
+ENOENT: no such file or directory, access '/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/labrunner/protocol.go'
+```
+
+The process protocol is defined across `pkg/rag/labrunner/process.go` and `types.go`; I read those instead.
+
+### What I learned
+
+- V1 already has the right outer adapter shape: normalize domain config, validate immutable input roles, let `pkg/lab` derive identity, resolve inputs read-only, and adapt worker observations to the sink.
+- V2 needs a sibling contract because v1's hit model cannot distinguish representation, collapse, and evidence identity.
+- rag-sol2's most important semantic is not “summaries.” It is the explicit lineage from generated representations to source chunks/units and deterministic hydration of source evidence.
+- Braintrust's data/task/scores and promptfoo's matrix are good study-authoring patterns, but researchctl needs stronger immutable identity and run semantics.
+- OpenTelemetry is an interoperability projection, not a substitute for a full scientific trace.
+
+### What was tricky to build
+
+The evidence map had to avoid treating prototype code as a compatibility contract. The symptom was the temptation to copy rag-sol2 object shapes directly. I separated each observation into “behavior to preserve” and “v2 requirement,” allowing the design to retain semantics while changing ownership and schemas.
+
+External research also risked turning into a framework survey. I limited each source to one or two transferable patterns and explicitly rejected opaque runnables, provider-owned lifecycle, and generic plugin execution where they conflict with researchctl.
+
+### What warrants a second pair of eyes
+
+- The evidence catalogue's interpretation of the OpenTelemetry GenAI page, since the captured registry marks entries as moved/deprecated and the dedicated repository may evolve.
+- Whether a shared contract module should replace duplicated researchctl/RAG DTOs immediately or after v2 stabilizes.
+- Whether rag-sol2's physical multi-kind index versus per-variant indexes should be a first-class study factor in the initial milestone.
+
+### What should be done in the future
+
+- Refresh external snapshots when implementation begins if provider/framework APIs have changed.
+- Add exact source commit hashes for rag-sol2 parity fixtures before coding.
+- Freeze deterministic rag-sol2 outputs as golden evidence in the implementation ticket.
+
+### Code review instructions
+
+- Read `reference/02-evidence-catalogue-and-source-notes.md`.
+- Verify the lifecycle boundary in `researchctl/pkg/lab/runtime.go`.
+- Verify v1 capability rejection in `researchctl/pkg/rag/spec/validation.go`.
+- Verify channel-local collapse and hydration in rag-sol2 `lib/bleve-rag.js`.
+- Verify the smoke disclaimer in `fixtures/evaluation.json`.
+
+### Technical details
+
+The repository search used commands of this form:
+
+```bash
+rg -n 'type (ExecutionSpecification|RunExport|InputManifest|Observation)|Canonical|Normalize|Validate|Runner' pkg internal cmd
+rg -n 'variant|representation|summary|question|collapse|hydrate|dedup|evaluation' scripts/playground/verbs reference/
+wc -l <key files>
+```
+
+Raw web snapshots are intentionally `.upstream.txt` files so docmgr does not interpret third-party Markdown frontmatter.
+
+## Step 3: Test matrix expansion and identity assumptions
+
+Before writing normative schemas, I built a small dependency-free design probe. It models the five rag-sol2 representation variants crossed with chunk/unit collapse and computes deterministic semantic digests.
+
+The probe is not production code. Its value is making hidden assumptions executable: matrix cells must be unique, semantic ordering must be stable, and display metadata must not affect scientific identity.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Add a small concrete experiment that tests the proposed normalization and identity model before presenting it as architecture.
+
+**Inferred user intent:** Make the design implementation-ready and falsifiable rather than purely prose-based.
+
+### What I did
+
+- Added `scripts/01-normalize-v2-spec.mjs`.
+- Implemented dependency-free canonical JSON and SHA-256 using Node's standard library.
+- Modeled:
+  - five variants;
+  - two collapse modes;
+  - raw/summary/question representation ordering;
+  - lexical/vector channels;
+  - preparation, retrieval, hydration, and evaluation config;
+  - display metadata outside semantic identity.
+- Ran the script twice and compared outputs byte-for-byte.
+- Stored output at `sources/local/01-normalization-probe-output.json`.
+- Recorded SHA-256:
+  `67861b0e2aa7d8647c7af7eb71724ed05dc34c1576e2dc25407d6244a8e735fe`.
+
+### Why
+
+- Matrix expansion and identity separation are easy to describe incorrectly.
+- A probe gives future Go tests a concrete behavioral target without pretending to freeze the final schema.
+- The exercise revealed which fields belong to semantic config and which belong only to display/provenance.
+
+### What worked
+
+The probe reported:
+
+```json
+{
+  "executionCount": 10,
+  "uniqueSpecificationCount": 10,
+  "displayMetadataExcludedFromIdentity": true
+}
+```
+
+The first and last cells had distinct digests and the expected channel sets. A second run was byte-identical under `cmp`.
+
+### What didn't work
+
+- N/A. The script and deterministic comparison passed on the first run.
+
+### What I learned
+
+- The five variants × two collapse policies naturally become ten semantic specifications; replicates must remain a separate scheduling/run concept.
+- A canonical representation order avoids accidental identity changes from JavaScript object iteration or author ordering where order is not semantic.
+- Display metadata separation should be an explicit property test in Go, not merely documentation.
+
+### What was tricky to build
+
+The probe needed enough structure to expose design issues without becoming a competing schema implementation. I labeled both source and output as a design probe, kept it dependency-free, and used deliberately provisional names. The design guide states that researchctl's canonical JSON—not this script—will be authoritative.
+
+### What warrants a second pair of eyes
+
+- Whether channel order should always be canonical or should preserve explicit author-visible trace order. The design resolves this by preserving order only where execution/trace order is semantic and sorting set-like structures elsewhere.
+- Whether index construction belongs inside each variant's execution identity or is consumed as a frozen input. The design supports both but requires the physical-index choice to be explicit.
+
+### What should be done in the future
+
+- Reimplement the probe properties in Go under `pkg/rag/specv2` and `pkg/rag/study`.
+- Add mutation tests proving every semantic field changes identity and every display-only field does not.
+- Replace provisional probe hashes with accepted Go golden vectors once schemas freeze.
+
+### Code review instructions
+
+Run:
+
+```bash
+node ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/01-normalize-v2-spec.mjs > /tmp/probe.json
+jq '{executionCount,uniqueSpecificationCount,displayMetadataExcludedFromIdentity}' /tmp/probe.json
+```
+
+Then compare the script's assumptions to design guide section 8. Do not import the script into production code.
+
+### Technical details
+
+The probe's first cell is `raw × chunk`; the last is `all × unit`. It derives specification IDs only from a `semantic` object and stores `display` beside it. This is the key separation future Go types should make impossible to violate accidentally.
+
+## Step 4: Produce the architecture and intern implementation guide
+
+With repository and external evidence collected, I replaced the design skeleton with a full architecture and implementation guide. The guide begins from ownership and contracts, then introduces the layered model, primitives, typed API, identities, capability validation, researchctl integration, observations, providers, extensions, target separation, diagrams, decision records, alternatives, phased files, intern workflow, tests, migration, risks, and open questions.
+
+The resulting document is intentionally detailed enough for an intern to implement a vertical slice without guessing which repository owns a behavior or copying rag-sol2's prototype lifecycle into researchctl.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Synthesize the evidence into the requested robust v2 API/DSL and an actionable cross-repository implementation plan.
+
+**Inferred user intent:** Receive a durable design artifact that can guide multiple implementation tickets and withstand architecture review.
+
+### What I did
+
+- Wrote `design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md` (approximately 72 KB).
+- Defined schemas/contracts:
+  - `rag-pipeline-ir/v2`;
+  - `rag-product-plan/v2`;
+  - `rag-study/v2`;
+  - `rag-retrieval-spec/v2` / domain `rag-retrieval/v2`;
+  - `rag-query-trace/v2`;
+  - immutable corpus/unit/chunk/representation/embedding/index/dataset/model/prompt manifests.
+- Designed primitives and semantics for all required phases.
+- Included full JavaScript examples for:
+  - base transcript preparation;
+  - query plan composition;
+  - product plan;
+  - the five rag-sol2 variants crossed with collapse factors;
+  - pure explain/preview.
+- Included TypeScript interface sketches.
+- Defined identity inclusion/exclusion and ordering/default rules.
+- Defined layered validation and worker capability negotiation.
+- Preserved researchctl outer export/import and artifact custody.
+- Defined traces, metrics, costs, provider/secret boundaries, and OpenTelemetry projection.
+- Defined native operator extension policy and forbidden escape hatches.
+- Added architecture, sequence, and data-flow diagrams.
+- Added 12 decision records and eight rejected alternatives.
+- Added eight implementation phases with file-level guidance across researchctl, RAG, and rag-sol2.
+- Added intern start order, vertical-slice plan, pseudocode, review discipline, test matrix, migration map, risks, open questions, and recommended first milestone.
+
+### Why
+
+- The requested deliverable needed to bridge conceptual architecture and executable implementation detail.
+- Explicit decision records prevent future implementation convenience from silently changing ownership.
+- File-level phases and test gates let the design be decomposed into focused tickets.
+- Complete JavaScript examples reveal API awkwardness earlier than Go implementation.
+
+### What worked
+
+- The shared pipeline / separate target approach accommodated both product and research requirements without mixing lifecycle.
+- The representation-collapse-evidence identity distinction made rag-sol2 semantics precise.
+- A typed internal DAG plus opinionated public grammar balanced extensibility and usability.
+- The existing researchctl adapter and run export needed no domain-specific core changes.
+- The design supports a staged implementation: frozen generated-representation inputs can precede live model generation.
+
+### What didn't work
+
+- N/A for document generation. No source files outside the ticket were modified during this design phase.
+
+### What I learned
+
+- “Composable primitives” should mean typed descriptors and scoped builders, not arbitrary executable nodes.
+- Preview/playground execution can remain auditable by compiling a pure preview DTO and using a one-query researchctl smoke run, avoiding a second lifecycle.
+- Product plans may use compatible deployment bindings, but scientific studies require exact resolved manifests.
+- Generated nondeterminism belongs in run output artifacts; downstream reuse turns those artifact digests into new input identity.
+
+### What was tricky to build
+
+The hardest design issue was deciding where preparation ends and query evaluation begins. rag-sol2 builds representations and indexes in the same command, while robust products prefer prepared immutable artifacts. Researchctl does not yet schedule dependent artifact-producing cells. The guide therefore supports both one-cell build+evaluate runs and prebuilt immutable inputs, while deferring a general dependent scheduler. Physical index strategy is explicit so storage/cost comparisons remain honest.
+
+The second difficult issue was product playground ergonomics without reintroducing direct JavaScript execution. The solution was pure `rag.preview(...)` DTO construction and a researchctl command that runs it through normal lifecycle, optionally in a scratch project.
+
+### What warrants a second pair of eyes
+
+- Contract naming and package placement (`specv2`, study package, protocol types).
+- Whether `rag-study/v2` should live in the RAG repository, researchctl, or a shared contract module.
+- The exact boundary between channel-local collapse and final collapse in the public API.
+- Whether product-compatible model aliases are too permissive for the initial v2 milestone.
+- Whether preview should always persist or support an explicitly non-scientific in-memory mode.
+- The initial operator/version registry and config schemas.
+
+### What should be done in the future
+
+- Open implementation tickets per phase after architecture review.
+- Start with the recommended raw retrieval vertical slice and generated-representation inputs before live generation.
+- Open separate tickets for dataset adjudication, exact provider parity, dependent execution DAGs, and untrusted-worker sandboxing.
+
+### Code review instructions
+
+Review in this order:
+
+1. Executive summary, scope, principles, and ownership (sections 1–4).
+2. Layered contracts and primitive semantics (sections 5–6).
+3. JavaScript examples and TypeScript sketch (section 7).
+4. Identity, validation, and researchctl integration (sections 8–10).
+5. Trace/provider/extension boundaries (sections 11–13).
+6. Decision records and alternatives (sections 16–17).
+7. Implementation and testing plan (sections 18–21).
+
+Validation is documentation-focused:
+
+```bash
+docmgr validate frontmatter --doc ttmp/.../design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md --suggest-fixes
+docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30
+node ttmp/.../scripts/01-normalize-v2-spec.mjs > /tmp/probe.json
+```
+
+### Technical details
+
+The recommended implementation order is contract-first:
+
+```text
+v2 wire types + golden JSON
+→ Go model/compiler
+→ Goja authoring cutover
+→ native operators
+→ observation worker
+→ researchctl adapter/CLI
+→ rag-sol2 parity
+→ product runtime
+→ hardening/docs
+```
+
+The first runnable vertical slice intentionally excludes generated representations while allowing their authoring descriptors to fail capability validation. This preserves executable honesty and keeps provider nondeterminism out of core contract debugging.
+
+## Step 5: Validate, publish, and close the ticket
+
+The final step validated every authored document, reran the executable design probe, ran docmgr doctor cleanly, uploaded the full design bundle to reMarkable, completed all 25 tasks, and closed RESEARCHCTL-014. No production source code was changed; the ticket is a completed research/design package ready to split into implementation tickets.
+
+The published bundle includes the index, architecture guide, evidence catalogue, diary, tasks, and changelog with a depth-two table of contents.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Finish ticket hygiene and deliver the complete research package in the requested destination.
+
+**Inferred user intent:** Leave a validated, discoverable, portable design artifact rather than an unfinished local draft.
+
+### What I did
+
+- Related design, evidence, and diary documents to the material source files using absolute `--file-note` paths.
+- Completed tasks `bjl8` through `a6wv` after their evidence and deliverables existed.
+- Validated frontmatter for the index, design guide, diary, and evidence catalogue.
+- Checked that no template placeholders remained and recorded final document sizes:
+  - design guide: 73,323 characters, 1,743 lines;
+  - diary before this step: 27,128 characters, 480 lines;
+  - evidence catalogue: 25,880 characters, 323 lines.
+- Reran the normalization probe and compared it byte-for-byte with the stored output.
+- Ran `docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30`.
+- Completed task `drib` after doctor passed.
+- Dry-ran and uploaded the Markdown bundle to:
+  `/ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Composable RAG DSL v2 Research and Design.pdf`.
+- Completed task `cjvk` and closed the ticket with `docmgr ticket close --ticket RESEARCHCTL-014`.
+
+### Why
+
+- Frontmatter and doctor validation ensure the documents remain searchable and structurally consistent.
+- Rerunning the probe protects against accidental drift while documents were edited.
+- The dry-run checks bundle composition and destination before an expensive PDF render/upload.
+- Closing the ticket makes its design-only completion explicit while implementation remains separate.
+
+### What worked
+
+Frontmatter validation reported `Frontmatter OK` for all four docmgr documents. The probe reported `normalization probe: PASS`. Doctor reported:
+
+```text
+## Doctor Report (1 findings)
+
+### RESEARCHCTL-014
+
+- ✅ All checks passed
+```
+
+The upload reported:
+
+```text
+OK: uploaded RESEARCHCTL-014 Composable RAG DSL v2 Research and Design.pdf -> /ai/2026/07/17/RESEARCHCTL-014
+```
+
+The task command reported `All tasks complete!`, and ticket close changed status from `active` to `complete`.
+
+### What didn't work
+
+- N/A. Validation, probe comparison, PDF rendering, upload, and ticket close all succeeded.
+
+### What I learned
+
+- The full design remains renderable as one reMarkable bundle despite its size and nested code examples.
+- The successful upload line is sufficient delivery confirmation; an additional cloud listing was intentionally avoided under the reMarkable upload runbook.
+- Ticket closure updates the index status and changelog, so the final bundle must be refreshed after closure to include that terminal state.
+
+### What was tricky to build
+
+The upload initially occurred before the task ledger and ticket status were terminal. That means the local source of truth changed after the first successful upload. The correct resolution was to complete tasks, close the ticket, append this diary step, rerun doctor, and refresh the bundle with `--force` while the just-created document had no annotation risk.
+
+### What warrants a second pair of eyes
+
+- Verify that the final reMarkable PDF table of contents is comfortable at depth two; the source bundle is authoritative if pagination is awkward.
+- Review the design's open questions before creating implementation tickets, especially shared-contract packaging and preparation/evaluation scheduling.
+
+### What should be done in the future
+
+- Open phase-specific implementation tickets; do not reopen RESEARCHCTL-014 for code changes.
+- Use the recommended raw retrieval vertical slice as the first milestone.
+
+### Code review instructions
+
+- Start at `index.md` and follow the primary deliverables.
+- Run the normalization probe command from Step 3.
+- Run `docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30`.
+- Confirm all entries in `tasks.md` are checked and index status is `complete`.
+
+### Technical details
+
+The bundle command used these source documents in order:
+
+```text
+index.md
+architecture and implementation guide
+evidence catalogue
+investigation diary
+tasks.md
+changelog.md
+```
+
+Destination: `/ai/2026/07/17/RESEARCHCTL-014`. Bundle name: `RESEARCHCTL-014 Composable RAG DSL v2 Research and Design`.
+
+## Step 6: Clarify ownership, operators, lambdas, greenfield cutover, graphs, and terminology
+
+Architecture review exposed several places where the first guide used compressed terminology or retained compatibility conservatism that did not match the project's greenfield status. I inspected scraper's actual workflow API and JavaScript runtime, wrote a dedicated clarification/glossary reference, and revised the primary guide and ticket index.
+
+The most important correction is repository ownership: the RAG repository owns one canonical dependency-light contract and compiler; researchctl owns the generic laboratory and a thin `rag-pipeline` adapter; rag-sol2 is temporary prototype/parity evidence rather than a permanent runtime. The second correction is that operator identifiers, schemas, APIs, and types are separate layers.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+> ok, questions:
+>
+> - how do you handle the split between rag-evaluation-system, rag-sol2 and researchctl?
+> - what do these index.bleve-multi/v1 etc... correspond to? are they schemas? APIs? concepts?
+> - units.agents-view-runs seems very domain specific, is that a type?
+> - what does "Reseeearchctl's domain remains rag-retrieval" mean? what's an authoring/export bundle, what's a run payload?
+> - does the normalized pipeline IR allow lambdas to be passed downwards? would that be even possible?
+> - what is "legacy" in the current situation, and could we get rid of it? We don't have backwards compatibility to maintain, this is greenfield / prototype still. Would that change the design?
+> - you mention a DAG language, is that because so much of this resembles data workflows and such? would it benefit to use / delegate stuff to ~/code/wesen/go-go-golems/scraper's goja module? 
+> - add a glossary for all these terms like "collapse identity", "untraceable collapse behavior", "lineage", retrieval representation, etc...
+
+**Assistant interpretation:** Answer each ambiguity, inspect scraper rather than speculate, revise any design decisions changed by the greenfield constraint, and add a comprehensive ticket glossary.
+
+**Inferred user intent:** Make the design precise enough that implementers cannot confuse repository ownership, operator IDs, data types, schemas, JavaScript callbacks, scientific payloads, or workflow execution layers.
+
+### What I did
+
+- Inspected scraper's:
+  - `pkg/workflow/package.go`;
+  - `pkg/workflow/runtime.go`;
+  - `pkg/workflow/operators.go`;
+  - `pkg/engine/model/types.go`;
+  - `pkg/doc/topics/scraper-workflow-api-reference.md`;
+  - JavaScript submit-verb/runtime evidence.
+- Distinguished three graph layers:
+  - in-attempt semantic RAG dataflow;
+  - study matrix expansion;
+  - durable cross-job workflow orchestration.
+- Added `reference/03-rag-dsl-v2-glossary-and-architecture-clarifications.md`.
+- Defined repository ownership and a cycle-free dependency direction.
+- Defined operator IDs as links among JavaScript factories, normalized nodes, typed configs, Go implementations, port types, and manifests—not schemas themselves.
+- Renamed the domain-specific unitizer to `transcript.units.agents-view-runs/v1` and distinguished it from the generic unit record type.
+- Replaced ambiguous “run payload” terminology with authoring program, study bundle, execution specification, attempt request, and run export.
+- Clarified that lambdas run immediately during authoring and never enter normalized IR.
+- Revised the design for a greenfield replacement: no v1 readers, aliases, converters, dual runners, or dead RAG-specific tables.
+- Revised the proposed researchctl domain from `rag-retrieval` to `rag-pipeline`.
+- Revised contract ownership from duplicated/sibling researchctl DTOs to one canonical dependency-light RAG contract imported by the thin researchctl adapter.
+- Updated the primary design guide and ticket index to make these corrections visible.
+
+### Why
+
+- Repository ownership must prevent both Go module cycles and semantic duplication.
+- An operator ID such as `index.bleve-multi/v1` was too easy to misread as a schema or public API.
+- Transcript grouping policy should not leak into the generic RAG type system.
+- Greenfield work should not carry compatibility complexity with no users or durable evidence to preserve.
+- Scraper's durable workflow engine is relevant only to coarse materialization orchestration, not the fine-grained in-attempt RAG dataflow.
+- A glossary makes trace and identity discussions reviewable by engineers who did not participate in RESEARCHCTL-013.
+
+### What worked
+
+- Scraper's source confirmed that `pkg/workflow` is a durable Go API with workflow/step IDs, SQLite state, dependencies, leases, queues, retries, artifacts, and dynamic emission.
+- Its JavaScript submit runtime creates durable workflow ops; it is not a generic portable Goja DAG module suitable for normalized RAG IR.
+- The greenfield constraint substantially simplified the plan and removed the need for mirrored v2 packages, v1 readers, and schema dispatch.
+- The operator/type/schema taxonomy cleanly explained every questioned name.
+
+### What didn't work
+
+- The initial broad repository search was dominated by historical ticket documentation rather than current scraper source. I narrowed the search to `pkg`, `cmd`, and `sites`, then read the workflow API files directly.
+- The first primary design revision still contained a few stale `rag-retrieval`, `pkg/ragv2`, and v1-history references. A targeted `rg` pass found and removed them.
+- The first glossary coverage assertion was too literal and failed because the heading was `Authoring bundle / study bundle` rather than a standalone `Study bundle`:
+
+  ```text
+  Traceback (most recent call last):
+    File "<stdin>", line 6, in <module>
+  AssertionError: ['Study bundle']
+  ```
+
+  I renamed the heading to `Study bundle`, retained “authoring bundle” as an alias in the definition, and reran the assertion.
+
+### What I learned
+
+- `units.agents-view-runs` is policy, not a type. Domain-specific operator names should carry a domain namespace.
+- There are three distinct identities in a final result: matched representation, collapse target, and cited evidence.
+- A lambda can be retained technically in one Goja process, but doing so destroys portable identity/import/retry/process semantics. The clean boundary is immediate authoring only.
+- Scraper may eventually contribute a neutral durable orchestration engine, but importing its current workflow lifecycle below researchctl would create competing authority.
+
+### What was tricky to build
+
+The hardest issue was selecting canonical contract ownership without a Go module cycle. If the RAG compiler imports researchctl to build laboratory records while researchctl imports RAG to validate specs, the modules cycle. The solution is to make the RAG compiler return pure domain DTOs and input references; only the researchctl adapter wraps them in `lab.SpecificationRecord`.
+
+The graph discussion was also subtle because “DAG” described three different things. The solution was to name each graph and only consider scraper for durable coarse jobs, not for internal query operators or matrix expansion.
+
+### What warrants a second pair of eyes
+
+- Whether `rag-evaluation-system` is an acceptable module dependency for researchctl or whether `pkg/ragcontract` should be extracted immediately.
+- Whether the new wire schema should use `/v2` to denote semantic generation or `/v1` because it is the first shipped greenfield contract.
+- Whether `rag-pipeline` is the best researchctl domain name if the first milestone is retrieval-only.
+- Which dead RAG migrations/tables can be deleted safely from disposable development databases.
+
+### What should be done in the future
+
+- Decide contract module placement and version-label convention before freezing golden fixtures.
+- Inventory and delete retired v1 RAG code in the first implementation cutover ticket.
+- Consider scraper workflow extraction only if preparation/evaluation must become separately durable jobs.
+
+### Code review instructions
+
+- Read `reference/03-rag-dsl-v2-glossary-and-architecture-clarifications.md` first.
+- Compare scraper `pkg/workflow/package.go` and `runtime.go` with researchctl `pkg/lab/runtime.go`; verify that they own different lifecycle models.
+- Search the primary design for `rag-retrieval`, `specv2`, `Keep v1`, and `pkg/ragv2`; remaining mentions should describe the current prototype, not the proposed target.
+- Run `docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30` after documentation updates.
+
+### Technical details
+
+The recommended dependency direction is:
+
+```text
+researchctl/pkg/ragadapter ──imports──► rag-evaluation-system/pkg/ragcontract
+rag compiler/worker ─────────imports──► rag-evaluation-system/pkg/ragcontract
+```
+
+The RAG contract package imports neither researchctl nor runtime/provider packages. `rag-sol2` imports/uses the public authoring API only during migration and does not become a dependency of either repository.
+
+## Step 7: Apply uncompromising greenfield simplification
+
+The user confirmed that there is no backwards-compatibility requirement and asked for every resulting simplification and improvement. I audited the complete ticket for compatibility, migration, coexistence, sibling-version, archive, and legacy language, then tightened the target into one destructive cutover rather than a transition architecture.
+
+The updated design now commits to one canonical contract, one JavaScript API, one adapter, one protocol, one worker, and one command/documentation surface. Prototype code, schemas, database objects, declarations, tests, and examples are deleted after a one-time parity proof; repository history and ticket evidence replace runtime archives.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, update for: no backwards compatibility, simplify/improve all you can as a consequence."
+
+**Assistant interpretation:** Remove every unnecessary compatibility mechanism and ambiguity from the design, make firm choices where compatibility had left options open, and update all ticket deliverables consistently.
+
+**Inferred user intent:** Avoid paying long-term complexity for prototype APIs or data that have no users and ensure implementation starts from the cleanest coherent architecture.
+
+### What I did
+
+- Added and completed a ticket task for the full greenfield simplification audit.
+- Searched the entire ticket for backwards compatibility, legacy, migration, coexistence, conversion, sibling versions, retained readers/runners, archives, and stale v1 language.
+- Added a binding greenfield simplification policy to the primary guide:
+  - one canonical contract package;
+  - one Goja API;
+  - one `rag-pipeline` adapter;
+  - one process protocol and worker binary;
+  - one CLI/help/example/schema/golden surface;
+  - strict rejection of prototype fields;
+  - no legacy IDs, aliases, dual writes, shadow reads, converters, deprecation windows, or compatibility flags.
+- Fixed versioning: pipeline/study/product/execution/trace use `/v2`; each new operator starts independently at `/v1`.
+- Made `rag-evaluation-system/pkg/ragcontract` the firm canonical location rather than leaving immediate extraction as an open question.
+- Replaced “migration” planning with semantic extraction, one-time parity proof, destructive cutover, and deletion checklists.
+- Required deletion of old JavaScript APIs, contracts, adapters, protocols, CLIs, docs, examples, declarations, golden fixtures, database objects, environment flags, and old-field decoders.
+- Replaced v1/v2 coexistence testing with negative tests proving retired names and registrations are absent.
+- Updated the evidence catalogue, glossary, index, task wording, implementation phases, ADRs, risks, and remaining questions.
+
+### Why
+
+- Compatibility scaffolding would double schema, runner, test, CLI, and documentation surfaces without protecting any production user or durable dataset.
+- A greenfield design should make the desired architecture easy to see in repository structure; deleted prototypes remain available in Git history.
+- Firm version and contract-location decisions are prerequisites for stable golden fixtures.
+- Negative absence tests are more valuable than coexistence tests when the requirement is complete replacement.
+
+### What worked
+
+- The compatibility audit found concrete stale recommendations in frontmatter notes, evidence conclusions, integration tests, phase names, rag-sol2 cutover language, and an unresolved contract-placement question.
+- All could be removed without changing the domain-neutral laboratory boundary or the core scientific semantics.
+- The resulting implementation plan has no dual-runtime phase and no temporary public compatibility API.
+
+### What didn't work
+
+- The first greenfield coverage assertion searched for wording that was more specific than the guide's equivalent acceptance criterion:
+
+  ```text
+  Traceback (most recent call last):
+    File "<stdin>", line 7, in <module>
+  AssertionError: ['negative tests proving every retired v1 RAG API']
+  ```
+
+  The guide says `negative coverage proving every retired v1 RAG API, command, route, schema, and runner path is absent`. I corrected the assertion to check that actual wording rather than changing accurate prose to satisfy a brittle test.
+
+### What I learned
+
+- “No backwards compatibility” affects more than decoders: it eliminates migration utilities, deprecated aliases, dual registration, archive directories, old golden fixtures, dead database migrations, compatibility metadata, and transition documentation.
+- Operator versions can still start at `/v1` while the overall DSL/IR remains `/v2`; they are independent contracts rather than compatibility branches.
+- Keeping the generic `researchctl-run-export/v1` envelope is not RAG backwards compatibility—it is the active domain-neutral laboratory protocol.
+
+### What was tricky to build
+
+The sharp edge was distinguishing legitimate compatibility checks from backwards-compatibility scaffolding. Model/index “compatibility” validation and typed-port compatibility are current correctness concepts and remain. Old-schema readers, aliases, converters, and coexistence paths are transition mechanisms and were removed. The audit therefore could not simply delete every occurrence of the word “compatible.”
+
+Another subtlety was preserving a one-time parity oracle without preserving the prototype. The solution is to copy the minimum deterministic fixtures into canonical tests, compare once, then delete the old execution runtime. Ticket evidence and Git history preserve rationale without shipping dormant code.
+
+### What warrants a second pair of eyes
+
+- Confirm that all RAG-specific SQLite tables are disposable before resetting migration history during implementation.
+- Confirm that no external script outside the inspected workspaces invokes current `researchctl experiment run-rag` or old `require("rag")` methods.
+- Review whether any generated documentation pipeline assumes the old TypeScript declaration names before deleting them.
+
+### What should be done in the future
+
+- Make the first implementation ticket a destructive contract/API cutover, not an additive v2 package.
+- Include repository-wide negative searches and registration-absence tests in its acceptance criteria.
+- Delete old code in the same commits that add canonical replacements; do not leave a cleanup phase indefinitely open.
+
+### Code review instructions
+
+- Read the primary guide's `Greenfield simplification policy` and section 21 deletion checklist.
+- Search runtime source—not tickets—for retired schema names, commands, exports, routes, and database tables during implementation.
+- Validate that `pkg/ragcontract` imports no Goja, provider, Bleve, SQLite, or researchctl packages.
+- Run `docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30` after the ticket edits.
+
+### Technical details
+
+The sole target surface is:
+
+```text
+rag-evaluation-system/pkg/ragcontract
+rag-evaluation-system/pkg/ragmodel
+rag-evaluation-system/pkg/ragcompiler
+rag-evaluation-system/pkg/ragoperators
+rag-evaluation-system/pkg/ragengine
+rag-evaluation-system/pkg/gojamodules/rag
+rag-evaluation-system/cmd/rag-worker
+researchctl/pkg/ragadapter
+researchctl/cmd/researchctl/cmds/rag.go
+```
+
+There are no `specv2`, `ragv2`, `labrunner/v2`, `worker-v2`, legacy, compat, or converter packages in the target.
+
+## Step 8: Choose dependency inversion—researchctl remains fully independent
+
+The follow-up was a design question rather than an instruction to assume a particular split. Re-evaluating the trade-offs, the cleaner architecture is dependency inversion: researchctl remains fully domain-neutral and independently buildable; the RAG-owned adapter imports researchctl's public laboratory SDK, never the reverse.
+
+This corrects the prior intermediate recommendation that placed `pkg/ragadapter` inside researchctl. The adapter, RAG study CLI, deep validation, catalog alias handling, and worker now all live in `rag-evaluation-system`. Researchctl owns only opaque execution envelopes, generic artifact verification, generic lifecycle, and a generic process-runner protocol.
+
+### Prompt Context
+
+**User prompts (verbatim):**
+
+> researchctl itself stays fully independent right? the researchctl adapter livesi n rag-evaluation-system?
+
+> that was actually more of a question. what's the better design, do you think?
+
+**Assistant interpretation:** Compare the dependency directions and choose the best architecture rather than merely accepting the proposed placement.
+
+**Inferred user intent:** Preserve researchctl as a reusable research laboratory for arbitrary domains while integrating RAG without domain leakage or a special build dependency.
+
+### What I did
+
+- Compared a researchctl-owned adapter, a RAG-owned adapter, and a dynamic plugin boundary.
+- Chose the RAG-owned adapter as the minimal clean design.
+- Revised the component diagram and ownership rules.
+- Moved the target adapter to `rag-evaluation-system/pkg/researchctladapter`.
+- Moved study/preview commands and help to `cmd/rag-eval`.
+- Replaced RAG-specific researchctl commands with an optional generic `researchctl experiment execute-spec` command.
+- Generalized the process boundary to an opaque-domain `researchctl-runner-stdio/v1` protocol with generic event/trace/metric/artifact/error frames.
+- Required the RAG worker to advertise `rag-pipeline/v2`, decode its own domain config, and emit a generic trace frame whose kind is `rag-query-trace.v2`.
+- Assigned TTC/RAG catalog alias resolution and manifest-lineage validation to the RAG side; researchctl retains generic URI/digest/size verification.
+- Updated the primary guide, glossary, evidence catalogue, index, phases, and deletion inventory.
+
+### Why
+
+- Dependency inversion says the specialized domain integration should depend on the generic framework.
+- Researchctl can then support codesign, RAG, simulations, benchmarks, or future domains without importing any of them.
+- RAG releases can evolve contract/compiler/operator versions without forcing researchctl source changes.
+- Product builds can use RAG without researchctl by omitting the optional `researchctladapter` package.
+- A generic process protocol is reusable for every external domain worker.
+
+### What worked
+
+- The existing `pkg/lab.ExecutionIdentity` already treats `domainConfig` as canonical opaque JSON, so researchctl does not need RAG structs.
+- Requested measures are generic data, allowing researchctl to check required emissions without understanding RAG metrics.
+- Generic trace records already have `kind` plus JSON value, allowing lossless RAG trace storage without schema imports.
+- The one-way module dependency is simple: `rag-evaluation-system → researchctl`.
+
+### What didn't work
+
+- The prior design placed a thin adapter and RAG commands inside researchctl. Although small, that still made researchctl's module graph, releases, tests, and documentation aware of RAG. It was conceptually cleaner than duplicated schemas but not fully independent.
+- A dynamic plugin system could preserve independence and mount `researchctl rag` commands, but it adds discovery, protocol, versioning, and UX complexity before there is evidence it is needed. It is deferred rather than made the baseline.
+
+### What I learned
+
+- The adapter's location is determined by dependency direction, not by which process owns lifecycle.
+- Researchctl can own run/attempt lifecycle while the code that constructs domain identity lives entirely outside researchctl.
+- Deep domain validation belongs both before submission and inside the domain worker; the generic laboratory only validates the outer envelope.
+- A generic `execute-spec` command provides composition without a domain-specific researchctl command tree.
+
+### What was tricky to build
+
+The main subtlety was artifact resolution. Researchctl must retain custody and verify bytes, but it should not know TTC catalogs or RAG manifest schemas. The split is: the RAG compiler/adapter resolves domain aliases into ordinary `ArtifactRef` values; researchctl verifies generic URI, digest, and size and passes local resolved paths; the RAG worker validates corpus/chunk/representation/index lineage.
+
+Another subtlety was capability negotiation. Researchctl may compare the requested opaque domain/version to a worker's advertised strings, but operator/model/filter capability validation remains RAG-side. Otherwise generic code would slowly accumulate domain vocabulary.
+
+### What warrants a second pair of eyes
+
+- Whether the existing researchctl public API cleanly exposes laboratory execution without importing internal SQLite packages.
+- Whether the current RAG module can import researchctl's Go module without pulling unwanted commands at build time; Go package-level imports should keep product binaries lean.
+- Whether a generic process runner already covers resolved artifact paths or needs a domain-neutral extension.
+
+### What should be done in the future
+
+- Add or extract only the missing generic process-runner/execute-spec facilities in researchctl.
+- Keep all RAG CLI documentation and examples in the RAG repository.
+- Consider an external command plugin only if users strongly need `researchctl rag ...` syntax.
+
+### Code review instructions
+
+- Verify `go list -deps` for researchctl contains no `rag-evaluation-system` package.
+- Verify `rg -n 'rag|retrieval|embedding' researchctl/pkg/lab` finds no domain vocabulary outside generic string test fixtures.
+- Verify the RAG adapter imports only public researchctl packages, never `internal/labsqlite`.
+- Test the same generic process runner with a non-RAG echo domain.
+
+### Technical details
+
+Recommended invocation paths:
+
+```text
+rag-eval study run study.js --inputs inputs.json --project ...
+
+# or explicit two-step composition
+rag-eval study compile study.js --inputs inputs.json --out execution.json
+researchctl experiment execute-spec execution.json --runner-command rag-worker
+```
+
+The first command uses the RAG-owned Go adapter over the researchctl SDK. The second proves the serialized boundary and keeps the researchctl CLI entirely generic.
+
+## Step 9: Start implementation with detailed phases and a reproducible baseline
+
+Implementation began by reopening the completed design ticket as an active execution ledger. I expanded `tasks.md` into Phase 0 plus eight implementation phases, each with explicit code, test, deletion, documentation, diary, and commit gates. The plan now contains enough granularity to check individual invariants without hiding a multi-repository rewrite behind broad phase labels.
+
+I then established clean baselines in researchctl, rag-evaluation-system, and rag-sol2. One active-workspace API drift failure in researchctl was fixed and committed independently before the ticket documentation commit. Both Go repositories now pass `go test ./...`, and rag-sol2's ten-check deterministic playground smoke passes.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, split this into detailed phases and for each phase a detailed list of tasks in the ticket tasks.md, and then implement step by step, keeping a detailed diary as you work (look at skill for the format), committing at appropriate intervals."
+
+**Assistant interpretation:** Turn the accepted design into an executable multi-phase task ledger, begin implementation immediately, document each step in the strict diary format, and make focused validated commits rather than one large final change.
+
+**Inferred user intent:** Produce a reviewable implementation history in which architecture decisions, code, tests, failures, destructive cleanup, and repository commits remain synchronized across researchctl, rag-evaluation-system, and rag-sol2.
+
+**Commit (code):** `2c3e460ac530973d9c4c4fccda7d9e507885f8ad` — "workbench: pass context to REPL API"
+
+### What I did
+
+- Recorded starting branches/commits:
+  - researchctl `task/benchmark-cpu-inference` at `23fc3cea68edd1f975f66aa9e64ac5ea8ec2c8db`;
+  - rag-evaluation-system `task/rag-eval-ttc` at `dd5141acddf31b65fdaebe44a00836c93d874b79`;
+  - rag-sol2 `task/rag-eval-ttc` at `b702e17`.
+- Confirmed researchctl had only the untracked RESEARCHCTL-014 ticket before implementation; RAG and rag-sol2 were clean.
+- Reopened ticket/index and diary status to `active`.
+- Replaced the flat task list with detailed Phase 0–8 implementation sections and preserved completed research tasks separately.
+- Added 139 implementation tasks covering generic researchctl execution, canonical contracts, Goja DSL, native operators, RAG-owned adapter/CLI, sol2 parity/deletion, product runtime, and hardening/delivery.
+- Captured baseline evidence in `sources/local/02-implementation-baseline.json`.
+- Added `scripts/02-phase0-acceptance.sh` to validate phase headings, dependency direction, normalization determinism, targeted Go packages, and diff hygiene.
+- Updated `pkg/workbench/server/server.go` for the active go-go-goja `replapi.New(ctx, ...)` signature.
+- Ran:
+  - researchctl `go test ./... -count=1`;
+  - rag-evaluation-system `go test ./... -count=1`;
+  - rag-sol2 `scripts/01-run-playground-smoke.sh`;
+  - Phase 0 acceptance.
+- Committed the unrelated baseline API drift fix separately.
+- Checked Phase 0 tasks `p001` through `p013`.
+
+### Why
+
+- The implementation crosses three repositories and replaces public contracts, so broad tasks would make partial correctness and cleanup easy to miss.
+- Baseline failures must be distinguished from regressions introduced by the implementation.
+- Committing the workbench dependency fix separately keeps the RAG implementation history focused.
+- A ticket-local acceptance script makes phase completion reproducible for another engineer.
+
+### What worked
+
+- rag-evaluation-system's entire Go test suite passed without changes.
+- rag-sol2 rebuilt its xgoja host and passed all ten deterministic contracts, including canonical fingerprinting, exact chunk ranges, representation parent shape, cache invalidation, and source hydration.
+- After the one-line context fix, researchctl's entire Go test suite passed.
+- The Phase 0 acceptance script passed targeted packages and the stored normalization output remained byte-identical.
+- All user-unrelated working trees remained clean.
+
+### What didn't work
+
+The first researchctl baseline failed because the active workspace points at a newer go-go-goja `replapi.New` signature:
+
+```text
+# github.com/go-go-golems/researchctl/pkg/workbench/server
+pkg/workbench/server/server.go:76:26: cannot use factory (variable of type *engine.RuntimeFactory) as context.Context value in argument to replapi.New: *engine.RuntimeFactory does not implement context.Context (missing method Deadline)
+pkg/workbench/server/server.go:76:35: cannot use resolved.Logger (variable of struct type zerolog.Logger) as *engine.RuntimeFactory value in argument to replapi.New
+pkg/workbench/server/server.go:76:52: cannot use replapi.WithStore(store) (value of func type replapi.Option) as zerolog.Logger value in argument to replapi.New
+```
+
+I inspected both workspace copies of `pkg/replapi/app.go`, confirmed the active API is `New(parent context.Context, factory, logger, ...)`, passed the existing server context, reran targeted tests, then reran the full suite.
+
+The first rag-sol2 source search included a nonexistent root README and printed:
+
+```text
+rg: README.md: No such file or directory (os error 2)
+```
+
+The ticket-local docs and scripts still provided the needed commands; the actual smoke script succeeded.
+
+The first two Phase 0 acceptance runs exited at overly literal documentation assertions. `bash -x` showed a lowercase `researchctl` pattern did not match `Researchctl`, then an abbreviated dependency arrow did not match the full package-path arrow. I changed the first assertion to case-insensitive semantic wording and the second to the exact package relationship. No implementation behavior changed.
+
+### What I learned
+
+- The active root workspace, not a repository's standalone `go.mod`, determines which local API signatures compile during this implementation.
+- rag-sol2 already provides a strong deterministic parity baseline even though its runtime will later be deleted.
+- Phase acceptance scripts should assert semantic invariants without coupling unnecessarily to capitalization or prose formatting.
+- Researchctl's existing generic lab packages and current RAG packages both pass before replacement, giving clear regression baselines.
+
+### What was tricky to build
+
+The task ledger had to be detailed without encoding a compatibility transition. The implementation may temporarily contain old and new code on a working branch, but every final phase gate requires destructive deletion and negative absence tests. I therefore placed old researchctl RAG deletion in the end-to-end adapter phase, after the generic runner and RAG replacement exist, while making coexistence explicitly non-terminal.
+
+The baseline fix was also outside the RAG scope but blocked all researchctl tests. Keeping it as a one-line focused commit prevents it from contaminating later protocol commits.
+
+### What warrants a second pair of eyes
+
+- The Phase 1 generic process protocol should be reviewed carefully to ensure it contains no hidden RAG assumptions inherited from `pkg/rag/labrunner/process.go`.
+- The 139-task implementation ledger is intentionally exhaustive; reviewers should flag tasks that duplicate the same acceptance invariant rather than silently skipping them.
+- The root workspace API dependency should be considered when later running `GOWORK=off` validation.
+
+### What should be done in the future
+
+- Implement Phase 1's generic external-runner protocol and echo conformance worker next.
+- Commit the ticket documentation/Phase 0 plan after final doctor validation.
+- Keep each subsequent phase's code and docs commits focused and record their hashes in this diary.
+
+### Code review instructions
+
+- Review `tasks.md` for the phase order and terminal deletion gates.
+- Review `sources/local/02-implementation-baseline.json` for exact starting revisions and commands.
+- Run:
+
+  ```bash
+  ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/02-phase0-acceptance.sh
+  go test ./... -count=1
+  ```
+
+- Review commit `2c3e460` independently; it should contain only the context argument update.
+
+### Technical details
+
+Phase order is:
+
+```text
+0 baseline and commit hygiene
+1 generic researchctl process runner
+2 canonical RAG contract/compiler
+3 Go-backed JavaScript DSL
+4 native operators/engine/worker
+5 RAG-owned researchctl adapter and study CLI
+6 rag-sol2 parity and deletion
+7 product runtime
+8 final destructive cleanup/hardening/delivery
+```
+
+The stored baseline explicitly records the one-way dependency requirement: `rag-evaluation-system -> researchctl`; researchctl must not import rag-evaluation-system.
+
+## Related
+
+- [Architecture and implementation guide](../design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md)
+- [Evidence catalogue](./02-evidence-catalogue-and-source-notes.md)
+- [Ticket index](../index.md)
+- [Normalization probe](../scripts/01-normalize-v2-spec.mjs)

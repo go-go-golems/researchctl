@@ -1,0 +1,209 @@
+[Evaluations](https://www.braintrust.dev/docs/evaluate) let you systematically measure AI quality. Compare approaches, catch regressions before deployment, and validate improvements with data instead of intuition.
+
+Each evaluation consists of three components:
+
+- **Data** - A dataset of test cases with inputs and expected outputs
+- **Task** - An AI function you want to test
+- **Scores** - Scoring functions that measure output quality
+
+Set up your environment and [run evals](https://www.braintrust.dev/docs/evaluate/run-evaluations) with the Braintrust SDK.
+
+## 1\. Sign up
+
+If you don’t have a Braintrust account, sign up for free at [braintrust.dev](https://www.braintrust.dev/signup).
+
+## 2\. Get API keys
+
+Create API keys for:
+
+- [Braintrust](https://www.braintrust.dev/app/settings?subroute=api-keys)
+- Your AI provider or framework ([OpenAI](https://platform.openai.com/api-keys), [Anthropic](https://console.anthropic.com/settings/keys), [Gemini](https://aistudio.google.com/app/apikey), [etc.](https://www.braintrust.dev/docs/integrations))
+
+Set them as environment variables:
+
+```shellscript
+export BRAINTRUST_API_KEY="<your-braintrust-api-key>"
+export OPENAI_API_KEY="<your-openai-api-key>" # or ANTHROPIC_API_KEY, GEMINI_API_KEY, etc.
+```
+
+## 3\. Install SDKs
+
+Install the Braintrust SDK and required libraries:
+
+```shellscript
+# pnpm
+pnpm add braintrust openai autoevals ts-node
+# npm
+npm install braintrust openai autoevals ts-node
+
+# Install the bt CLI (macOS and Linux)
+curl -fsSL https://bt.dev/cli/install.sh | sh
+```
+
+```shellscript
+pip install braintrust openai autoevals
+
+# Install the bt CLI (macOS and Linux)
+curl -fsSL https://bt.dev/cli/install.sh | sh
+```
+
+```shellscript
+go get github.com/braintrustdata/braintrust-sdk-go
+go get github.com/braintrustdata/braintrust-sdk-go/trace/contrib/openai
+go get github.com/openai/openai-go
+```
+
+```shellscript
+# Add to your Gemfile
+gem "braintrust"
+gem "openai"
+
+# Install:
+bundle install
+```
+
+```shellscript
+// Add to build.gradle dependencies{} block
+// (in production, pin specific versions)
+implementation 'dev.braintrust:braintrust-sdk-java:+'
+implementation 'com.openai:openai-java:+'
+```
+
+```shellscript
+# Add to .csproj file
+dotnet add package Braintrust.Sdk
+dotnet add package Braintrust.Sdk.OpenAI
+dotnet add package OpenAI
+```
+
+## 4\. Run an eval
+
+Build an evaluation that identifies movies from plot descriptions. You’ll define a set of test cases with movie plot descriptions as inputs and expected titles as outputs, write a task function with a [prompt](https://www.braintrust.dev/docs/evaluate/write-prompts) to identify movies, and use a [scorer](https://www.braintrust.dev/docs/evaluate/write-scorers) to measure accuracy.
+
+## 5\. Iterate
+
+You might notice that some scores are 0%. This is because the scorer requires outputs to exactly match the expected value. For example, if the AI returns “The movie is Se7en” instead of “Se7en”, or uses the UK title “Harry Potter and the Philosopher’s Stone” instead of the expected US title “Harry Potter and the Sorcerer’s Stone”, the score will be 0% for that case.
+
+Let’s improve the prompt to return only US-based movie titles and create a second experiment.
+
+## Troubleshoot
+
+Install all required packages:
+
+```shellscript
+pnpm add braintrust openai autoevals
+```
+
+```shellscript
+pip install braintrust openai autoevals
+```
+
+Check your environment variables:
+
+```shellscript
+echo $BRAINTRUST_API_KEY
+echo $OPENAI_API_KEY
+```
+
+Both should return values. If empty, set them:
+
+```shellscript
+export BRAINTRUST_API_KEY="your-braintrust-key"
+export OPENAI_API_KEY="your-openai-key"
+```
+
+Get your Braintrust API key from **Settings** > [**API keys**](https://www.braintrust.dev/app/~/configuration/org/api-keys).
+
+Not seeing experiments in UI?
+
+Check your terminal output for the experiment link after running your evaluation. Click it to navigate directly to the experiment.
+
+If you don’t see a link:
+
+- Check for error messages in terminal output
+- Verify network connectivity
+- Ensure you’re viewing the correct project (“Evaluation quickstart”)
+
+Need help?
+
+- Join our [Discord](https://discord.gg/6G8s47F44X)
+- Email us at [support@braintrust.dev](mailto:support@braintrust.dev)
+- Use the [Loop](https://www.braintrust.dev/docs/loop) agent in the Braintrust UI
+
+Build and iterate on evaluations visually in [playgrounds](https://www.braintrust.dev/docs/evaluate/playgrounds) without writing code.
+
+## 1\. Sign up
+
+If you’re new to Braintrust, sign up free at [braintrust.dev](https://www.braintrust.dev/).
+
+## 2\. Add an AI provider
+
+Braintrust lets you call AI providers directly from the UI. For this quickstart, you’ll use OpenAI:
+
+1. Get an OpenAI API key from [platform.openai.com/api-keys](https://platform.openai.com/api-keys).
+2. Go to **Settings** > [**AI providers**](https://www.braintrust.dev/app/~/configuration/org/secrets).
+3. Select **OpenAI** from the provider list.
+4. Enter your OpenAI API key.
+5. Click **Save**.
+
+## 3\. Run an eval
+
+Build an evaluation that identifies movies from plot descriptions. You’ll upload test cases, create prompts, add scoring, and compare results interactively - all in a [playground](https://www.braintrust.dev/docs/evaluate/playgrounds), a workspace for rapid iteration without writing code.
+
+## 4\. Iterate
+
+You might notice that some ExactMatch scores are 0%. This is because ExactMatch requires outputs to exactly match the expected value. For example, if the AI returns “The movie is Se7en” instead of “Se7en”, or uses the UK title “Harry Potter and the Philosopher’s Stone” instead of the expected US title “Harry Potter and the Sorcerer’s Stone”, the score will be 0% for that case.
+
+Let’s create an improved prompt that returns only the US-based movie title:
+
+1. In the playground, select **\+ Task**.
+2. Select **Prompt** > **\+ Blank prompt**.
+3. Add a more specific system message:
+	```text
+	Identify the movie from the description. Return only the movie title, with no additional text or explanation. Always use the US-based title.
+	```
+4. Select **\+ Message** and enter the following user message:
+	```text
+	{{input}}
+	```
+5. Select **Save prompt**.
+6. Select **Run** to compare both prompts side-by-side.
+
+You’ll now see results for both prompts in the playground. The improved prompt should have higher ExactMatch scores because it returns just the movie title.
+
+This comparison view helps you quickly see which prompt performs better. You can add multiple prompt variations to test different approaches.
+
+## Troubleshoot
+
+Playground not running?
+
+**Check your AI provider:** Verify you’ve added OpenAI in **Settings** > [**AI providers**](https://www.braintrust.dev/app/~/configuration/org/secrets) with a valid API key.
+
+**Check dataset uploaded:** Go to [**Datasets**](https://www.braintrust.dev/app/~/datasets) and confirm your CSV imported successfully. You should see all 21 movie examples.
+
+**Browser issues:** Try refreshing the page or using a different browser. Clear your browser cache if the playground seems stuck.
+
+Not seeing results?
+
+**Refresh the page:** The UI updates in real-time, but try refreshing if results don’t appear.
+
+**Check for errors:** Look for error messages in the playground. Common issues:
+
+- Invalid API key
+- Model not selected
+- Empty dataset
+
+Need help?
+
+- Join our [Discord](https://discord.gg/6G8s47F44X)
+- Email us at [support@braintrust.dev](mailto:support@braintrust.dev)
+- Use the [Loop](https://www.braintrust.dev/docs/loop) agent in the Braintrust UI
+
+## Next steps
+
+- Explore the full [Braintrust workflow](https://www.braintrust.dev/docs/workflow)
+- Go deeper with evaluation:
+	- [Write scorers](https://www.braintrust.dev/docs/evaluate/write-scorers) - Measure what matters for your use case
+		- [Compare experiments](https://www.braintrust.dev/docs/evaluate/compare-experiments) - Systematically test different approaches
+		- [Build datasets](https://www.braintrust.dev/docs/annotate/datasets) - Create representative test cases from production data
+		- [Run evaluations in CI/CD](https://www.braintrust.dev/docs/evaluate/run-evaluations#run-in-ci-cd) - Catch regressions automatically

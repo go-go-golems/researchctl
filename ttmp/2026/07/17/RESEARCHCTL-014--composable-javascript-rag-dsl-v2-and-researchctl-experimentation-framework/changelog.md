@@ -1,0 +1,68 @@
+# Changelog
+
+## 2026-07-17
+
+- Initial workspace created
+
+
+## 2026-07-17
+
+Completed evidence-first v2 RAG DSL research and architecture: shared typed pipeline IR, separate product/study targets, faithful rag-sol2 multi-representation semantics, researchctl observation-only execution, deterministic matrix identity probe, phased implementation and validation plan.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md — Primary 72 KB architecture and intern implementation guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Chronological investigation and review guidance
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/02-evidence-catalogue-and-source-notes.md — Repository and external evidence catalogue
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/01-normalize-v2-spec.mjs — Deterministic matrix and semantic identity design probe
+
+
+## 2026-07-17
+
+Ticket closed
+
+
+## 2026-07-17
+
+Architecture-review addendum: clarified repository ownership, operator IDs versus schemas/APIs, transcript-specific unitizers, researchctl execution terminology, authoring-only lambdas, greenfield removal of v1 compatibility, semantic versus durable DAGs, scraper workflow reuse boundaries, and added a comprehensive glossary.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md — Revised canonical contract ownership greenfield cutover and rag-pipeline domain
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Recorded architecture review evidence changes and validation failures
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/03-rag-dsl-v2-glossary-and-architecture-clarifications.md — Review answers and comprehensive RAG DSL vocabulary
+
+
+## 2026-07-17
+
+Applied uncompromising greenfield simplification: fixed one canonical contract/API/adapter/protocol/worker surface, removed all transition architecture, made versioning and contract placement final, replaced migration/coexistence with destructive cutover and negative absence tests, and added a concrete cross-repository deletion inventory including retired RAG lifecycle tables.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md — Binding greenfield policy and concrete replacement/deletion inventory
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Recorded full greenfield audit rationale and review instructions
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/03-rag-dsl-v2-glossary-and-architecture-clarifications.md — Final contract placement versioning and destructive cutover semantics
+
+
+## 2026-07-17
+
+Architecture correction: researchctl remains fully RAG-independent. Moved contract wrapping, study/preview CLI, deep validation, catalog alias resolution, and worker semantics to rag-evaluation-system/pkg/researchctladapter and cmd/rag-eval. Researchctl exposes only generic lab/process-runner/execute-spec APIs with opaque domain config and generic observation frames.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md — Dependency-inverted fully independent researchctl architecture
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Recorded design comparison rationale and rejected alternatives
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/03-rag-dsl-v2-glossary-and-architecture-clarifications.md — Corrected repository split and generic domain terminology
+
+
+## 2026-07-17
+
+Phase 0 implementation baseline: expanded the ticket into 139 detailed phase tasks, captured clean starting revisions and test baselines across three repositories, fixed active-workspace REPL API drift, added a reproducible acceptance script, and recorded the strict implementation diary step.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/server.go — Pass parent context to the active replapi.New signature (commit 2c3e460)
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Detailed implementation baseline and failures
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/02-phase0-acceptance.sh — Reproducible Phase 0 acceptance
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/tasks.md — 139-task implementation ledger and phase gates
+
