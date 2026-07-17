@@ -20,6 +20,22 @@ func execute(args ...string) (string, error) {
 	return buf.String(), err
 }
 
+func TestExperimentRegistersRAGRunnerCommand(t *testing.T) {
+	root := cmds.NewRootCommand()
+	command, _, err := root.Find([]string{"experiment", "run-rag"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if command == nil || command.Name() != "run-rag" {
+		t.Fatalf("command = %#v", command)
+	}
+	for _, flag := range []string{"inputs", "runner", "ttc-database", "experiment-id", "max-attempts", "timeout"} {
+		if command.Flags().Lookup(flag) == nil {
+			t.Fatalf("run-rag is missing --%s", flag)
+		}
+	}
+}
+
 func TestValidateCommandValidFixture(t *testing.T) {
 	out, err := execute("validate", "../../../testdata/fixtures/valid_minimal_project/project.yaml", "--output", "json")
 	if err != nil {
