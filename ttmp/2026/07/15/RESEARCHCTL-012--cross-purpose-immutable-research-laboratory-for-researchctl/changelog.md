@@ -122,3 +122,11 @@ Delivered the completed Phase 2 native-execution bundle as RESEARCHCTL-012 Phase
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/reference/01-investigation-diary.md — Phase 2 implementation narrative, validation, commits, and delivery
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 2 tasks and exit gate marked complete
+
+## 2026-07-17
+
+Phase 3 RAG remodel closed through RESEARCHCTL-013 Phases 0-6; prototype facade and fingerprint cleanup moved explicitly to RESEARCHCTL-013 Phase 7
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/15/RESEARCHCTL-012--cross-purpose-immutable-research-laboratory-for-researchctl/tasks.md — Phase 3 reconciliation and moved cleanup ownership

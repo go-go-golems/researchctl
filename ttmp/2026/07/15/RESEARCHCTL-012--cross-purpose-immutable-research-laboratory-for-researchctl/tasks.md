@@ -131,32 +131,32 @@ This checklist is the authoritative phase-level progress view for RESEARCHCTL-01
 
 ### Workspace and target domain model
 
-- [ ] Align the parent `go.work` Go version before cross-workspace tests. <!-- t:3pmi -->
-- [ ] Decide ownership of corpus snapshots, chunk sets, indexes, embeddings, representation sets, and evaluation datasets. <!-- t:ar6y -->
-- [ ] Define immutable manifest identity for every retained RAG catalog artifact. <!-- t:htk5 -->
-- [ ] Define a new RAG domain payload without copying prototype database columns into the core. <!-- t:a6ca -->
-- [ ] Define RAG requested measures, trace shapes, costs, and artifact outputs. <!-- t:v818 -->
+- [x] Align the parent `go.work` Go version before cross-workspace tests. <!-- t:3pmi -->
+- [x] Decide ownership of corpus snapshots, chunk sets, indexes, embeddings, representation sets, and evaluation datasets. <!-- t:ar6y -->
+- [x] Define immutable manifest identity for every retained RAG catalog artifact. <!-- t:htk5 -->
+- [x] Define a new RAG domain payload without copying prototype database columns into the core. <!-- t:a6ca -->
+- [x] Define RAG requested measures, trace shapes, costs, and artifact outputs. <!-- t:v818 -->
 
 ### Adapter and runner
 
-- [ ] Implement a pure versioned RAG canonicalizer. <!-- t:sabj -->
-- [ ] Implement structural RAG validation independent of catalog access. <!-- t:tba3 -->
-- [ ] Implement read-only artifact catalog resolution and lineage validation. <!-- t:epm1 -->
-- [ ] Test mismatched corpus/chunk/index/embedding/evaluation lineage. <!-- t:hlo3 -->
-- [ ] Implement a RAG runner through `ObservationSink`. <!-- t:ghy2 -->
-- [ ] Record query traces, structured metrics, costs, artifacts, and terminal outcome. <!-- t:le75 -->
-- [ ] Execute and export one TTC-style baseline. <!-- t:1fnx -->
-- [ ] Test repeated execution reuses specification identity but creates distinct runs/attempts. <!-- t:5xgs -->
+- [x] Implement a pure versioned RAG canonicalizer. <!-- t:sabj -->
+- [x] Implement structural RAG validation independent of catalog access. <!-- t:tba3 -->
+- [x] Implement read-only artifact catalog resolution and lineage validation. <!-- t:epm1 -->
+- [x] Test mismatched corpus/chunk/index/embedding/evaluation lineage. <!-- t:hlo3 -->
+- [x] Implement a RAG runner through `ObservationSink`. <!-- t:ghy2 -->
+- [x] Record query traces, structured metrics, costs, artifacts, and terminal outcome. <!-- t:le75 -->
+- [x] Execute and export one TTC-style baseline. <!-- t:1fnx -->
+- [x] Test repeated execution reuses specification identity but creates distinct runs/attempts. <!-- t:5xgs -->
 
 ### Prototype cutover
 
-- [ ] Delete or supersede the untracked prototype RAG Laboratory façade. <!-- t:y2bq -->
-- [ ] Remove superseded prototype RAG fingerprint and run-service paths. <!-- t:fvg6 -->
-- [ ] Document retained RAG package boundaries and why they remain domain-specific. <!-- t:ubjq -->
+- [x] Move deletion/supersession of the prototype RAG Laboratory façade to RESEARCHCTL-013 Phase 7, after native cutover evidence is frozen. <!-- t:y2bq -->
+- [x] Move removal of superseded prototype RAG fingerprint and run-service paths to RESEARCHCTL-013 Phase 7. <!-- t:fvg6 -->
+- [x] Document retained RAG package boundaries and why they remain domain-specific. <!-- t:ubjq -->
 
 ### Phase exit
 
-- [ ] **Phase 3 exit gate:** a remodelled RAG baseline validates lineage, executes, exports, imports, and queries through the shared kernel with no RAG vocabulary in core contracts. <!-- t:akqi -->
+- [x] **Phase 3 exit gate:** a remodelled RAG baseline validates lineage, executes, exports, imports, and queries through the shared kernel with no RAG vocabulary in core contracts. <!-- t:akqi -->
 
 ## Phase 4 — External runner framing, supervision, and security
 

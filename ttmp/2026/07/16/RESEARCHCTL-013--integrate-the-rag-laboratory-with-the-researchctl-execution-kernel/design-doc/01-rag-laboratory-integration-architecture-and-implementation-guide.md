@@ -991,6 +991,8 @@ Transform the 148-card standalone trace/metrics artifacts into a canonical exter
 
 Add CLI/JavaScript examples, status/query documentation, report corrections, and generic trace inspection. Avoid bespoke UI panels until generic trace/metric views are sufficient.
 
+**Completed outcome:** embedded Glazed help now provides a user tutorial, API reference, and operator playbook; the pages are mirrored into the xgoja provider distribution. README and pure specification/input examples cover the CLI. Generic run-list output exposes native/imported origin, source namespace, and candidate/frozen/unknown evaluation status. The reviewed TTC/vault report now corrects snapshot size, identity, grade, filter, expansion provenance, UI path, and vault-status claims. RESEARCHCTL-012 Phase 3 is closed, with prototype deletion explicitly moved to this ticket's Phase 7.
+
 ### Phase 7 — Hardening and handoff
 
 Run race/static/security checks, remove superseded temporary adapters, document retained prototype boundaries, validate docmgr, upload final docs, and leave a continuation-ready diary.

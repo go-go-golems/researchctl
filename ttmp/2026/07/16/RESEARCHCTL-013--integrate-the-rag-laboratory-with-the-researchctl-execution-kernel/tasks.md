@@ -136,19 +136,19 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 6 — Operator surface and documentation
 
-- [ ] Add an end-to-end RAG JavaScript specification example. <!-- t:r601 -->
-- [ ] Add CLI documentation for native execution, status, list, show, export, import, and verification. <!-- t:r602 -->
-- [ ] Add RAG domain payload and trace API reference documentation. <!-- t:r603 -->
-- [ ] Add an operator playbook for local embedding and reranking services without persisting secrets. <!-- t:r604 -->
-- [ ] Add generic trace/metric inspection examples for RAG runs. <!-- t:r605 -->
-- [ ] Ensure imported versus native provenance is visible in output. <!-- t:r606 -->
-- [ ] Ensure candidate versus frozen evaluation status is visible in output. <!-- t:r607 -->
-- [ ] Correct reviewed report statements about run identity, grade vocabulary, filter execution, expansion provenance, UI paths, and vault status. <!-- t:r608 -->
-- [ ] Reconcile RESEARCHCTL-012 Phase 3 tasks with this ticket and avoid duplicate active ledgers. <!-- t:r609 -->
-- [ ] Document unsupported features and the process for adding one safely. <!-- t:r60a -->
-- [ ] Update README, embedded help, mirrored xgoja docs, and examples. <!-- t:r60b -->
-- [ ] Commit operator docs and report corrections separately from code. <!-- t:r60c -->
-- [ ] **Phase 6 exit gate:** an unfamiliar operator can author, execute, inspect, export, import, and interpret a supported RAG run using documented commands and APIs. <!-- t:r60d -->
+- [x] Add an end-to-end RAG JavaScript specification example. <!-- t:r601 -->
+- [x] Add CLI documentation for native execution, status, list, show, export, import, and verification. <!-- t:r602 -->
+- [x] Add RAG domain payload and trace API reference documentation. <!-- t:r603 -->
+- [x] Add an operator playbook for local embedding and reranking services without persisting secrets. <!-- t:r604 -->
+- [x] Add generic trace/metric inspection examples for RAG runs. <!-- t:r605 -->
+- [x] Ensure imported versus native provenance is visible in output. <!-- t:r606 -->
+- [x] Ensure candidate versus frozen evaluation status is visible in output. <!-- t:r607 -->
+- [x] Correct reviewed report statements about run identity, grade vocabulary, filter execution, expansion provenance, UI paths, and vault status. <!-- t:r608 -->
+- [x] Reconcile RESEARCHCTL-012 Phase 3 tasks with this ticket and avoid duplicate active ledgers. <!-- t:r609 -->
+- [x] Document unsupported features and the process for adding one safely. <!-- t:r60a -->
+- [x] Update README, embedded help, mirrored xgoja docs, and examples. <!-- t:r60b -->
+- [x] Commit operator docs and report corrections separately from code. <!-- t:r60c -->
+- [x] **Phase 6 exit gate:** an unfamiliar operator can author, execute, inspect, export, import, and interpret a supported RAG run using documented commands and APIs. <!-- t:r60d -->
 
 ## Phase 7 — Hardening, cleanup, and handoff
 

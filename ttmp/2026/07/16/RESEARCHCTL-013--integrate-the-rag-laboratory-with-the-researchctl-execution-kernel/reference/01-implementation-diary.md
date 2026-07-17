@@ -11,6 +11,10 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/code/wesen/go-go-golems/go-go-parc/Projects/2026/07/16/ARTICLE - Full TTC RAG Laboratory and go-go-parc Corpus Research Report.md
+      Note: Corrected implementation claims (commit f73fa9d)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/README.md
+      Note: Cross-repository operator boundary (commit 9ae90e9)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
       Note: JavaScript pure export surface (commit d44d934)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/trace.go
@@ -23,12 +27,17 @@ RelatedFiles:
       Note: Pure prototype-to-researchctl domain export (commit d44d934)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/observer.go
       Note: Observation-only retrieval executor and metric translation (commit 828db44)
+    - Path: repo://cmd/researchctl/doc/rag-laboratory.md
+      Note: Phase 6 operator docs (commit a88d410)
+    - Path: repo://internal/labsqlite/query.go
+      Note: Phase 6 code change and generic output contract (commit 667b778)
 ExternalSources: []
 Summary: Chronological implementation record for the coordinated RAG laboratory and researchctl execution-kernel integration.
 LastUpdated: 2026-07-16T20:01:27-04:00
 WhatFor: Use this diary to review completed steps, reproduce commands and failures, and continue implementation without rediscovering architecture decisions.
 WhenToUse: Read before resuming RESEARCHCTL-013 and update after every coherent implementation or validation step.
 ---
+
 
 
 # Implementation diary
@@ -975,4 +984,136 @@ External spec: sha256:2f624eaa0e3ed90d38efd8153e0427d9e3c003f3411382e7d8b66bc04a
 Native run: run_01KXRB1P4RF1K042FKWSPA3ME4
 Native spec: sha256:32c07ce2b2d03fd1715a1f073aff8382d58004a7f6ecd42352dbb4a26c1ea3a0
 Native export: sha256:db89544b653256b8266fc8df078e19c280677469a279d8bfeb6d19a5138cd90f
+```
+
+## Step 9: Publish the operator surface and correct implementation claims
+
+Phase 6 converted the completed integration contracts and parity evidence into a discoverable operator surface. It added valid embedded Glazed help, lifecycle-free examples, provider and secret guidance, generic provenance/status fields, and mirrored runtime documentation. The work deliberately exposes scientific status separately from terminal run status so successful candidate runs cannot be mistaken for frozen benchmark evidence.
+
+The phase also corrected the reviewed TTC/vault report against implemented behavior and reconciled the parent architecture ledger. RESEARCHCTL-012 Phase 3 is now closed; prototype façade/fingerprint deletion is explicitly moved to RESEARCHCTL-013 Phase 7 rather than falsely recorded as completed.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do phase 6"
+
+**Assistant interpretation:** Implement and validate the entire RESEARCHCTL-013 Phase 6 operator/documentation ledger, including report corrections and parent-ticket reconciliation.
+
+**Inferred user intent:** Leave the integrated RAG laboratory understandable and operable by engineers without relying on ticket history or overstating provisional scientific evidence.
+
+**Commit (code):** `667b778e29c363363173b77c4fe68ee79ba45220` — "lab: expose run provenance and evaluation status"
+
+**Commit (researchctl docs):** `a88d410b671ab1708aba01800cdd5e85646d039f` — "docs: add RAG laboratory operator reference"
+
+**Commit (RAG docs):** `9ae90e967d096f3e03b19cbb27817463faa7c740` — "docs: explain researchctl RAG operations"
+
+**Commit (vault report):** `f73fa9d26f90c8db8fc0abbfe70ec0def400595f` — "Correct TTC RAG laboratory implementation claims"
+
+### What I did
+
+- Added `rag-laboratory`, `rag-api-reference`, and `rag-operator-playbook` embedded help pages and mirrored them into the xgoja provider docs.
+- Added pure JavaScript and immutable TTC input examples and updated both repository READMEs and the RAG DTO boundary reference.
+- Extended generic run-list output with `evidenceOrigin`, `sourceNamespace`, and `evaluationStatus` and tested native, imported, candidate, and unknown cases.
+- Documented embedding/reranking providers, secrets, external import, native parity, candidate/frozen status, traces, metrics, protocol errors, and unsupported-feature enablement.
+- Corrected the Obsidian TTC/vault report and pushed commit `f73fa9d` to the vault repository.
+- Closed RESEARCHCTL-012 Phase 3 and moved its two unfinished prototype-cleanup tasks to RESEARCHCTL-013 Phase 7.
+- Added the Phase 6 operator/API reference and updated the design phase outcome and baseline claim table.
+- Ran full Go tests, targeted race tests, vet, researchctl lint, changed-code RAG lint, embedded-help checks, mirror checks, example checks, report assertions, and docmgr doctor.
+
+### Why
+
+- Operators need one accurate path from pure authoring through execution, inspection, export, and import.
+- Provenance and scientific maturity must be visible in generic output rather than hidden in domain payloads or prose.
+- Provider-backed execution requires explicit identity and secret handling to avoid false reproducibility claims.
+- The reviewed report and parent ticket were stale enough to mislead future implementation work.
+
+### What worked
+
+- All three help pages load and are discoverable through `researchctl help --list` and exact slug lookup.
+- CLI and xgoja copies compare byte-identically.
+- Generic list tests prove native/ledger/candidate and imported/external/unknown output.
+- Full tests, race tests, vet, researchctl lint, and changed-code RAG lint pass.
+- Both ticket doctor runs pass cleanly.
+- The vault correction commit was pushed without staging unrelated `.pi` or `.ttmp.yaml` files.
+
+### What didn't work
+
+The first help page frontmatter used a generic Markdown schema rather than Glazed's exact field names, so the embedded topic was not discoverable:
+
+```text
+$ GOWORK=off go run ./cmd/researchctl help rag-laboratory
+Unknown help topic [`rag-laboratory`]
+```
+
+Reading the Glazed help authoring guidance and switching to `Title`, `Slug`, `Short`, `Topics`, `Commands`, `ShowPerDefault`, and `SectionType` fixed discovery.
+
+An attempt to inspect the committed Phase 5 project directly found no local generated laboratory database:
+
+```text
+Error: open laboratory: stat .../experiments/phase5-expansion/.researchctl/lab.sqlite: no such file or directory
+```
+
+That state is intentionally ignored and generated by acceptance. Unit/integration tests therefore validate the new list fields without introducing generated SQLite into Git.
+
+Full RAG repository lint reports 22 pre-existing issues, including unchecked `Close` calls, one formatting issue, predeclared `copy` variables, and an unused method. The exact aggregate was:
+
+```text
+22 issues:
+* errcheck: 18
+* gofmt: 1
+* predeclared: 2
+* unused: 1
+```
+
+The accepted changed-code gate passes:
+
+```text
+GOWORK=off golangci-lint run --new-from-rev baa91cf ./...
+0 issues.
+```
+
+### What I learned
+
+- Embedded Markdown is insufficient evidence; Glazed frontmatter and slug lookup must be exercised through the actual binary.
+- Generic list output can surface domain status without adding a RAG column by projecting a declared canonical-domain tag.
+- `candidate` versus `frozen` is orthogonal to `succeeded` versus `failed`.
+- Parent ticket reconciliation should explicitly move deferred cleanup instead of leaving two competing active ledgers.
+
+### What was tricky to build
+
+- Provenance has two independent dimensions: storage origin (`native` or `imported`) and source namespace (`ledger` or an external producer). Combining them into one field would lose information.
+- Evaluation status is domain-authored metadata inside canonical identity, but generic output must tolerate older or non-RAG specifications. SQL JSON projection therefore returns `unknown` rather than guessing.
+- The report mixed implemented code, historical standalone evidence, target API sketches, and vault design. Corrections had to preserve useful design prose while changing concrete false claims.
+- The parent Phase 3 ledger included prototype deletion, but coherent cutover cleanup belongs after native evidence is frozen. The tasks were closed as explicitly moved, not silently reclassified as implemented.
+
+### What warrants a second pair of eyes
+
+- Review whether generic `evaluationStatus` should eventually use a domain-neutral first-class specification label rather than canonical-domain tag projection.
+- Review provider-secret redaction once a production worker supervisor is selected.
+- Review the corrected vault report's remaining aspirational UI and generation sections during final Phase 7 publication.
+- Review whether the 22 repository-wide historical RAG lint findings should receive a separate cleanup ticket.
+
+### What should be done in the future
+
+- Phase 7 should remove or clearly retain prototype lifecycle paths, run final security/static checks, and publish the final documentation bundle.
+- Human adjudication and holdout freeze remain separate scientific work.
+- Real reranker parity requires a frozen server/model/request identity.
+
+### Code review instructions
+
+- Start at `internal/labsqlite/query.go:RunListItem` and `Store.ListRuns`.
+- Review `cmd/researchctl/doc/rag-laboratory.md`, then the API reference and operator playbook.
+- Compare `examples/lab/rag-retrieval.js` with the Phase 4/5 native specifications.
+- Review `reference/05-phase-6-rag-operator-and-api-reference.md` for the complete surface map.
+- Validate with full tests, race tests, vet, lint, `researchctl help --list`, exact slug lookup, mirrored-file `cmp`, and `docmgr doctor`.
+
+### Technical details
+
+```text
+Run list evidence origin: native | imported
+Native source namespace: ledger
+Missing evaluation status: unknown
+Declared maturity examples: candidate | frozen
+Worker protocol: researchctl-rag-runner-stdio/v1
+Payload trace schema: rag-query-trace/v1
+Core trace kind: rag-query-trace.v1
 ```

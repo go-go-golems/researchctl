@@ -102,3 +102,13 @@ Closed Phase 5 after commits 23097e1, d56af2f, 175aabf, and fc168a8: external/na
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/tasks.md — Phase 5 exit gate
+
+## 2026-07-17
+
+Phase 6 complete: operator/API help, pure examples, visible provenance/status, report corrections, and RESEARCHCTL-012 reconciliation (commits 667b778, a88d410, 9ae90e9, f73fa9d)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/rag-laboratory.md — Embedded RAG operator tutorial
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/query.go — Generic native/imported provenance and candidate/frozen status output
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/reference/05-phase-6-rag-operator-and-api-reference.md — Phase 6 surface map and acceptance record

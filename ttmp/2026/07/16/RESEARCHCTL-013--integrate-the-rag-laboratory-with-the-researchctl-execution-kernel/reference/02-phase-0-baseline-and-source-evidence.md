@@ -210,8 +210,8 @@ Repository-wide `pnpm check` is not clean at baseline: it reports 149 errors, 26
 | Parent-chunk collapse | proposed/pending | Explicitly rejected by the current executor. |
 | Summary/question representations | proposed/pending | Explicitly rejected by the current executor. |
 | Run ID derives from canonical spec/dataset | incorrect | Specification IDs are content-derived; run IDs are random replicates. |
-| All runs terminate immutably | incorrect operationally | Three prototype runs remain open. |
-| 148-card development result | observed external evidence | Produced by standalone scripts; not represented by a native persisted run. |
+| All runs terminate immutably | mixed after cutover | Three legacy prototype runs remain open; all researchctl Phase 4/5 attempts and runs are terminal. |
+| 148-card development result | imported and natively reproduced | Standalone v0 evidence was imported; corrected immutable v1 was rerun natively with exact document-rank and aggregate metric parity. |
 | Frozen benchmark | pending | Candidate labels exist; adjudication and holdout freeze remain open. |
 | Vault as a second evaluated corpus | pending/design only | Inclusion policy exists; snapshot/artifacts/evaluation/experiments remain open. |
 | UI under reusable package alone | incomplete description | Reusable package exists, while application pages such as EvaluationPage live under `web/`. |
