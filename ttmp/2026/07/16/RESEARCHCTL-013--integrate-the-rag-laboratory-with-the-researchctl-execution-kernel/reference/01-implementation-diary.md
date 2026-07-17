@@ -327,3 +327,107 @@ Remote destination:
 ```text
 /ai/2026/07/16/RESEARCHCTL-013/RESEARCHCTL-013 RAG Integration Architecture and Plan.pdf
 ```
+
+## Step 4: Freeze the RAG retrieval domain contract
+
+This step implemented the first code boundary for the integration: a pure, versioned RAG contract under `pkg/rag/spec`. The package describes domain semantics, strict decoding, normalization, validation, immutable input roles, catalog manifests, lineage, requested measures, query traces, and core specification construction without running retrieval or opening a catalog.
+
+The contract uses the existing researchctl canonicalization and final execution identity scheme. Prototype hashes remain provenance. Unsupported but structurally known features remain visible in the authoring type while capability validation rejects them, preventing the current silent-filter behavior from entering native execution.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Begin implementation after Phase 0 by freezing the pure RAG contract before modifying runtime code.
+
+**Inferred user intent:** Preserve precise progress and make later cross-repository changes conform to an executable, reviewable target rather than an evolving prose design.
+
+**Commit (code):** `d8841e95f89faaceda53e64acb4dc8c7ba4ff3bc` — "RAG: freeze retrieval domain contract"
+
+### What I did
+
+- Added `pkg/rag/spec` with v1 DTOs and constants.
+- Added strict canonical JSON decoding with unknown-field, duplicate-key, Unicode, safe-number, and trailing-content rejection.
+- Added deterministic normalization and structural validation.
+- Added explicit capability validation for the walking skeleton.
+- Added input-role/kind validation and researchctl specification construction.
+- Added corpus, chunk, BM25, embedding, evaluation, and representation manifest types and lineage checks.
+- Added requested-measure derivation, event/artifact vocabulary, and per-query trace DTOs.
+- Added embedded JSON Schemas and golden fixtures.
+- Froze real-TTC researchctl specification ID `sha256:83d973f9b3268d110e9f23f29b62c1b0ae2dc173aff35279e546619b49a1de34`.
+- Added `reference/03-phase-1-rag-domain-contract-freeze.md` and a fixture generator script.
+
+### Why
+
+- A pure contract is required before changing the DSL or executor, otherwise runtime refactoring would define the wire format accidentally.
+- Reusing core canonicalization guarantees one identity scheme across domains.
+- Keeping RAG code in a domain package preserves the rule that `pkg/lab` has no RAG vocabulary.
+- Explicit capability errors prevent specifications from claiming behavior the runner does not perform.
+
+### What worked
+
+- Unit tests, race tests, vet, and scoped golangci-lint pass.
+- Input ordering and set-like cutoff/filter ordering produce stable identities.
+- The real-TTC fixture validates through the generic core identity validator.
+- JSON Schemas are embedded and parse as valid JSON.
+- Manifest lineage tests reject mismatched evaluation parents.
+
+### What didn't work
+
+The initial frozen-identity test intentionally used a placeholder and failed:
+
+```text
+--- FAIL: TestBuildSpecificationFrozenIdentity (0.00s)
+    spec_test.go:48: identity changed: got sha256:bc0e151dc6ce28c4eada3feefd950b0893264a5201587724ed4e808c0d3cf6f3, want REPLACE_ME
+```
+
+After inspecting the canonical envelope, the synthetic test identity was frozen. The real-TTC fixture has a separate identity because it uses the actual input references.
+
+### What I learned
+
+- Input references must be sorted by role before core hashing because input order is not scientific meaning.
+- Representation and channel order is retained in v1 because it is author-visible trace/execution order, even though some retrieval mathematics is order-independent.
+- Strict decoding must canonicalize raw JSON before Go decoding; `encoding/json` alone does not reject duplicate keys.
+- Manifest identity must include actual index/vector byte digests, not only logical chunk IDs.
+
+### What was tricky to build
+
+- The contract needs filters for truthful migration and future authoring, but the current runner ignores them. Separating structural validity from runner capability allows a precise `RAG_EXECUTION_UNSUPPORTED` error without deleting the vocabulary.
+- Metric measures are partly dynamic because cutoff values become metric names and configs. Their order is explicitly derived and tested.
+- The evaluation dataset’s prototype ID is not a digest, so the real fixture uses a catalog reference while other frozen inputs use SHA-256 references.
+
+### What warrants a second pair of eyes
+
+- Review whether channel order should remain identity-bearing in v1.
+- Review the exact metric names and whether relevant-document recall versus card recall needs a more explicit name before executor implementation.
+- Review whether reranker model identity must always be an input or may be entirely represented in domain config for remote services.
+- Compare Go validators and JSON Schemas for any acceptance mismatch not covered by current tests.
+
+### What should be done in the future
+
+- Add cross-repository golden tests when the RAG DSL exporter is implemented.
+- Add a schema-validation library only if embedded-schema parsing plus Go validation proves insufficient for external clients.
+- Benchmark trace size before deciding whether every complete trace remains in SQLite.
+
+### Code review instructions
+
+- Start with `pkg/rag/spec/types.go`, then `validation.go`, `lab.go`, `manifests.go`, and `trace.go`.
+- Review `reference/03-phase-1-rag-domain-contract-freeze.md` alongside the real-TTC fixtures.
+- Run:
+
+```bash
+GOWORK=off go test ./pkg/rag/spec ./pkg/lab -count=1
+GOWORK=off go test -race ./pkg/rag/spec -count=1
+GOWORK=off go vet ./pkg/rag/spec
+GOWORK=off golangci-lint run ./pkg/rag/spec/...
+```
+
+### Technical details
+
+Frozen identities:
+
+```text
+Synthetic unit fixture: sha256:bc0e151dc6ce28c4eada3feefd950b0893264a5201587724ed4e808c0d3cf6f3
+Real TTC contract fixture: sha256:83d973f9b3268d110e9f23f29b62c1b0ae2dc173aff35279e546619b49a1de34
+Prototype provenance only: sha256:145943f4cd1c66df2d8f96f8b5c3dd2e2b07b6d8f005d31925c3a588d6625f51
+```

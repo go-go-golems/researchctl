@@ -46,3 +46,11 @@ Implemented and froze rag-retrieval/v1: pure DTOs, strict decoding/canonicalizat
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/spec/types.go — Primary Phase 1 domain contract
+
+## 2026-07-16
+
+Completed Phase 1 contract freeze in commit d8841e95f89faaceda53e64acb4dc8c7ba4ff3bc: rag-retrieval/v1 is pure, strictly validated, canonically identified, schema-backed, and covered by synthetic and real-TTC golden fixtures.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/spec/types.go — Phase 1 contract implementation

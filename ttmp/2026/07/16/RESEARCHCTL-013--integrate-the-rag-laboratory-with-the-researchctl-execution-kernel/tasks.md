@@ -45,8 +45,8 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 - [x] Add Unicode, safe-integer, duplicate-key, enum, order, and unknown-field contract tests. <!-- t:r10j -->
 - [x] Add prototype-to-target field and identity mapping documentation. <!-- t:r10k -->
 - [x] Add a Phase 1 contract-freeze reference document. <!-- t:r10l -->
-- [ ] Commit the contract freeze separately from runtime implementation. <!-- t:r10m -->
-- [ ] **Phase 1 exit gate:** a pure deterministic RAG payload validates and produces frozen researchctl identity/trace/measure fixtures without opening a catalog or running retrieval. <!-- t:r10n -->
+- [x] Commit the contract freeze separately from runtime implementation. <!-- t:r10m -->
+- [x] **Phase 1 exit gate:** a pure deterministic RAG payload validates and produces frozen researchctl identity/trace/measure fixtures without opening a catalog or running retrieval. <!-- t:r10n -->
 
 ## Phase 2 — Extract truthful RAG authoring and execution boundaries
 
