@@ -73,7 +73,7 @@ func New(ctx context.Context, config Config) (*Server, error) {
 		return nil, err
 	}
 
-	app, err := replapi.New(factory, resolved.Logger, replapi.WithStore(store))
+	app, err := replapi.New(ctx, factory, resolved.Logger, replapi.WithStore(store))
 	if err != nil {
 		return nil, err
 	}
