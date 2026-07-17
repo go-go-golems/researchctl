@@ -22,23 +22,31 @@ type RunDetails struct {
 }
 
 type RunListItem struct {
-	RunID           string `json:"runId" yaml:"runId"`
-	SpecificationID string `json:"specificationId" yaml:"specificationId"`
-	DisplayName     string `json:"displayName" yaml:"displayName"`
-	Domain          string `json:"domain" yaml:"domain"`
-	ReplicateIndex  int64  `json:"replicateIndex" yaml:"replicateIndex"`
-	Status          string `json:"status" yaml:"status"`
-	CreatedAt       string `json:"createdAt" yaml:"createdAt"`
-	AttemptCount    int    `json:"attemptCount" yaml:"attemptCount"`
+	RunID            string `json:"runId" yaml:"runId"`
+	SpecificationID  string `json:"specificationId" yaml:"specificationId"`
+	DisplayName      string `json:"displayName" yaml:"displayName"`
+	Domain           string `json:"domain" yaml:"domain"`
+	ReplicateIndex   int64  `json:"replicateIndex" yaml:"replicateIndex"`
+	Status           string `json:"status" yaml:"status"`
+	EvidenceOrigin   string `json:"evidenceOrigin" yaml:"evidenceOrigin"`
+	SourceNamespace  string `json:"sourceNamespace" yaml:"sourceNamespace"`
+	EvaluationStatus string `json:"evaluationStatus" yaml:"evaluationStatus"`
+	CreatedAt        string `json:"createdAt" yaml:"createdAt"`
+	AttemptCount     int    `json:"attemptCount" yaml:"attemptCount"`
 }
 
 func (s *Store) ListRuns(ctx context.Context) ([]RunListItem, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT r.id,r.specification_id,s.display_name,s.domain,r.replicate_index,rs.status,r.created_at,
+SELECT r.id,r.specification_id,s.display_name,s.domain,r.replicate_index,rs.status,
+       CASE WHEN i.run_id IS NULL THEN 'native' ELSE 'imported' END,
+       COALESCE(i.source_namespace,'ledger'),
+       COALESCE(json_extract(s.canonical_identity_json,'$.domainConfig.tags.status'),'unknown'),
+       r.created_at,
        (SELECT COUNT(*) FROM lab_run_attempts a WHERE a.run_id=r.id)
 FROM lab_runs r
 JOIN lab_specifications s ON s.id=r.specification_id
 JOIN lab_run_summaries rs ON rs.run_id=r.id
+LEFT JOIN lab_run_imports i ON i.run_id=r.id
 ORDER BY r.created_at DESC,r.id`)
 	if err != nil {
 		return nil, err
@@ -47,7 +55,7 @@ ORDER BY r.created_at DESC,r.id`)
 	var result []RunListItem
 	for rows.Next() {
 		var item RunListItem
-		if err := rows.Scan(&item.RunID, &item.SpecificationID, &item.DisplayName, &item.Domain, &item.ReplicateIndex, &item.Status, &item.CreatedAt, &item.AttemptCount); err != nil {
+		if err := rows.Scan(&item.RunID, &item.SpecificationID, &item.DisplayName, &item.Domain, &item.ReplicateIndex, &item.Status, &item.EvidenceOrigin, &item.SourceNamespace, &item.EvaluationStatus, &item.CreatedAt, &item.AttemptCount); err != nil {
 			return nil, err
 		}
 		result = append(result, item)

@@ -95,6 +95,13 @@ func TestRunnerExecutesThroughLaboratorySink(t *testing.T) {
 	if err := lab.ValidateRunExport(*result.Export); err != nil {
 		t.Fatal(err)
 	}
+	listed, err := store.ListRuns(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listed) != 1 || listed[0].EvidenceOrigin != "native" || listed[0].SourceNamespace != "ledger" || listed[0].EvaluationStatus != "candidate" {
+		t.Fatalf("run list provenance/status = %#v", listed)
+	}
 }
 
 func TestRunnerFailureKeepsPartialTraceAndCoreTerminates(t *testing.T) {
@@ -160,6 +167,7 @@ func setup(t *testing.T, ctx context.Context) (*labsqlite.Laboratory, *labsqlite
 		Representations: []ragspec.Representation{{Name: "raw", Kind: ragspec.RepresentationRawChunks}},
 		Retrieval:       ragspec.RetrievalPlan{Channels: []ragspec.Channel{{Name: "lexical", Backend: ragspec.BackendBM25, Representation: "raw", TopK: 10}}, Collapse: ragspec.CollapseDocument, Results: 10},
 		Metrics:         ragspec.MetricPlan{RelevanceAt: "2_SUBSTANTIAL", RecallAt: []int{10}, MRR: true},
+		Tags:            map[string]string{"status": "candidate", "source": "native"},
 	}
 	specification, err := ragspec.BuildSpecification(domain, inputs, json.RawMessage(`{"fixture":true}`))
 	if err != nil {

@@ -150,6 +150,13 @@ func TestFixtureImportIsAtomicImmutableAndIdempotent(t *testing.T) {
 	if status.Counts["lab_runs"] != 1 || status.Counts["lab_run_attempts"] != 2 || status.Counts["lab_run_imports"] != 1 {
 		t.Fatalf("unexpected counts: %#v", status.Counts)
 	}
+	listed, err := store.ListRuns(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listed) != 1 || listed[0].EvidenceOrigin != "imported" || listed[0].SourceNamespace != "codesign-prototype" || listed[0].EvaluationStatus != "unknown" {
+		t.Fatalf("imported run list provenance/status = %#v", listed)
+	}
 	reconstructed, err := store.GetRunExport(ctx, runExport.Run.ID)
 	if err != nil {
 		t.Fatal(err)
