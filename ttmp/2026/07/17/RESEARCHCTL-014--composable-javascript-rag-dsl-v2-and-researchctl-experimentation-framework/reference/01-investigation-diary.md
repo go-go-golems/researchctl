@@ -13,6 +13,20 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/compiler_test.go
+      Note: Graph matrix identity and fuzz invariants
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/normalize.go
+      Note: Typed deterministic DAG normalization and recipe expansion (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/targets.go
+      Note: Product and study target compilation (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/manifests.go
+      Note: Immutable manifest contracts with lineage (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/trace.go
+      Note: Authoritative query trace v2 (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/types.go
+      Note: Canonical v2 IR product study and execution contracts (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/prototype_wire.go
+      Note: Disposable v1 DTO isolation pending deletion (commit 6671010)
     - Path: repo://cmd/researchctl/cmds/external_experiment.go
       Note: Generic serialized execute-spec CLI (commit efdfaac)
     - Path: repo://examples/process-runner-echo/main.go
@@ -39,6 +53,7 @@ LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 
@@ -1184,6 +1199,180 @@ Secret handling required inspecting semantic frame strings after JSON decoding a
 The worker receives one canonical JSON request on stdin and emits one strict JSON object per stdout line. The first frame must be `hello`; exactly one payload matching `type` is allowed; `complete` or `error` is terminal; no frame may follow either. The runner compares protocol version, runner name/resolved version, and requested opaque domain/schema version before accepting observations.
 
 Local input references are resolved only beneath the laboratory artifact root and verified for regular-file type, optional size, and digest. Catalog aliases fail explicitly because domain adapters must resolve them before submission. Logical inputs without a URI remain data-only references.
+
+## Step 11: Implement the canonical RAG v2 contract and compiler
+
+Phase 2 replaced the canonical `pkg/ragcontract` surface in place with dependency-free v2 data contracts and added the pure `pkg/ragcompiler` normalization/target layer. The compiler now turns typed authoring-level pipeline values into deterministic, typed, topologically ordered IR; expands recipes and study matrices; validates port and semantic safety; and emits product plans or ten uniquely identified rag-sol2 study cells without importing researchctl or executing a provider.
+
+The old v1 observation path still compiles only because its DTOs were moved into the explicitly disposable `pkg/raglab` prototype package. Nothing outside `ragcontract` and `ragcompiler` imports the canonical package yet; Phase 3 can therefore cut over `require("rag")` directly rather than maintaining dual canonical contracts.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead. do phase 2"
+
+**Assistant interpretation:** Implement every Phase 2 task from the RESEARCHCTL-014 ledger, validate the canonical contracts/compiler comprehensively, preserve repository buildability without adding compatibility aliases, record the work in the strict diary, and commit it in focused slices.
+
+**Inferred user intent:** Move from architecture documentation to a stable, testable semantic foundation that the Go-backed JavaScript DSL, native engine, product runtime, and researchctl adapter can all share.
+
+**Commit (prototype isolation):** `66710105a78b2226749ff6de340461934f643f99` — "raglab: isolate disposable v1 wire types"
+
+**Commit (code):** `ba8f0e97dc56cf9238478f2178e726426f39900b` — "rag: add canonical v2 contract and compiler"
+
+### What I did
+
+- Replaced `pkg/ragcontract` with the sole canonical v2 contract family:
+  - `rag-pipeline-ir/v2`;
+  - `rag-product-plan/v2`;
+  - `rag-study/v2`;
+  - `rag-pipeline-execution/v2`;
+  - `rag-query-trace/v2`.
+- Defined typed ports, operator references, input bindings, deterministic nodes, output refs, seed policy, artifact/model/dataset bindings, measures, variants, factors, cells, and product policies.
+- Defined immutable corpus, unit, chunk, representation, embedding, index, evaluation, model, and prompt manifests with parent digests and producing operator/config lineage.
+- Defined unit, chunk, representation, derivation, and embedding records; representation, collapse, and evidence identities are separate types and trace fields.
+- Added full query traces for operators, channel hits, channel-local/final collapse groups, fusion contributions, hydration candidates, reranking, generation, results, relevance, timing, usage/cost, and failures.
+- Added strict unknown-field/trailing-value decoders, canonical JSON/digests, structural validation reports, stable issue codes/paths, manifest-lineage validation, and five JSON Schema documents.
+- Added `pkg/ragcompiler` with:
+  - a versioned native operator registry and typed port definitions;
+  - operator-specific config field rejection and default expansion;
+  - recipe expansion into parallel representation operators plus an ordinary merge node;
+  - cycle detection, typed source/destination port checks, semantic node IDs, collision detection, and stable topological ordering;
+  - unsafe generated-question multiplicity rejection unless a channel-local parent collapse consumes the channel;
+  - weighted-RRF, collapse, binding, measure, and target validation;
+  - product-plan compilation with exact artifact binding requirements;
+  - lexical variant/factor expansion, config overrides, selected per-cell bindings, stable cell IDs, replicate counts, and pure requested-measure derivation;
+  - semantic identity helpers that exclude display metadata.
+- Modeled rag-sol2's five variants (`raw`, `summary`, `raw-summary`, `raw-question`, `all`) over frozen raw/summary/question representation inputs and crossed them with chunk/unit final collapse to produce ten unique cells.
+- Added schema, IR, product, study, matrix-cell, trace, and identity goldens plus strict decoder, manifest, malformed graph, cycle, port, config, collapse safety, idempotence, display identity, ordering, recipe, property, and fuzz tests.
+- Isolated the disposable v1 `raglab` wire DTOs under names prefixed `Prototype` so the old worker/tests remain buildable without owning or importing `pkg/ragcontract`.
+- Added ticket-local `scripts/03-phase2-acceptance.sh`.
+
+### Why
+
+- Every later layer needs one normalized semantic language; allowing Goja builders, workers, or product APIs to invent defaults would create identity drift.
+- Generated summaries/questions are retrieval representations, while hydration returns source evidence. Separate identity types make it impossible to describe a generated match as the cited source accidentally.
+- Study factors must expand before researchctl runs so a cell has one immutable domain configuration while replicate run IDs remain fresh laboratory identities.
+- The old worker had to remain compilable between phases, but retaining v1 names in the canonical package would create exactly the compatibility surface the design forbids. Moving those DTOs into the prototype package isolates rather than aliases them.
+- Product plans require exact bindings; study bundles may provide a shared binding pool, but each expanded execution includes only the artifacts its variant consumes.
+
+### What worked
+
+- The five variants × two collapse targets produce exactly ten distinct `sha256:` cell identities in lexical variant/factor order.
+- Repeated golden execution (`go test ./pkg/ragcompiler -run TestV2Goldens -count=20`) remained deterministic.
+- Normalization is idempotent after canonical sibling ordering by normalized node ID.
+- Display names/notes do not change study or product semantic identity.
+- Frozen summary/question representation sets are explicit artifact inputs with manifest digests; raw representations are derived from source chunks.
+- Recipe expansion leaves no `representations.compose/v1` node in normalized IR and produces ordinary parallel representation nodes plus `representations.merge/v1`.
+- `go test ./... -count=1`, targeted race tests, `go vet`, standalone `GOWORK=off` tests, pinned golangci-lint `v2.12.2`, repository pre-commit tests, full lint, and glazed-lint all passed.
+- Production imports for `pkg/ragcontract` are limited to Go standard-library data/encoding/hash utilities; no Goja, Bleve, provider, SQLite, filesystem runtime, or researchctl package is present.
+
+### What didn't work
+
+The first generated prototype DTO pass renamed type names by textual substitution and accidentally renamed two fields as well. Compilation reported:
+
+```text
+pkg/raglab/export.go:57:58: unknown field Representation in struct literal of type PrototypeChannel
+pkg/raglab/observer.go:173:154: unknown field Channel in struct literal of type PrototypeHit
+```
+
+I restored the wire field names while retaining prefixed type names, then reran the old package/worker tests.
+
+The first compact `targets.go` draft had an extra brace in `applyOverrides`:
+
+```text
+pkg/ragcompiler/targets.go:36:699: expected declaration, found 'return'
+pkg/ragcompiler/targets.go:37:77: expected declaration, found 'if'
+```
+
+I rewrote that function as explicit structured Go rather than debugging compressed one-line control flow.
+
+The first idempotence test exposed unstable sibling ordering. The initial normalization used authoring IDs to select topologically ready siblings, while the second used generated semantic IDs:
+
+```text
+--- FAIL: TestNormalizeIsIdempotentAndExpandsDefaults
+    compiler_test.go:25: not idempotent:
+```
+
+Node identities were already stable; only sibling order changed. I added a second stable topological ordering after semantic IDs are known, using those normalized IDs as the tie-break required by the design.
+
+A full suite run later found nondeterministic raw study goldens because a test helper converted input maps to slices without sorting:
+
+```text
+--- FAIL: TestV2Goldens
+    golden_test.go:34: golden mismatch testdata/study.golden.json
+```
+
+I sorted helper bindings by port before constructing nodes, regenerated once, then ran the golden test repeatedly.
+
+The first prototype-isolation commit was rejected by the repository hook's full lint:
+
+```text
+pkg/raglab/observer.go:132:70: S1016: should convert candidate (type rerankingCandidateTrace) to PrototypeRerankingCandidate instead of using struct literal
+```
+
+The structures are intentionally identical, so I used the direct conversion and reran the commit hook successfully.
+
+The first canonical commit was rejected after Biome reformatted staged JSON goldens, while the Go golden test compared formatting bytes:
+
+```text
+--- FAIL: TestV2Goldens
+    golden_test.go:34: golden mismatch testdata/matrix-cells.golden.json
+```
+
+The semantic JSON was unchanged. I changed golden assertions to canonicalize stored and generated JSON before comparison, preserving exact value/order semantics without conflicting with the repository's required JSON formatter. The second commit attempt passed all hooks.
+
+### What I learned
+
+- Deterministic node identity and deterministic node-list order are related but separate invariants; a final normalized-ID topological pass is required for idempotence.
+- A study-wide binding pool should not be copied wholesale into every execution. Selecting bindings by normalized pipeline slots prevents unused summary/question artifacts from contaminating raw-cell identity.
+- Formatting-sensitive JSON goldens are inappropriate in a repository that automatically formats JSON. Canonical semantic comparison still catches every contract value change.
+- Recipe expansion for representation composition is parallel, not sequential: raw, summary, and question operators consume the same chunk set, then merge their representation sets.
+- Keeping prototype DTOs buildable does not require a canonical compatibility layer; they can remain explicitly local to the package scheduled for deletion.
+
+### What was tricky to build
+
+The central difficulty was deriving node IDs while references still use authoring aliases. The compiler first validates and topologically orders aliases, then normalizes each operator config, resolves upstream aliases to already-derived semantic IDs, and hashes operator/config/input/order semantics. Once all IDs exist, it performs another topological ordering with normalized IDs as tie-breaks and rewrites outputs. Duplicate semantic nodes are rejected rather than silently merged.
+
+Study identity required a second distinction. Factor overrides refer to authoring node aliases, so hashing a partially normalized study would leave stale override references. The identity helper instead expands the study fully and hashes the resulting normalized cells plus acceptance policy. Display and variant metadata never enter that value, while replicates remain study-level orchestration metadata and do not enter individual execution cell IDs.
+
+The greenfield cutover also created a sequencing problem: rewriting `ragcontract` would break the current v1 worker and tests before Phase 3 replaces their authoring path. The solution was not aliases or dual canonical readers. It was to move the exact disposable DTO definitions into `pkg/raglab` under unmistakable `Prototype*` names and remove every v1 import of `pkg/ragcontract`.
+
+### What warrants a second pair of eyes
+
+- Review `pkg/ragcompiler/registry.go` operator port/config declarations before Phase 3 exposes factories; those declarations become the semantic link between DSL descriptors and normalized IR.
+- Review whether `Order` should remain identity-affecting for all nodes or only channel-like nodes. It currently preserves author-visible execution/trace ordering explicitly.
+- Review the five JSON Schemas. Go strict decoders and compiler validation are authoritative; schemas intentionally describe the wire shape but do not yet duplicate every semantic invariant.
+- Review whether the initial inline `json.RawMessage` config envelopes should later be replaced with exported per-operator config structs. The registry already rejects unknown fields and supplies defaults, but Phase 4 operator implementations will benefit from named typed configs.
+- Confirm that the shared study binding pool plus per-cell selected bindings is the intended artifact identity model for materialized multi-representation studies.
+
+### What should be done in the future
+
+- Phase 3 should replace `require("rag")` in place with Go-backed descriptors/builders over `ragcompiler`; do not expose direct construction of `ragcontract.Node` to JavaScript.
+- Phase 3 should generate TypeScript declarations from the actual factory/builder surface and prove no Goja function survives compilation.
+- Phase 4 should bind each registered operator to named config codecs and native execution factories without moving defaults into runtime code.
+- Delete `pkg/raglab/prototype_wire.go` together with the rest of `pkg/raglab` when the replacement worker/adapter path is complete.
+
+### Code review instructions
+
+- Start with `pkg/ragcontract/types.go`, `records.go`, `manifests.go`, and `trace.go` to review wire ownership.
+- Continue with `pkg/ragcompiler/registry.go`, `normalize.go`, `semantics.go`, and `targets.go` in that order.
+- Review `pkg/ragcompiler/compiler_test.go` for graph and study invariants and `testdata/identities.golden.json` for the ten stable cells.
+- Treat `pkg/raglab/prototype_wire.go` as deletion-only scaffolding, not an extension point.
+- Validate with:
+
+  ```bash
+  go test ./... -count=1
+  go test -race ./pkg/ragcontract ./pkg/ragcompiler -count=1
+  go vet ./pkg/ragcontract ./pkg/ragcompiler
+  GOWORK=off go test ./pkg/ragcontract ./pkg/ragcompiler -count=1
+  GOWORK=off go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2 run ./pkg/ragcontract ./pkg/ragcompiler
+  go test ./pkg/ragcompiler -run TestV2Goldens -count=20
+  ```
+
+### Technical details
+
+The committed identity golden records pipeline ID `sha256:858d1cba418eaf519fa62ea2e2161f31a0a51d827df90f1539ae3471fd5d2061`, product ID `sha256:3f329690c85d23d1cbc1b1b83aaa6a58624fb02fc10b9dae06375f293859d7f5`, and study ID `sha256:0cb9dcd1a46e4964301959a8c9ff0e5d9e4d4f7a391e1d71a15a9d502a1b9350`. The ten cell IDs are stored in lexical variant/factor order in `pkg/ragcompiler/testdata/identities.golden.json`; the formatted file SHA-256 is `942ee5c6eb9d0135eb9ad0332e052a03899aaed9ea5425cf1aac6452a6b1bbf3`.
+
+`ragcontract` production imports are exactly: `bytes`, `crypto/sha256`, `encoding/hex`, `encoding/json`, `fmt`, `io`, `regexp`, `sort`, and `strings`.
 
 ## Related
 

@@ -95,7 +95,7 @@ This ticket is architecture/design. It does not freeze an adjudicated benchmark 
 - Normalization probe: complete and deterministic.
 - Ticket bookkeeping, validation, and reMarkable publication: complete.
 - Greenfield simplification audit: complete; the target has one RAG-owned contract, API, adapter, CLI, and worker over researchctl's domain-neutral laboratory/process protocol, with destructive prototype deletion.
-- Implementation: active; Phases 0–1 are complete and Phase 2 canonical RAG contract/compiler work is next.
+- Implementation: active; Phases 0–2 are complete and Phase 3 Go-backed JavaScript DSL cutover is next.
 - Detailed implementation ledger: eight phases plus baseline gates in `tasks.md`.
 
 ## Tasks

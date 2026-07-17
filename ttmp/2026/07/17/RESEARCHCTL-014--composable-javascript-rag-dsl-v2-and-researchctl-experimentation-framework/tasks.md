@@ -45,25 +45,25 @@
 
 ## Phase 2 — Canonical RAG contract, typed IR, normalization, and target compiler
 
-- [ ] Rewrite `pkg/ragcontract` as the sole `rag-pipeline/v2` contract with strict codecs and no researchctl/runtime/provider dependencies. <!-- t:p201 -->
-- [ ] Define typed input/output port kinds and the normalized `rag-pipeline-ir/v2` node/edge model. <!-- t:p202 -->
-- [ ] Define versioned operator references and normalized config envelopes without a generic public raw-node API. <!-- t:p203 -->
-- [ ] Define corpus, unit, chunk, representation, embedding, index, model, prompt, and evaluation manifests with parent digests. <!-- t:p204 -->
-- [ ] Define representation, collapse-target, and evidence identities as distinct fields and types. <!-- t:p205 -->
-- [ ] Define `rag-product-plan/v2`, `rag-study/v2`, and `rag-pipeline-execution/v2` target DTOs. <!-- t:p206 -->
-- [ ] Define `rag-query-trace/v2` including channel hits, collapse groups, fusion contributions, hydration, reranking, generation, relevance, timing, usage, and failures. <!-- t:p207 -->
-- [ ] Implement strict structural validation, stable issue codes/paths, and unknown-field rejection. <!-- t:p208 -->
-- [ ] Implement deterministic normalization, default expansion, ordering rules, and node IDs. <!-- t:p209 -->
-- [ ] Implement typed DAG construction, cycle detection, port compatibility, and stable topological ordering. <!-- t:p210 -->
-- [ ] Implement recipe expansion to ordinary IR nodes. <!-- t:p211 -->
-- [ ] Implement product target compilation and target-specific validation. <!-- t:p212 -->
-- [ ] Implement study variant/factor expansion, stable cell IDs/order, replicate metadata, and execution-spec compilation. <!-- t:p213 -->
-- [ ] Implement requested-measure derivation as pure RAG data ready for the researchctl adapter. <!-- t:p214 -->
-- [ ] Add golden JSON/schema/identity vectors for IR, product, study, ten rag-sol2 matrix cells, and query traces. <!-- t:p215 -->
-- [ ] Add normalization idempotence, semantic/display identity, matrix uniqueness, malformed graph, and strict-decoder property/fuzz tests. <!-- t:p216 -->
-- [ ] Prove `pkg/ragcontract` imports no Goja, Bleve, providers, SQLite, filesystem runtime, or researchctl packages. <!-- t:p217 -->
-- [ ] Run RAG contract/compiler unit tests, race tests, vet, and lint. <!-- t:p218 -->
-- [ ] Update diary/changelog and commit the canonical contract/compiler slice. <!-- t:p219 -->
+- [x] Rewrite `pkg/ragcontract` as the sole `rag-pipeline/v2` contract with strict codecs and no researchctl/runtime/provider dependencies. <!-- t:p201 -->
+- [x] Define typed input/output port kinds and the normalized `rag-pipeline-ir/v2` node/edge model. <!-- t:p202 -->
+- [x] Define versioned operator references and normalized config envelopes without a generic public raw-node API. <!-- t:p203 -->
+- [x] Define corpus, unit, chunk, representation, embedding, index, model, prompt, and evaluation manifests with parent digests. <!-- t:p204 -->
+- [x] Define representation, collapse-target, and evidence identities as distinct fields and types. <!-- t:p205 -->
+- [x] Define `rag-product-plan/v2`, `rag-study/v2`, and `rag-pipeline-execution/v2` target DTOs. <!-- t:p206 -->
+- [x] Define `rag-query-trace/v2` including channel hits, collapse groups, fusion contributions, hydration, reranking, generation, relevance, timing, usage, and failures. <!-- t:p207 -->
+- [x] Implement strict structural validation, stable issue codes/paths, and unknown-field rejection. <!-- t:p208 -->
+- [x] Implement deterministic normalization, default expansion, ordering rules, and node IDs. <!-- t:p209 -->
+- [x] Implement typed DAG construction, cycle detection, port compatibility, and stable topological ordering. <!-- t:p210 -->
+- [x] Implement recipe expansion to ordinary IR nodes. <!-- t:p211 -->
+- [x] Implement product target compilation and target-specific validation. <!-- t:p212 -->
+- [x] Implement study variant/factor expansion, stable cell IDs/order, replicate metadata, and execution-spec compilation. <!-- t:p213 -->
+- [x] Implement requested-measure derivation as pure RAG data ready for the researchctl adapter. <!-- t:p214 -->
+- [x] Add golden JSON/schema/identity vectors for IR, product, study, ten rag-sol2 matrix cells, and query traces. <!-- t:p215 -->
+- [x] Add normalization idempotence, semantic/display identity, matrix uniqueness, malformed graph, and strict-decoder property/fuzz tests. <!-- t:p216 -->
+- [x] Prove `pkg/ragcontract` imports no Goja, Bleve, providers, SQLite, filesystem runtime, or researchctl packages. <!-- t:p217 -->
+- [x] Run RAG contract/compiler unit tests, race tests, vet, and lint. <!-- t:p218 -->
+- [x] Update diary/changelog and commit the canonical contract/compiler slice. <!-- t:p219 -->
 
 ## Phase 3 — Go-backed JavaScript DSL v2 and TypeScript contract
 

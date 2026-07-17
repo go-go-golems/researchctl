@@ -87,3 +87,14 @@ Phase 1 complete: added the public domain-neutral researchctl-runner-stdio/v1 SD
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/processrunner/runner.go — Generic runner implementation and protocol enforcement
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Detailed Phase 1 implementation diary
 
+
+## 2026-07-17
+
+Phase 2 complete: replaced the canonical RAG package with dependency-free v2 IR/target/manifest/trace contracts, added deterministic typed graph and product/study compilation, generated ten unique rag-sol2 matrix cells, isolated disposable v1 DTOs, and passed full tests/race/vet/pinned lint (commits 6671010 and ba8f0e9).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/01-investigation-diary.md — Detailed Phase 2 implementation diary
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/normalize.go — Deterministic compiler core
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/types.go — Sole canonical RAG v2 contract
+
