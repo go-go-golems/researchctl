@@ -19,8 +19,8 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 - [x] Record which reviewed report claims are implemented, observed, proposed, or pending. <!-- t:r00d -->
 - [x] Upload the initial design guide, phase ledger, and diary bundle to reMarkable. <!-- t:r00e -->
 - [x] Run `docmgr doctor` and resolve ticket metadata/vocabulary issues. <!-- t:r00f -->
-- [ ] Commit the initial ticket/design package. <!-- t:r00g -->
-- [ ] **Phase 0 exit gate:** baseline evidence is reproducible, workspace tests run normally, initial docs are validated/uploaded, and both source revisions are recorded. <!-- t:r00h -->
+- [x] Commit the initial ticket/design package. <!-- t:r00g -->
+- [x] **Phase 0 exit gate:** baseline evidence is reproducible, workspace tests run normally, initial docs are validated/uploaded, and both source revisions are recorded. <!-- t:r00h -->
 
 ## Phase 1 — Freeze RAG domain contract v1
 

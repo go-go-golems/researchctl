@@ -260,6 +260,8 @@ The first render failed because the verbatim prompt had been encoded with litera
 
 **Inferred user intent:** Make the architecture available for offline review and ensure the implementation begins from a durable, readable plan.
 
+**Commit (documentation):** `519403c3f63c891919afc29aa349ae09d08182fb` — "Docs: design RAG laboratory integration"
+
 ### What I did
 
 - Ran `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30`.
