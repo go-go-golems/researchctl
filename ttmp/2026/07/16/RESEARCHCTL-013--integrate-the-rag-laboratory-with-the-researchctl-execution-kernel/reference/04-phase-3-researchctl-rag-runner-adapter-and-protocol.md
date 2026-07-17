@@ -106,13 +106,13 @@ The operation is idempotent and rejects a content-addressed conflict.
 
 ### TTC SQLite catalog
 
-`OpenTTCSQLiteCatalog` uses SQLite URI options:
+`OpenTTCSQLiteCatalog` uses WAL-aware SQLite read-only options:
 
 ```text
-mode=ro&immutable=1&_query_only=1
+mode=ro&_query_only=1
 ```
 
-It does not migrate or create WAL, SHM, journal, or other sidecars. It resolves only known role/table mappings and records parent IDs/status as metadata. `ValidateResolvedLineage` checks:
+It does not migrate or write catalog rows. `immutable=1` is deliberately forbidden because SQLite then ignores committed records still present in an existing WAL; Phase 5 exposed this with the expansion dataset. The resolver observes existing WAL/SHM state without creating a new database. It resolves only known role/table mappings and records parent IDs/status as metadata. `ValidateResolvedLineage` checks:
 
 - Chunk set → corpus snapshot.
 - BM25/embedding/representation → chunk set.

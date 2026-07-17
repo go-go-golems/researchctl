@@ -39,7 +39,7 @@ WhenToUse: Use when reviewing Phase 4, debugging retrieval drift, selecting Phas
 
 The frozen 20-card TTC baseline now executes through the researchctl laboratory using the real rag-evaluation-system retrieval code and frozen prototype catalog. BM25, vector, and weighted reciprocal-rank fusion each produced 20 query traces. All three methods match the corresponding prototype run exactly for selected cards, channel hit ordering, final document ordering, first-relevant rank, relevant-document recall, query counts, answerable counts, mean reciprocal rank, and aggregate relevant-document recall.
 
-The native path creates a researchctl specification, run, and attempt; resolves the TTC catalog in immutable read-only mode; launches `rag-lab-worker` through the strict NDJSON process protocol; records events/traces/metrics/artifacts transactionally; closes the attempt/run; and exports canonical evidence. A BM25 export imported into an empty laboratory and re-exported byte-identically.
+The native path creates a researchctl specification, run, and attempt; resolves the TTC catalog in WAL-aware read-only mode; launches `rag-lab-worker` through the strict NDJSON process protocol; records events/traces/metrics/artifacts transactionally; closes the attempt/run; and exports canonical evidence. A BM25 export imported into an empty laboratory and re-exported byte-identically.
 
 ## Source and native runs
 
@@ -91,7 +91,7 @@ A new command in rag-evaluation-system implements the process worker:
 It:
 
 - Reads one `researchctl-rag-runner-stdio/v1` request from stdin.
-- Opens the TTC database with `mode=ro`, `immutable=1`, and query-only mode.
+- Opens the TTC database with WAL-aware `mode=ro` and query-only mode. `immutable=1` is forbidden because it ignores committed records still present in an existing WAL.
 - Maps the frozen researchctl payload into the prototype executor’s domain types.
 - Loads evaluation cards from the selected dataset.
 - Uses the existing immutable BM25/vector/RRF implementation.

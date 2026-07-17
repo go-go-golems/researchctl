@@ -17,8 +17,9 @@ type TTCSQLiteCatalog struct {
 	db *sql.DB
 }
 
-// OpenTTCSQLiteCatalog opens the prototype catalog in immutable read-only mode.
-// It never runs migrations or creates sidecar files.
+// OpenTTCSQLiteCatalog opens the prototype catalog in WAL-aware read-only mode.
+// It never runs migrations. The connection must observe committed WAL content;
+// SQLite's immutable=1 mode is intentionally not used because it ignores WAL.
 func OpenTTCSQLiteCatalog(ctx context.Context, path string) (*TTCSQLiteCatalog, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
@@ -26,7 +27,6 @@ func OpenTTCSQLiteCatalog(ctx context.Context, path string) (*TTCSQLiteCatalog, 
 	}
 	query := url.Values{}
 	query.Set("mode", "ro")
-	query.Set("immutable", "1")
 	query.Set("_query_only", "1")
 	db, err := sql.Open("sqlite3", "file:"+filepath.ToSlash(absolute)+"?"+query.Encode())
 	if err != nil {
