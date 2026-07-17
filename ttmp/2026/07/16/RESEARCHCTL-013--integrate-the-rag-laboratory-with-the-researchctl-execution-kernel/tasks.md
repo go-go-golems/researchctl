@@ -131,8 +131,8 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 - [x] Compare imported external evidence and native evidence per query and in aggregate. <!-- t:r50c -->
 - [x] Document differences in implementation, formula, ranking, latency, and model identity. <!-- t:r50d -->
 - [x] Keep all claims explicitly provisional and separate from holdout/frozen benchmark claims. <!-- t:r50e -->
-- [ ] Commit transformer, import fixture, native rerun, and comparison documentation. <!-- t:r50f -->
-- [ ] **Phase 5 exit gate:** external expansion evidence is honestly imported and an equivalent native candidate run is queryable with documented parity or discrepancies. <!-- t:r50g -->
+- [x] Commit transformer, import fixture, native rerun, and comparison documentation. <!-- t:r50f -->
+- [x] **Phase 5 exit gate:** external expansion evidence is honestly imported and an equivalent native candidate run is queryable with documented parity or discrepancies. <!-- t:r50g -->
 
 ## Phase 6 — Operator surface and documentation
 

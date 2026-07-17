@@ -94,3 +94,11 @@ Completed Phase 5 implementation evidence: corrected five truncated v0 queries i
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/analysis/02-phase-5-expansion-import-and-native-rerun-results.md — Phase 5 evidence and corrected scientific boundary
+
+## 2026-07-17
+
+Closed Phase 5 after commits 23097e1, d56af2f, 175aabf, and fc168a8: external/native 148-card evidence has zero blocking rank/metric discrepancies, v1 corrects five query truncations, WAL-only committed records are tested, and candidate/provisional status remains explicit.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/tasks.md — Phase 5 exit gate

@@ -851,3 +851,128 @@ highest weighted contribution
 → lexicographically smaller channel on tie
 → lexicographically smaller chunk ID on tie
 ```
+
+## Step 8: Import and natively rerun the 148-card expansion
+
+This step preserved the standalone expansion trace/metric artifacts as honest external evidence and then executed an equivalent native candidate run. The transformer creates a complete researchctl export with external provenance, 148 normalized query traces, required hybrid metrics, additional BM25/vector metrics, and verified references to the original source artifacts. Transactional import and canonical re-export are identical.
+
+The native rerun initially exposed two source-data assumptions: five registered v0 queries were truncated at apostrophes, and SQLite immutable mode ignored the WAL records containing expansion datasets. A new immutable v1 corrects query text from the trace source, while WAL-aware read-only connections observe committed state without granting write authority. With those corrections, all 148 channel rankings, hybrid document rankings, and metrics match.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 7)
+
+**Assistant interpretation:** Continue directly through all Phase 5 transformation, validation, import, corrected dataset, native rerun, comparison, acceptance, documentation, and commits.
+
+**Inferred user intent:** Complete the remaining expansion-evidence bridge without pausing and preserve every discrepancy as reviewable evidence.
+
+**Commit (code):** `23097e10f26bc56cfa5269db56b0c72e72f56587` — "RAG: read committed WAL state in worker"
+
+**Commit (code/docs):** `d56af2fba2e41f98dfa85e25fe2ba8c606e08c3f` — "RAG: make read-only catalog WAL-aware"
+
+**Commit (evidence):** `175aabff82df765f44f2682ffea3d4468abb9d9b` — "RAG: import and rerun TTC expansion"
+
+**Commit (test):** `fc168a855068dec70a020c40a61888090f1a6fd4` — "RAG: test WAL-backed catalog reads"
+
+### What I did
+
+- Inventoried and reverified source trace/metric sizes and digests.
+- Added a deterministic external run transformer.
+- Added dataset/trace/chunk/document/relevance validation.
+- Added a v1 builder/registrar that corrects five truncated queries without mutating v0.
+- Added WAL-aware read-only resolver/worker behavior.
+- Dry-run planned and transactionally imported 148 external traces.
+- Proved imported canonical re-export equals the transformed export.
+- Executed 148 cards natively through the real worker.
+- Derived and compared BM25, vector, and hybrid metrics from native traces.
+- Compared every query, channel chunk sequence, and final hybrid document sequence.
+- Verified native export/import byte identity.
+- Added compact evidence manifests/summaries rather than committing 19 MiB of generated run exports.
+- Added `analysis/02-phase-5-expansion-import-and-native-rerun-results.md` and fresh Phase 5 acceptance.
+
+### Why
+
+- The standalone result is scientifically valuable but must not be relabelled as a native run.
+- Native rerun is the only way to prove that imported evidence and the current executor agree.
+- Query text is identity-bearing input; truncated queries cannot be accepted merely because source relevance IDs still score.
+- WAL-aware reads are necessary to observe the logical committed SQLite database.
+
+### What worked
+
+- The source contains 150 traces; exactly 148 match dataset members and two documented extras are excluded.
+- Every selected chunk belongs to the frozen chunk set and every chunk/document parent pair matches.
+- Every relevant document revision belongs to the frozen corpus snapshot.
+- External import inserted 148 traces, 9 metrics, 2 artifacts, and complete terminal evidence.
+- Native run emitted 148 traces, 298 events, 5 metrics, and a verified specification artifact.
+- BM25/vector/hybrid ranks and all reported metrics match within `1e-15`.
+- Both imported and native exports reconstruct canonically identically.
+- Fresh acceptance against a temporary WAL-consistent database backup passed.
+
+### What didn't work
+
+The first native expansion attempt failed before process launch:
+
+```text
+RAG_RUNNER_RESOLVE_INPUTS: catalog object "candidate:ttc-expansion-v0" for role "evaluation-dataset" does not exist
+```
+
+Normal SQLite queries could see the row, but `immutable=1` ignored the existing 4.1 MiB WAL containing later records. Removing immutable mode while retaining `mode=ro` and query-only fixed logical visibility.
+
+After WAL visibility was fixed, the first native v0 rerun produced different metrics. Five query strings were truncated at apostrophes:
+
+```text
+ttc-expand-028, ttc-expand-044, ttc-expand-051, ttc-y-064, ttc-y-070
+```
+
+Building immutable `candidate:ttc-expansion-v1` from source trace queries restored exact rankings and metrics without rewriting v0.
+
+The first comparison script reported BM25/vector MRR differences despite exact channel ranks. It incorrectly limited MRR to the first ten hits. The historical scorer searches all 50 channel candidates for reciprocal rank while using ten only for recall. Correcting the formula removed both false discrepancies.
+
+### What I learned
+
+- SQLite immutable mode is not synonymous with read-only correctness when WAL exists.
+- Query text corruption can remain hidden when scoring scripts join relevance by card ID and never rerun retrieval.
+- External evidence transformation needs both artifact-level provenance and semantic validation against catalog parentage.
+- Native expansion execution is faster in the recorded run (148.54 ms mean query time versus 173.09 ms standalone), but timing is not a parity invariant.
+- Deterministic RRF representative policy changes 88 citation chunks while preserving all document ranks and metrics.
+
+### What was tricky to build
+
+- The transformed run needs stable valid run/attempt ULIDs, ordered generic records, required metrics, verified external artifact URIs, and a remodelled specification while remaining honest about external production.
+- The source export has 150 traces while metrics/dataset use 148. Filtering must be by immutable card membership, not by file position.
+- Acceptance must not mutate the source database. It uses SQLite backup to capture WAL-consistent logical state, then registers v1 only in the temporary copy.
+- Comparing channel MRR required matching the historical scorer’s full-candidate formula rather than the native final-result cutoff.
+
+### What warrants a second pair of eyes
+
+- Review whether v1 should become the canonical candidate dataset in rag-evaluation-system documentation/tasks.
+- Review WAL-aware read-only guarantees and whether existing WAL/SHM timestamps should be monitored in production.
+- Review the external run’s additional method metric naming and provenance.
+- Review whether 88 deterministic representative-chunk differences need a schema-versioned fusion policy field.
+
+### What should be done in the future
+
+- Human-adjudicate v1 and freeze development/holdout/regression partitions before quality claims.
+- Add regression tests specifically for apostrophes and other punctuation in dataset registration.
+- Extend the new WAL-backed resolver regression if production policy needs explicit existing WAL/SHM timestamp monitoring.
+
+### Code review instructions
+
+- Start with `scripts/08-build-register-expansion-v1.py` and the five `changedQueries` in `dataset-v1.json`.
+- Review `scripts/07-transform-expansion-run.go`, then validation/comparison scripts.
+- Inspect `results/comparison-report.json` and `results/validation-report.json`.
+- Run:
+
+```bash
+ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/scripts/11-phase5-acceptance.sh
+```
+
+### Technical details
+
+```text
+External run: run_01KXPJB9H6R8H5MPVKKBCJX5EC
+External spec: sha256:2f624eaa0e3ed90d38efd8153e0427d9e3c003f3411382e7d8b66bc04ac17e12
+Native run: run_01KXRB1P4RF1K042FKWSPA3ME4
+Native spec: sha256:32c07ce2b2d03fd1715a1f073aff8382d58004a7f6ecd42352dbb4a26c1ea3a0
+Native export: sha256:db89544b653256b8266fc8df078e19c280677469a279d8bfeb6d19a5138cd90f
+```
