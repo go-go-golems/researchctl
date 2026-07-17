@@ -78,6 +78,9 @@ researchctl apply <project> --out ./out     # write generated files safely
 researchctl check-done <id> --project <p>    # run completion rules for one entity
 researchctl render <report-id> --project <p>  # render a Markdown report
 researchctl experiment run <experiment.js> --project <project> --max-attempts 2 --timeout 30s
+researchctl experiment run-rag <experiment.js> --project <project> --inputs <inputs.json> --runner <worker>
+researchctl lab runs list --project <project> --output json
+researchctl lab runs show <run-id> --project <project> --output json
 researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
 ```
 
@@ -118,6 +121,32 @@ The JavaScript file is pure authoring input: it exports one `codesign.runSpec(..
 Interactive go-go-goja and workbench runtimes may still expose direct `codesign.run()` and comparison helpers for exploratory calculations. Those prototype APIs are not the authoritative CLI persistence path. Project loading remains side-effect-free and exposes only `require("researchctl")`.
 
 The older `experiment import-manifest --dry-run` command remains a codesign graph-patch preview during the later prototype cleanup phase. New authoritative evidence uses laboratory run links and canonical run exports.
+
+## RAG experiments
+
+`researchctl experiment run-rag` executes one pure `rag-retrieval-spec/v1` export through an explicit external worker. RAG owns retrieval, fusion, reranking, relevance, and query-trace semantics; the domain-neutral laboratory owns identities, attempts, retries, observation order, verified artifacts, and terminal state. The worker protocol is strict NDJSON and never gives the worker direct database authority.
+
+```bash
+researchctl lab init --project project.yaml
+researchctl experiment run-rag examples/lab/rag-retrieval.js \
+  --project project.yaml \
+  --experiment-id EXP-RAG \
+  --inputs examples/lab/rag-inputs.json \
+  --ttc-database /path/to/rag-eval.db \
+  --runner /path/to/rag-lab-worker \
+  --runner-arg=--db --runner-arg=/path/to/rag-eval.db \
+  --runner-has-embedder --timeout 10m
+```
+
+`lab runs list` shows whether evidence is native or imported, its source namespace, and whether its evaluation status is candidate, frozen, or unknown. Candidate data is provisional development evidence, not an adjudicated benchmark or holdout claim. Filters, generated representations, and parent-chunk collapse currently fail explicitly rather than degrade.
+
+Embedded help pages provide the complete workflow:
+
+```bash
+researchctl help rag-laboratory
+researchctl help rag-api-reference
+researchctl help rag-operator-playbook
+```
 
 ## xgoja, jsverbs, and plugins
 
