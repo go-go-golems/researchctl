@@ -117,20 +117,20 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 5 — Import expansion evidence and rerun natively
 
-- [ ] Inventory and digest the 148-card candidate manifest, trace JSON, metrics JSON, scripts, and source revision. <!-- t:r501 -->
-- [ ] Define the external source namespace and stable external run identifier. <!-- t:r502 -->
-- [ ] Implement a one-time transformer to `researchctl-run-export/v1` under the ticket scripts directory. <!-- t:r503 -->
-- [ ] Preserve candidate status and standalone-script provenance in the transformed export. <!-- t:r504 -->
-- [ ] Validate all trace card IDs against `candidate:ttc-expansion-v0`. <!-- t:r505 -->
-- [ ] Validate all observed document/chunk identities against the frozen TTC inputs. <!-- t:r506 -->
-- [ ] Dry-run and inspect the offline import plan. <!-- t:r507 -->
-- [ ] Import the external expansion evidence transactionally and verify artifacts. <!-- t:r508 -->
-- [ ] Prove imported export reconstruction is byte-identical. <!-- t:r509 -->
-- [ ] Create the equivalent remodelled native expansion specification. <!-- t:r50a -->
-- [ ] Execute the 148-card candidate dataset through the native runner. <!-- t:r50b -->
-- [ ] Compare imported external evidence and native evidence per query and in aggregate. <!-- t:r50c -->
-- [ ] Document differences in implementation, formula, ranking, latency, and model identity. <!-- t:r50d -->
-- [ ] Keep all claims explicitly provisional and separate from holdout/frozen benchmark claims. <!-- t:r50e -->
+- [x] Inventory and digest the 148-card candidate manifest, trace JSON, metrics JSON, scripts, and source revision. <!-- t:r501 -->
+- [x] Define the external source namespace and stable external run identifier. <!-- t:r502 -->
+- [x] Implement a one-time transformer to `researchctl-run-export/v1` under the ticket scripts directory. <!-- t:r503 -->
+- [x] Preserve candidate status and standalone-script provenance in the transformed export. <!-- t:r504 -->
+- [x] Validate all trace card IDs against `candidate:ttc-expansion-v0`. <!-- t:r505 -->
+- [x] Validate all observed document/chunk identities against the frozen TTC inputs. <!-- t:r506 -->
+- [x] Dry-run and inspect the offline import plan. <!-- t:r507 -->
+- [x] Import the external expansion evidence transactionally and verify artifacts. <!-- t:r508 -->
+- [x] Prove imported export reconstruction is byte-identical. <!-- t:r509 -->
+- [x] Create the equivalent remodelled native expansion specification. <!-- t:r50a -->
+- [x] Execute the 148-card candidate dataset through the native runner. <!-- t:r50b -->
+- [x] Compare imported external evidence and native evidence per query and in aggregate. <!-- t:r50c -->
+- [x] Document differences in implementation, formula, ranking, latency, and model identity. <!-- t:r50d -->
+- [x] Keep all claims explicitly provisional and separate from holdout/frozen benchmark claims. <!-- t:r50e -->
 - [ ] Commit transformer, import fixture, native rerun, and comparison documentation. <!-- t:r50f -->
 - [ ] **Phase 5 exit gate:** external expansion evidence is honestly imported and an equivalent native candidate run is queryable with documented parity or discrepancies. <!-- t:r50g -->
 

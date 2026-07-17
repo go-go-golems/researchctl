@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "researchctl-rag-expansion-native-summary/v1",
+  "runId": "run_01KXRB1P4RF1K042FKWSPA3ME4",
+  "specificationId": "sha256:32c07ce2b2d03fd1715a1f073aff8382d58004a7f6ecd42352dbb4a26c1ea3a0",
+  "status": "succeeded",
+  "traceCount": 148,
+  "eventCount": 298,
+  "artifactCount": 1,
+  "metrics": {
+    "rag.query_count": 148,
+    "rag.answerable_query_count": 144,
+    "rag.mean_reciprocal_rank": 0.9005015432098767,
+    "rag.mean_relevant_document_recall_at_10": 0.8946759259259258,
+    "rag.wall_clock_duration_ms": 22099
+  }
+}

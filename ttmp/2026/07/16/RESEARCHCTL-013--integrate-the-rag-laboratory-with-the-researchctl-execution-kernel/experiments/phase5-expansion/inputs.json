@@ -1,0 +1,7 @@
+[
+  {"role":"corpus-snapshot","kind":"rag-corpus-snapshot","catalog":{"namespace":"rag-eval-ttc","id":"sha256:be434a1422487d33e324b5f3833067dcc530efab2df0fea2f7e7bfa9ca86f409"}},
+  {"role":"chunk-set","kind":"rag-chunk-set","catalog":{"namespace":"rag-eval-ttc","id":"sha256:ef7bdab76583f092d7bc50c9f501fe8c17739d395fcb37d0eaaba5a09c7c9392"}},
+  {"role":"bm25-index","kind":"rag-bm25-index","catalog":{"namespace":"rag-eval-ttc","id":"sha256:cf6491873ec521135ade41000800751dc8eeaecba52dabbeacda1cf530f7b691"}},
+  {"role":"embedding-set","kind":"rag-embedding-set","catalog":{"namespace":"rag-eval-ttc","id":"sha256:2665c5249b8352ce6904fc00c934534dd179f3eeef0a6a75429a9034be0e03e0"}},
+  {"role":"evaluation-dataset","kind":"rag-evaluation-dataset","catalog":{"namespace":"rag-eval-ttc","id":"candidate:ttc-expansion-v1"}}
+]

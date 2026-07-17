@@ -1,0 +1,20 @@
+{
+  "artifactCount": 1,
+  "byteIdentical": true,
+  "exportDigest": "sha256:db89544b653256b8266fc8df078e19c280677469a279d8bfeb6d19a5138cd90f",
+  "rowCounts": {
+    "artifacts": 1,
+    "attemptSummaries": 1,
+    "attempts": 1,
+    "events": 298,
+    "imports": 1,
+    "metrics": 5,
+    "projectLinks": 1,
+    "runSummaries": 1,
+    "runs": 1,
+    "specifications": 1,
+    "traces": 148
+  },
+  "runId": "run_01KXRB1P4RF1K042FKWSPA3ME4",
+  "schemaVersion": "researchctl-rag-roundtrip/v1"
+}

@@ -86,3 +86,11 @@ Closed Phase 4 after RAG commits 6a87baa/3245fb2 and researchctl evidence commit
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/tasks.md — Phase 4 exit gate
+
+## 2026-07-17
+
+Completed Phase 5 implementation evidence: corrected five truncated v0 queries into immutable candidate:ttc-expansion-v1, made read-only access WAL-aware, transformed/imported 148 external traces, reran 148 natively, matched all channel/document ranks and method metrics, and verified both round trips.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/analysis/02-phase-5-expansion-import-and-native-rerun-results.md — Phase 5 evidence and corrected scientific boundary
