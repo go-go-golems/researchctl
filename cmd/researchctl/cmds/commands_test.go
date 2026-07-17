@@ -2,12 +2,14 @@ package cmds_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/go-go-golems/researchctl/cmd/researchctl/cmds"
+	"github.com/go-go-golems/researchctl/pkg/lab"
 )
 
 func execute(args ...string) (string, error) {
@@ -32,6 +34,22 @@ func TestExperimentRegistersRAGRunnerCommand(t *testing.T) {
 	for _, flag := range []string{"inputs", "runner", "ttc-database", "experiment-id", "max-attempts", "timeout"} {
 		if command.Flags().Lookup(flag) == nil {
 			t.Fatalf("run-rag is missing --%s", flag)
+		}
+	}
+}
+
+func TestExperimentRegistersGenericExecuteSpecCommand(t *testing.T) {
+	root := cmds.NewRootCommand()
+	command, _, err := root.Find([]string{"experiment", "execute-spec"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if command == nil || command.Name() != "execute-spec" {
+		t.Fatalf("command = %#v", command)
+	}
+	for _, flag := range []string{"runner-command", "runner-arg", "runner-name", "runner-version", "secret-env", "experiment-id", "max-attempts", "timeout"} {
+		if command.Flags().Lookup(flag) == nil {
+			t.Fatalf("execute-spec is missing --%s", flag)
 		}
 	}
 }
@@ -175,6 +193,62 @@ module.exports = codesign.runSpec("cli laboratory experiment")
 	status, err := execute("lab", "status", "--project", projectPath, "--database", database, "--output", "json")
 	if err != nil || !strings.Contains(status, `"lab_runs": 1`) || !strings.Contains(status, `"lab_run_attempts": 1`) {
 		t.Fatalf("bad laboratory status: %v\n%s", err, status)
+	}
+}
+
+func TestExperimentExecuteSpecCommandRunsGenericWorker(t *testing.T) {
+	root := t.TempDir()
+	projectData, err := os.ReadFile("../../../testdata/fixtures/valid_minimal_project/project.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectPath := filepath.Join(root, "project.yaml")
+	if err := os.WriteFile(projectPath, projectData, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	database := filepath.Join(root, ".researchctl", "lab.sqlite")
+	if out, err := execute("lab", "init", "--project", projectPath, "--database", database, "--output", "json"); err != nil {
+		t.Fatalf("lab init failed: %v\n%s", err, out)
+	}
+	identity := lab.ExecutionIdentity{
+		SchemaVersion: lab.ExecutionSpecSchemaVersion, IdentityScheme: lab.ExecutionIdentityScheme,
+		Domain: "echo", DomainSchemaVersion: "echo/v1", Inputs: []lab.ArtifactRef{},
+		DomainConfig:      json.RawMessage(`{"message":"cli"}`),
+		RequestedMeasures: []lab.MeasureDefinition{{Name: "echo.count", ValueKind: "number", Unit: "items", Required: true}},
+		Factors:           json.RawMessage(`{}`),
+	}
+	id, _, err := lab.ExecutionID(identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	specification := lab.SpecificationRecord{ID: id, IdentityScheme: lab.ExecutionIdentityScheme, CanonicalIdentity: identity, DisplayName: "CLI echo", Provenance: json.RawMessage(`{}`), Labels: map[string]string{}}
+	specificationJSON, err := json.Marshal(specification)
+	if err != nil {
+		t.Fatal(err)
+	}
+	specificationPath := filepath.Join(root, "specification.json")
+	if err := os.WriteFile(specificationPath, specificationJSON, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	worker := filepath.Join(root, "echo.sh")
+	workerScript := `#!/bin/sh
+cat >/dev/null
+printf '%s\n' \
+'{"type":"hello","hello":{"protocolVersion":"researchctl-runner-stdio/v1","runner":{"name":"echo","resolvedVersion":"echo/v1"},"domains":[{"domain":"echo","schemaVersion":"echo/v1"}]}}' \
+'{"type":"metric","metric":{"name":"echo.count","value":1,"numericProjection":1,"unit":"items"}}' \
+'{"type":"complete","complete":{"status":"succeeded","payload":{"ok":true}}}'
+`
+	if err := os.WriteFile(worker, []byte(workerScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err := execute("experiment", "execute-spec", specificationPath,
+		"--project", projectPath, "--database", database, "--experiment-id", "EXP-001",
+		"--runner-command", worker, "--runner-name", "echo", "--runner-version", "echo/v1", "--output", "json")
+	if err != nil {
+		t.Fatalf("execute-spec failed: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"status": "succeeded"`) || !strings.Contains(out, `"echo.count"`) {
+		t.Fatalf("unexpected execute-spec output: %s", out)
 	}
 }
 

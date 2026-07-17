@@ -28,6 +28,42 @@ func DecodeExecutionIdentity(reader io.Reader) (*ExecutionIdentity, error) {
 	return &identity, nil
 }
 
+func ReadSpecificationRecord(path string) (*SpecificationRecord, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }()
+	return DecodeSpecificationRecord(file)
+}
+
+func DecodeSpecificationRecord(reader io.Reader) (*SpecificationRecord, error) {
+	var record SpecificationRecord
+	if err := decodeStrict(reader, &record); err != nil {
+		return nil, err
+	}
+	if err := ValidateExecutionIdentity(record.CanonicalIdentity); err != nil {
+		return nil, err
+	}
+	id, _, err := ExecutionID(record.CanonicalIdentity)
+	if err != nil {
+		return nil, err
+	}
+	if record.ID != "" && record.ID != id {
+		return nil, fmt.Errorf("specification id %q does not match canonical identity %q", record.ID, id)
+	}
+	if record.IdentityScheme != "" && record.IdentityScheme != ExecutionIdentityScheme {
+		return nil, fmt.Errorf("unsupported identity scheme %q", record.IdentityScheme)
+	}
+	if record.ID == "" {
+		record.ID = id
+	}
+	if record.IdentityScheme == "" {
+		record.IdentityScheme = ExecutionIdentityScheme
+	}
+	return &record, nil
+}
+
 func ReadRunExport(path string) (*RunExport, error) {
 	file, err := os.Open(path)
 	if err != nil {
