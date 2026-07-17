@@ -1,0 +1,32 @@
+# Changelog
+
+## 2026-07-16
+
+- Initial workspace created
+
+
+## 2026-07-16
+
+Created the integration architecture package with an intern-oriented design guide, eight-phase ledger, diary, ownership boundaries, API sketches, runtime flows, fixtures plan, and validation strategy.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/design-doc/01-rag-laboratory-integration-architecture-and-implementation-guide.md — Primary integration architecture and implementation guide
+
+
+## 2026-07-16
+
+Froze Phase 0 source revisions, TTC lineage IDs, representative prototype fixtures, expansion artifact digests, baseline validation, exact workspace failures, and report-claim corrections.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/reference/02-phase-0-baseline-and-source-evidence.md — Authoritative Phase 0 baseline
+
+
+## 2026-07-16
+
+Validated the initial ticket cleanly and uploaded the architecture, phase ledger, baseline evidence, and diary bundle to /ai/2026/07/16/RESEARCHCTL-013 after correcting a literal-newline Pandoc rendering failure.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/reference/01-implementation-diary.md — Records validation upload failure cause and successful delivery

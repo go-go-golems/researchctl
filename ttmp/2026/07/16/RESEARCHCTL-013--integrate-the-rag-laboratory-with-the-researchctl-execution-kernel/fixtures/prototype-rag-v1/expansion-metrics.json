@@ -1,0 +1,48 @@
+{
+  "dataset_id": "candidate:ttc-expansion-v0",
+  "dataset_status": "candidate",
+  "embedding_cost": {
+    "billed": 0,
+    "note": "User-owned Ollama service; hardware and energy excluded."
+  },
+  "human_adjudication_required": true,
+  "latency_ms": {
+    "max": 465,
+    "mean": 173.09459459459458,
+    "min": 72,
+    "p50": 175,
+    "p95": 230
+  },
+  "methods": {
+    "bm25": {
+      "answerable_queries": 144,
+      "mean_reciprocal_rank": 0.8221474114809477,
+      "mean_relevant_recall_at_10": 0.7442129629629629,
+      "queries": 148,
+      "recall_at_1": 0.7847222222222222,
+      "recall_at_10": 0.8888888888888888,
+      "recall_at_3": 0.8402777777777778
+    },
+    "hybrid": {
+      "answerable_queries": 144,
+      "mean_reciprocal_rank": 0.9005015432098767,
+      "mean_relevant_recall_at_10": 0.8946759259259258,
+      "queries": 148,
+      "recall_at_1": 0.8541666666666666,
+      "recall_at_10": 0.9722222222222222,
+      "recall_at_3": 0.9375
+    },
+    "vector": {
+      "answerable_queries": 144,
+      "mean_reciprocal_rank": 0.9173867127496158,
+      "mean_relevant_recall_at_10": 0.8587962962962963,
+      "queries": 148,
+      "recall_at_1": 0.875,
+      "recall_at_10": 0.9722222222222222,
+      "recall_at_3": 0.9652777777777778
+    }
+  },
+  "provisional": true,
+  "schema_version": "rag-eval-expansion-candidate-metrics/v1",
+  "trace_count": 148
+}

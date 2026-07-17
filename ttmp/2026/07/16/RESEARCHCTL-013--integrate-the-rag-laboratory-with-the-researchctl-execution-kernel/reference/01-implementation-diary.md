@@ -1,0 +1,327 @@
+---
+Title: Implementation diary
+Ticket: RESEARCHCTL-013
+Status: active
+Topics:
+    - architecture
+    - experiments
+    - implementation-guide
+    - researchctl
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: "Chronological implementation record for the coordinated RAG laboratory and researchctl execution-kernel integration."
+LastUpdated: 2026-07-16T20:01:27-04:00
+WhatFor: "Use this diary to review completed steps, reproduce commands and failures, and continue implementation without rediscovering architecture decisions."
+WhenToUse: "Read before resuming RESEARCHCTL-013 and update after every coherent implementation or validation step."
+---
+
+# Implementation diary
+
+## Goal
+
+This diary records the coordinated extraction of a pure RAG specification and observation-only runner from rag-evaluation-system, their integration with the researchctl laboratory kernel, and the resulting TTC parity/import evidence. It records decisions, exact commands, failures, commits, validation, and review guidance in chronological order.
+
+## Step 1: Create the integration ticket and implementation map
+
+This step converted the reviewed architecture direction into an independently trackable implementation ticket. The new guide explains both repositories from first principles, states the ownership boundary between RAG semantics and laboratory semantics, and defines a walking-skeleton sequence that does not block on benchmark adjudication, vault ingestion, or broad prototype cleanup.
+
+The task ledger deliberately separates contract freeze, public-boundary extraction, researchctl adaptation, TTC parity, expansion import, operator documentation, and hardening. This makes the phase exit gates meaningful and gives a new engineer a safe place to resume.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+> ok, create a docmgr ticket to do this integration, and Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
+>
+>
+> Then add detailed phases + for each phases the tasks of that phase, so we can keep precisely track of where we are at, then implement step by step, keeping a detailed diary and committing at appropriate intervals.
+
+**Assistant interpretation:** Create a new docmgr ticket dedicated to the coordinated RAG/researchctl integration, write an intern-ready technical design and precise phased task ledger, deliver the initial documentation to reMarkable, then implement the plan incrementally with diary and commit discipline.
+
+**Inferred user intent:** Restore a clear implementation path after the RAG prototype expanded, preserve precise progress visibility, and ensure the integration is understandable and reviewable by someone new to both systems.
+
+### What I did
+
+- Created ticket `RESEARCHCTL-013` with topics `architecture`, `experiments`, `implementation-guide`, and `researchctl`.
+- Added the design document `design-doc/01-rag-laboratory-integration-architecture-and-implementation-guide.md`.
+- Added this diary at `reference/01-implementation-diary.md`.
+- Wrote an eight-phase task ledger with explicit exit gates.
+- Documented repository maps, current behavior, gaps, ownership, target APIs, runtime flows, schemas, pseudocode, diagrams, decisions, testing, risks, migration, and file references.
+- Reviewed the existing researchctl laboratory runtime and codesign runner as the reference integration pattern.
+- Reviewed the current RAG builder, executor, laboratory façade, prototype run service, TTC evidence, and prior critical findings as source evidence.
+
+### Why
+
+- A separate ticket keeps the coordinated integration focused while RESEARCHCTL-012 continues to describe the broader laboratory program.
+- The architecture boundary must be explicit before code changes because both repositories currently contain overlapping concepts named specification, laboratory, run, and artifact.
+- Phase gates prevent broad cleanup and unfinished RAG research from obscuring whether the native shared-kernel path actually works.
+
+### What worked
+
+- `docmgr ticket create-ticket` created the expected index, tasks, changelog, and directory structure.
+- `docmgr doc add` created focused design and diary documents with valid frontmatter.
+- Existing researchctl `lab.Runner` and `ObservationSink` contracts provide a concrete model for the RAG adapter.
+- The current TTC corpus and 20-card/148-card evidence provide practical contract and parity fixtures.
+
+### What didn't work
+
+- N/A for ticket creation and initial authoring.
+
+### What I learned
+
+- The integration does not require a broad DSL expansion. It requires a pure export contract and a truthful capability boundary.
+- Current public RAG execution surfaces are not a clean external boundary because they mix prototype persistence and internal service types.
+- The expansion result is especially useful as an offline-import fixture because it is real evidence produced outside the target native lifecycle.
+
+### What was tricky to build
+
+- The guide had to distinguish three similar but different objects: the RAG-authored domain specification, the researchctl execution-identity envelope, and the persisted run/attempt evidence. Conflating them would reintroduce prototype lifecycle authority through the DSL.
+- The phase plan had to allow coordinated changes in both repositories without turning the ticket into a general cleanup or requiring incomplete vault/benchmark work.
+- The design preserves prototype fingerprints and run IDs as provenance while deliberately refusing to make them compatibility contracts.
+
+### What warrants a second pair of eyes
+
+- Review the proposed public package dependency direction and whether an in-process adapter is preferable to introducing a subprocess boundary immediately.
+- Review which embedding/reranker identity fields must affect the specification ID rather than provenance.
+- Review the proposed trace granularity before freezing it, because per-query records can substantially affect database size.
+- Confirm that RESEARCHCTL-013 should become the authoritative detailed ledger for RESEARCHCTL-012 Phase 3.
+
+### What should be done in the future
+
+- Complete Phase 0 baseline capture, source revision recording, workspace version alignment, fixture freeze, initial validation, and upload.
+- Freeze the Phase 1 payload only after reviewing representative real specifications and traces.
+
+### Code review instructions
+
+- Start with the executive summary and ownership matrix in the design guide.
+- Review `tasks.md` phase by phase and verify that every exit gate is objectively testable.
+- Compare the target runner pseudocode with `pkg/codesign/labrunner/runner.go` and `internal/labsqlite/execute.go`.
+- Compare the stated RAG capability subset with `pkg/raglab/executor.go` in rag-evaluation-system.
+- Validate ticket metadata with `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30`.
+
+### Technical details
+
+Ticket root:
+
+```text
+ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/
+```
+
+Creation commands:
+
+```bash
+docmgr ticket create-ticket \
+  --ticket RESEARCHCTL-013 \
+  --title "Integrate the RAG laboratory with the researchctl execution kernel" \
+  --topics architecture,experiments,implementation-guide,researchctl
+
+docmgr doc add --ticket RESEARCHCTL-013 --doc-type design-doc \
+  --title "RAG laboratory integration architecture and implementation guide"
+
+docmgr doc add --ticket RESEARCHCTL-013 --doc-type reference \
+  --title "Implementation diary"
+```
+
+## Step 2: Freeze source evidence and repair local workspace selection
+
+This step established a reproducible baseline before contract implementation. It recorded exact revisions, catalog lineage, representative specification/run/trace fixtures, expansion artifact digests, test results, and report-claim corrections. The evidence makes later parity failures diagnosable at query level rather than only through rounded summary metrics.
+
+Both parent workspaces declared Go 1.25 while child modules require Go 1.26.x. Running `go work use` aligned each local parent workspace to Go 1.26.5 and restored normal workspace-mode tests. The parent files are outside repository Git roots, so this repair is an operator-workspace change rather than a committable child-repository change.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Establish the Phase 0 evidence baseline and begin implementing the ticket in small validated steps.
+
+**Inferred user intent:** Ensure implementation proceeds from frozen, reviewable facts and that failures and environmental assumptions are not lost.
+
+### What I did
+
+- Recorded researchctl revision `fdf01d5f3b13c2342463dc478f921eeae930b32f` and RAG revision `baa91cf32411d500e3bee78fb16455385315bc64`.
+- Ran full Go tests, targeted race tests, vet, lint, frontend checks, and Phase 0 acceptance for researchctl.
+- Ran full Go tests and focused frontend/Goja checks for rag-evaluation-system.
+- Updated both untracked parent `go.work` files from Go 1.25 to Go 1.26.5 using `go work use`.
+- Queried the prototype SQLite catalog and run state.
+- Froze one weighted-RRF specification, one successful run summary, one complete query trace, expansion metrics, and expansion artifact digests under `fixtures/prototype-rag-v1/`.
+- Added `reference/02-phase-0-baseline-and-source-evidence.md` with identifiers, validations, exact errors, and report-claim status.
+
+### Why
+
+- Contract fixtures need a known source revision and complete lineage.
+- The 20-card prototype run provides a deterministic-enough parity target.
+- The 148-card standalone evidence must be preserved honestly as an external artifact.
+- Workspace-mode failures would otherwise obscure integration failures.
+
+### What worked
+
+- `go work use` selected Go 1.26.5 automatically and normal focused/full Go tests then passed in rag-evaluation-system.
+- Researchctl full tests, targeted race tests, vet, `GOWORK=off` lint, frontend checks, and Phase 0 acceptance passed.
+- The existing database contained sufficient real evidence to freeze representative fixtures without inventing target values.
+- The Phase 0 acceptance script reproduced the frozen researchctl execution identity and export digest.
+
+### What didn't work
+
+The initial normal RAG test command failed because the parent workspace was stale:
+
+```text
+go: module ../glazed listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../go-go-goja listed in go.work file requires go >= 1.26.1, but go.work lists go 1.25; to update it:
+	go work use
+go: module . listed in go.work file requires go >= 1.26.5, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../geppetto listed in go.work file requires go >= 1.26.3, but go.work lists go 1.25; to update it:
+	go work use
+go: module ../pinocchio listed in go.work file requires go >= 1.26.3, but go.work lists go 1.25; to update it:
+	go work use
+```
+
+Normal workspace-mode researchctl lint still fails after Go-version alignment:
+
+```text
+inspect: failed to load package engine: could not load export data: no export data for "github.com/go-go-golems/go-go-goja/pkg/engine"
+```
+
+`GOWORK=off golangci-lint run` passes with zero issues. This remains recorded as workspace-tooling debt.
+
+An initial catalog union query assumed `schema_version` and `chunk_count` columns existed uniformly and failed:
+
+```text
+Error: in prepare, no such column: schema_version
+```
+
+Inspecting each table with `PRAGMA table_info` showed that chunk and embedding schemas/count columns differ. The corrected query uses manifest-defined schema labels and `embedding_count` for embedding sets.
+
+### What I learned
+
+- The selected immutable TTC baseline snapshot contains 200 documents, not the thousands implied by the report’s source-inventory wording.
+- The 20-card weighted-RRF run has 19 answerable queries, MRR `0.8201754385964911`, and mean relevant-document recall `0.8157894736842105`.
+- The full expansion trace is 25,448,901 bytes with SHA-256 `24d9ab04c2b80939dca3846118fe31dac90f5833c042bdf4994d206748ac7fa4`.
+- Parent workspaces are operational configuration outside the child Git repositories and need explicit setup documentation.
+
+### What was tricky to build
+
+- SQLite catalog tables use related but nonuniform schemas, so evidence extraction could not rely on one generic column list.
+- The representative query trace is about 191 KB because it includes rich hit data. The full expansion trace is too large to duplicate casually, so the ticket freezes its digest/size and copies only compact metrics.
+- Baseline lint had to distinguish real source cleanliness (`GOWORK=off` passes) from a local multi-module workspace export-data failure.
+
+### What warrants a second pair of eyes
+
+- Confirm whether the 200-document selected snapshot is the intended parity corpus or whether a later full-corpus snapshot should become a separate experiment.
+- Review whether complete query text/chunk text belongs in generic SQLite traces or verified external artifacts.
+- Decide where parent `go.work` setup should be versioned because neither current child repository owns it.
+
+### What should be done in the future
+
+- Add a tracked setup check that reports stale parent workspace versions clearly.
+- Use the frozen fixtures to define target schemas without copying prototype row structure.
+- Revisit repository-wide RAG Biome debt only for files changed by this integration.
+
+### Code review instructions
+
+- Read `reference/02-phase-0-baseline-and-source-evidence.md` and compare identifiers with `fixtures/prototype-rag-v1/`.
+- Re-run the validation commands listed in that document.
+- Verify fixture digests against the source artifacts before using them for offline import.
+- Inspect parent `go.work` files and confirm they declare Go 1.26.5.
+
+### Technical details
+
+Key commands:
+
+```bash
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc
+go work use
+cd rag-evaluation-system
+go test ./... -count=1
+
+cd /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference
+go work use
+cd researchctl
+GOWORK=off go test ./... -count=1
+GOWORK=off go test -race ./internal/labsqlite ./pkg/lab ./pkg/codesign/labrunner -count=1
+GOWORK=off golangci-lint run
+```
+
+## Step 3: Validate and deliver the initial documentation bundle
+
+This step validated the ticket with docmgr and delivered the design package to reMarkable. The uploaded bundle includes the ticket overview, full architecture guide, phase ledger, frozen baseline evidence, and diary in a single PDF with a table of contents.
+
+The first render failed because the verbatim prompt had been encoded with literal `\\n` sequences inside prose. Pandoc passed those sequences into LaTeX as an undefined control command. Reformatting the exact prompt as a Markdown block quote with real line breaks preserved the prompt content and made the bundle render safely.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Validate and upload the initial ticket documentation before deeper implementation.
+
+**Inferred user intent:** Make the architecture available for offline review and ensure the implementation begins from a durable, readable plan.
+
+### What I did
+
+- Ran `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30`.
+- Ran `git diff --check`.
+- Attempted the reMarkable bundle upload.
+- Replaced literal prompt escape sequences with real Markdown line breaks.
+- Re-ran the bundle upload successfully.
+
+### Why
+
+- Documentation validation catches broken metadata and relations before implementation compounds them.
+- The user explicitly requested reMarkable delivery of the design and implementation guide.
+- Recording the failed rendering preserves a non-obvious Markdown-to-LaTeX edge case.
+
+### What worked
+
+- Docmgr reported `All checks passed`.
+- The second upload produced:
+
+```text
+OK: uploaded RESEARCHCTL-013 RAG Integration Architecture and Plan.pdf -> /ai/2026/07/16/RESEARCHCTL-013
+```
+
+### What didn't work
+
+The first upload failed:
+
+```text
+Error: pandoc failed: Error producing PDF.
+! Undefined control sequence.
+l.3401 to remarkable.\\n
+```
+
+The command exited with status 1. Literal backslash-n sequences in the diary’s verbatim prompt were the cause.
+
+### What I learned
+
+- Exact prompts with line breaks should be represented using Markdown block quotes or fenced text, not literal backslash escape sequences in ordinary prose.
+- The combined design/task/evidence/diary bundle is renderable after that correction.
+
+### What was tricky to build
+
+- The diary requirement preserves the user prompt exactly, while the PDF toolchain interprets some backslash sequences as LaTeX commands. Real line breaks preserve semantic and visible fidelity without introducing unsafe control sequences.
+
+### What warrants a second pair of eyes
+
+- Review the rendered table of contents and long code/diagram sections on the device for readability.
+- Confirm future diary prompts containing LaTeX-sensitive text are fenced or quoted safely.
+
+### What should be done in the future
+
+- Include a render smoke check before future final bundle uploads if documents contain literal backslashes or unusual TeX-sensitive content.
+
+### Code review instructions
+
+- Run `docmgr doctor --ticket RESEARCHCTL-013 --stale-after 30`.
+- Re-run the same `remarquee upload bundle` command only with a new name or explicit overwrite policy; do not overwrite annotated copies casually.
+
+### Technical details
+
+Remote destination:
+
+```text
+/ai/2026/07/16/RESEARCHCTL-013/RESEARCHCTL-013 RAG Integration Architecture and Plan.pdf
+```
