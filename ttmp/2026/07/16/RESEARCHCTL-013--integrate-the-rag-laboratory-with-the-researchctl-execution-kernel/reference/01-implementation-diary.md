@@ -579,3 +579,140 @@ const specification = experiment.exportSpecification({
   datasetSplit: "development"
 });
 ```
+
+## Step 6: Implement the researchctl RAG runner adapter in one phase
+
+This step completed the researchctl side of native RAG execution. The adapter now validates the frozen payload, resolves project-local or read-only TTC inputs, translates public RAG observations into the transactional core sink, stages canonical specification and domain artifacts safely, and relies on core orchestration for attempts, retries, failure classification, cancellation, and terminal state.
+
+A strict NDJSON process executor provides the cross-repository boundary. This avoids an uncommittable local Go module replacement and lets Phase 4 connect the real rag-evaluation-system worker without linking prototype persistence into researchctl. The new `experiment run-rag` command loads a pure exported JavaScript value, immutable input references, optional TTC catalog, and an explicitly configured runner executable.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 3, at once"
+
+**Assistant interpretation:** Complete every Phase 3 task as one coherent push, including adapter, resolver, protocol, CLI, tests, docs, acceptance, diary, and commits.
+
+**Inferred user intent:** Reach the next clean phase boundary without another planning pause while preserving the established task/diary/commit discipline.
+
+**Commit (code):** `4478ce4adbbff11b4602bffb2aacbfeed1d6d4eb` — "RAG: add shared-kernel runner adapter"
+
+**Commit (code):** `55b8302e6a59b93a166a223fa09e975c0486cf24` — "CLI: register external RAG runner"
+
+### What I did
+
+- Added `pkg/rag/labrunner.Runner` implementing `lab.Runner`.
+- Added public executor/resolver/observer DTOs and interfaces.
+- Added observation translation for events, query traces, metrics, and artifacts.
+- Added automatic canonical `rag-specification.json` output artifact.
+- Added content-addressed input staging and digest/size/path verification.
+- Added immutable read-only TTC SQLite catalog resolution and lineage checks.
+- Added strict `researchctl-rag-runner-stdio/v1` NDJSON process execution.
+- Added launch, stderr, protocol contamination, cancellation, and frame-size handling.
+- Added pure JavaScript specification loading.
+- Added `researchctl experiment run-rag` and its operator flags.
+- Added successful, partial-failure, panic, retry, missing-metric, process, artifact-security, lineage, read-only, loader, and CLI tests.
+- Added `reference/04-phase-3-researchctl-rag-runner-adapter-and-protocol.md`.
+- Added and ran `scripts/03-phase3-acceptance.sh`.
+
+### Why
+
+- Researchctl must remain the only native run/attempt/persistence authority.
+- An external process boundary avoids cross-repository module pinning and prevents prototype internal types from leaking into researchctl.
+- TTC catalog access must be demonstrably read-only before Phase 4 uses real evidence.
+- The adapter must be testable deterministically before introducing model servers and large real artifacts.
+
+### What worked
+
+- Full researchctl tests passed.
+- Targeted RAG/core race tests passed.
+- Full vet and golangci-lint passed with zero issues.
+- Workbench typecheck and tests passed.
+- The Phase 3 acceptance script passed and reproduced contract identity `sha256:83d973f9b3268d110e9f23f29b62c1b0ae2dc173aff35279e546619b49a1de34`.
+- Read-only catalog tests observed unchanged database size/modification time and no WAL/SHM/journal sidecars.
+- Retry tests produced a failed first attempt and selected successful second attempt under one run.
+- Both implementation commits succeeded normally.
+
+### What didn't work
+
+The first integrated runner test failed because it used the JSON schema version as the generic trace kind:
+
+```text
+run ... closed failed after 1 attempt(s)
+invalid trace kind "rag-query-trace/v1"
+```
+
+Core observation names deliberately reject `/`. The fix introduced two separate constants:
+
+```text
+JSON schemaVersion: rag-query-trace/v1
+core trace kind:    rag-query-trace.v1
+```
+
+After updating sink translation and tests, the complete suite passed.
+
+### What I learned
+
+- Schema identifiers and generic record kinds serve different purposes and need distinct syntax contracts.
+- A process runner must return `ctx.Err()` after `CommandContext` termination; returning only the OS signal error would misclassify a timeout as a generic runner failure.
+- SQLite `mode=ro`, `immutable=1`, and `_query_only=1` together support a strong no-sidecar characterization for the frozen source database.
+- Automatic canonical specification custody makes every successful attempt self-describing even when the external worker emits no artifacts.
+
+### What was tricky to build
+
+- The resolver supports file-backed, catalog-backed, and digest-only logical inputs without granting mutation authority. Parent lineage can only be checked when resolved catalog metadata carries stable parent IDs.
+- Process stdout must be protocol-only while stderr remains diagnostic. Scanner limits, direct argv execution, base64 artifact bytes, launch classification, and context propagation all affect correctness and security.
+- Required measures are enforced by the core during `CompleteAttempt`. An executor can return nil yet still produce a failed attempt if it omitted a required metric; the adapter must not bypass that check.
+- Partial evidence is deliberately retained on failed attempts while aggregate completion is not fabricated.
+
+### What warrants a second pair of eyes
+
+- Review process protocol framing and whether 32 MiB is an appropriate per-frame bound before real TTC traces.
+- Review exposing resolved absolute project-local paths to a local worker process.
+- Review the CLI’s capability declaration flags against the future real worker handshake.
+- Review whether digest-only logical inputs should be executable or require a resolver capable of producing bytes.
+
+### What should be done in the future
+
+- Phase 4 must implement/invoke the real rag-evaluation-system worker and prove 20-card TTC parity.
+- Add protocol handshake/capability negotiation if static CLI capability flags prove too weak.
+- Consider a trace artifact/index strategy if real query frames approach the scanner bound.
+
+### Code review instructions
+
+- Start with `pkg/rag/labrunner/runner.go`, then `resolver.go`, `ttc_catalog.go`, and `process.go`.
+- Review `cmd/researchctl/cmds/rag_experiment.go` only after understanding the adapter.
+- Read `reference/04-phase-3-researchctl-rag-runner-adapter-and-protocol.md` for wire examples.
+- Run:
+
+```bash
+ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/scripts/03-phase3-acceptance.sh
+GOWORK=off go test ./... -count=1
+```
+
+### Technical details
+
+Native runner boundary:
+
+```go
+type Runner struct {
+    resolver InputResolver
+    executor Executor
+}
+
+func (r *Runner) Start(
+    ctx context.Context,
+    request lab.AttemptRequest,
+    sink lab.ObservationSink,
+) error
+```
+
+Operator entry point:
+
+```text
+researchctl experiment run-rag exported-specification.js \
+  --project project.yaml \
+  --experiment-id EXP-RAG \
+  --inputs rag-inputs.json \
+  --ttc-database /path/to/rag-eval.db \
+  --runner /path/to/rag-worker
+```

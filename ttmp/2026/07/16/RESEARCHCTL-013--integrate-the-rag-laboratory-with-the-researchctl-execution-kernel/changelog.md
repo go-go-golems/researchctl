@@ -62,3 +62,11 @@ Completed Phase 2 across rag-evaluation-system commits d44d934 and 828db44: pure
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/observer.go — Phase 2 public observation boundary
+
+## 2026-07-16
+
+Completed Phase 3 in commits 4478ce4 and 55b8302: shared-kernel RAG runner, verified input staging/resolution, immutable TTC catalog lineage, sink translation, strict process protocol, JavaScript loader, run-rag CLI, lifecycle/security tests, and acceptance script.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/rag/labrunner/runner.go — Phase 3 native adapter

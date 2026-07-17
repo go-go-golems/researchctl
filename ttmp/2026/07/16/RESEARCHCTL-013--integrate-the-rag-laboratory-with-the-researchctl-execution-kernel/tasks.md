@@ -72,25 +72,25 @@ This checklist is the authoritative progress ledger for RESEARCHCTL-013. Check a
 
 ## Phase 3 — Implement the researchctl RAG adapter
 
-- [ ] Add the researchctl RAG specification package and decoder. <!-- t:r301 -->
-- [ ] Add the RAG `lab.Runner` adapter with supported domain/version declaration. <!-- t:r302 -->
-- [ ] Add an input resolver interface that cannot mutate source catalogs. <!-- t:r303 -->
-- [ ] Implement TTC read-only manifest resolution and lineage validation. <!-- t:r304 -->
-- [ ] Stage or verify corpus, chunk, BM25, embedding, evaluation, and model inputs in project custody. <!-- t:r305 -->
-- [ ] Implement the RAG observer-to-`ObservationSink` adapter. <!-- t:r306 -->
-- [ ] Translate query events without allocating authoritative core sequences or timestamps. <!-- t:r307 -->
-- [ ] Translate one `rag-query-trace/v1` per selected card. <!-- t:r308 -->
-- [ ] Translate aggregate metrics with correct value kinds, units, and numeric projections. <!-- t:r309 -->
-- [ ] Record canonical specification and optional trace bundles as verified artifacts. <!-- t:r30a -->
-- [ ] Complete successful attempts only after required metrics and observations are emitted. <!-- t:r30b -->
-- [ ] Return domain errors to core orchestration without attempting run closure. <!-- t:r30c -->
-- [ ] Add deterministic fake BM25/vector/embedder/reranker adapter tests. <!-- t:r30d -->
-- [ ] Add launch failure, runner error, panic, timeout, cancellation, and missing-summary tests. <!-- t:r30e -->
-- [ ] Add artifact traversal, symlink, corruption, digest, and size tests. <!-- t:r30f -->
-- [ ] Add CLI/native runner registration without adding RAG cases to core storage. <!-- t:r30g -->
-- [ ] Add a pure JavaScript specification loader analogous to codesign. <!-- t:r30h -->
-- [ ] Commit specification/adapter, resolver, and CLI changes at coherent intervals. <!-- t:r30i -->
-- [ ] **Phase 3 exit gate:** a deterministic RAG fixture executes through researchctl with domain-neutral core records, verified inputs, traces, metrics, artifacts, and terminal lifecycle. <!-- t:r30j -->
+- [x] Add the researchctl RAG specification package and decoder. <!-- t:r301 -->
+- [x] Add the RAG `lab.Runner` adapter with supported domain/version declaration. <!-- t:r302 -->
+- [x] Add an input resolver interface that cannot mutate source catalogs. <!-- t:r303 -->
+- [x] Implement TTC read-only manifest resolution and lineage validation. <!-- t:r304 -->
+- [x] Stage or verify corpus, chunk, BM25, embedding, evaluation, and model inputs in project custody. <!-- t:r305 -->
+- [x] Implement the RAG observer-to-`ObservationSink` adapter. <!-- t:r306 -->
+- [x] Translate query events without allocating authoritative core sequences or timestamps. <!-- t:r307 -->
+- [x] Translate one `rag-query-trace/v1` per selected card. <!-- t:r308 -->
+- [x] Translate aggregate metrics with correct value kinds, units, and numeric projections. <!-- t:r309 -->
+- [x] Record canonical specification and optional trace bundles as verified artifacts. <!-- t:r30a -->
+- [x] Complete successful attempts only after required metrics and observations are emitted. <!-- t:r30b -->
+- [x] Return domain errors to core orchestration without attempting run closure. <!-- t:r30c -->
+- [x] Add deterministic fake BM25/vector/embedder/reranker adapter tests. <!-- t:r30d -->
+- [x] Add launch failure, runner error, panic, timeout, cancellation, and missing-summary tests. <!-- t:r30e -->
+- [x] Add artifact traversal, symlink, corruption, digest, and size tests. <!-- t:r30f -->
+- [x] Add CLI/native runner registration without adding RAG cases to core storage. <!-- t:r30g -->
+- [x] Add a pure JavaScript specification loader analogous to codesign. <!-- t:r30h -->
+- [x] Commit specification/adapter, resolver, and CLI changes at coherent intervals. <!-- t:r30i -->
+- [x] **Phase 3 exit gate:** a deterministic RAG fixture executes through researchctl with domain-neutral core records, verified inputs, traces, metrics, artifacts, and terminal lifecycle. <!-- t:r30j -->
 
 ## Phase 4 — Native TTC walking skeleton and parity
 
