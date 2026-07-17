@@ -4,8 +4,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os/exec"
 
 	"github.com/go-go-golems/researchctl/pkg/lab"
@@ -38,8 +41,9 @@ func (e *ProcessExecutor) Execute(ctx context.Context, request ExecutionRequest,
 	if err != nil {
 		return err
 	}
-	var stderr bytes.Buffer
-	command.Stderr = &stderr
+	stderrDigest := sha256.New()
+	stderrCount := &countingWriter{}
+	command.Stderr = io.MultiWriter(stderrDigest, stderrCount)
 	if err := command.Start(); err != nil {
 		return fmt.Errorf("%w: start RAG process runner: %v", lab.ErrLaunchFailure, err)
 	}
@@ -67,9 +71,16 @@ func (e *ProcessExecutor) Execute(ctx context.Context, request ExecutionRequest,
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("RAG process runner failed: %w: %s", err, stderr.String())
+		return fmt.Errorf("RAG process runner failed: %w (stderrBytes=%d stderrSHA256=%s; content redacted)", err, stderrCount.bytes, hex.EncodeToString(stderrDigest.Sum(nil)))
 	}
 	return nil
+}
+
+type countingWriter struct{ bytes int64 }
+
+func (w *countingWriter) Write(value []byte) (int, error) {
+	w.bytes += int64(len(value))
+	return len(value), nil
 }
 
 type processFrame struct {

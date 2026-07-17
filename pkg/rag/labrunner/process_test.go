@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -59,6 +60,22 @@ func TestProcessExecutorClassifiesLaunchFailureAndCancellation(t *testing.T) {
 	err = (&ProcessExecutor{Command: []string{script}}).Execute(ctx, ExecutionRequest{}, &processCollector{})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected deadline exceeded, got %v", err)
+	}
+}
+
+func TestProcessExecutorRedactsWorkerStderr(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "runner.sh")
+	secret := "provider-secret-must-not-escape"
+	content := "#!/bin/sh\ncat >/dev/null\necho '" + secret + "' >&2\nexit 7\n"
+	if err := os.WriteFile(script, []byte(content), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	err := (&ProcessExecutor{Command: []string{script}}).Execute(context.Background(), ExecutionRequest{}, &processCollector{})
+	if err == nil || strings.Contains(err.Error(), secret) {
+		t.Fatalf("stderr secret leaked: %v", err)
+	}
+	if !strings.Contains(err.Error(), "content redacted") || !strings.Contains(err.Error(), "stderrSHA256=") {
+		t.Fatalf("missing redacted diagnostic identity: %v", err)
 	}
 }
 
