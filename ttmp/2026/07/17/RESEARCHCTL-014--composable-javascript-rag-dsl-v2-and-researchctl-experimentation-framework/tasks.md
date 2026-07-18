@@ -143,18 +143,18 @@
 
 ## Phase 7 — Product runtime target and qualification equivalence
 
-- [ ] Implement a Go product-plan loader with strict schema/config validation. <!-- t:p701 -->
-- [ ] Bind prepared immutable indexes, model manifests, prompts, and providers without researchctl lifecycle dependencies. <!-- t:p702 -->
-- [ ] Implement request validation, query execution, result/citation response construction, and trace IDs. <!-- t:p703 -->
-- [ ] Implement explicit timeout, concurrency, fail, abstain, and declared branch policies without silent fallback. <!-- t:p704 -->
-- [ ] Implement product trace policies and artifact-backed sensitive text handling. <!-- t:p705 -->
-- [ ] Add a standard-library HTTP reference host outside the core engine. <!-- t:p706 -->
-- [ ] Compile the same pipeline under product and study targets and prove retrieval trace semantic equivalence. <!-- t:p707 -->
-- [ ] Add product qualification that freezes exact deployment bindings into a research study. <!-- t:p708 -->
-- [ ] Add product integration, cancellation, concurrency, citation, provider-failure, and security tests. <!-- t:p709 -->
-- [ ] Measure product p50/p95/p99 latency, allocations, memory, trace sizes, and prepared-index startup. <!-- t:p710 -->
-- [ ] Prove product binaries need not import `pkg/researchctladapter` or researchctl packages. <!-- t:p711 -->
-- [ ] Update diary/changelog and commit the product runtime/reference host slice. <!-- t:p712 -->
+- [x] Implement a Go product-plan loader with strict schema/config validation. <!-- t:p701 -->
+- [x] Bind prepared immutable indexes, model manifests, prompts, and providers without researchctl lifecycle dependencies. <!-- t:p702 -->
+- [x] Implement request validation, query execution, result/citation response construction, and trace IDs. <!-- t:p703 -->
+- [x] Implement explicit timeout, concurrency, fail, abstain, and declared branch policies without silent fallback. <!-- t:p704 -->
+- [x] Implement product trace policies and artifact-backed sensitive text handling. <!-- t:p705 -->
+- [x] Add a standard-library HTTP reference host outside the core engine. <!-- t:p706 -->
+- [x] Compile the same pipeline under product and study targets and prove retrieval trace semantic equivalence. <!-- t:p707 -->
+- [x] Add product qualification that freezes exact deployment bindings into a research study. <!-- t:p708 -->
+- [x] Add product integration, cancellation, concurrency, citation, provider-failure, and security tests. <!-- t:p709 -->
+- [x] Measure product p50/p95/p99 latency, allocations, memory, trace sizes, and prepared-index startup. <!-- t:p710 -->
+- [x] Prove product binaries need not import `pkg/researchctladapter` or researchctl packages. <!-- t:p711 -->
+- [x] Update diary/changelog and commit the product runtime/reference host slice. <!-- t:p712 -->
 
 ## Phase 8 — Final destructive cleanup, hardening, documentation, and delivery
 

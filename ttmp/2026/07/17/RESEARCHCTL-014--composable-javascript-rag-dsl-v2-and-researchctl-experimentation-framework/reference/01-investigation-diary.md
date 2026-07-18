@@ -17,8 +17,12 @@ RelatedFiles:
       Note: One-query scratch/existing-project preview UX (commit 2a049db)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/cmds/study/command.go
       Note: RAG-owned study validate/explain/compile/run UX (commit 2a049db)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main.go
+      Note: Reference host
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go
       Note: RAG-owned researchctl-runner-stdio/v1 worker (commit ede0374)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/docs/guides/rag-product-runtime.md
+      Note: Product runtime operator guide
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/examples/xgoja/rag-v2/xgoja.yaml
       Note: xgoja provider doctor DTS and build fixture
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/rag-sol2/README.md
@@ -47,6 +51,8 @@ RelatedFiles:
       Note: |-
         Canonical topological execution, observations, cancellation, failures, and artifact emission (commit ede0374)
         Shared preparation execution design
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared.go
+      Note: Prepared static graph lifecycle
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/builders.go
       Note: Pure pipeline query product study and fragment builders (commit 4d50083)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/compile.go
@@ -61,6 +67,10 @@ RelatedFiles:
       Note: Native versioned operator factory registry and duplicate rejection (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go
       Note: Generated/raw representation lineage, caching, schema validation, embeddings, and artifacts (commit ede0374)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproduct/qualification.go
+      Note: Product-to-study qualification boundary
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproduct/runtime.go
+      Note: Phase 7 product execution implementation
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go
       Note: RAG execution wrapping, input staging, and public laboratory contract mapping (commit 5356822)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/parity_matrix_test.go
@@ -101,6 +111,7 @@ LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 
@@ -2044,6 +2055,141 @@ The real matrix generated nearly 2.5 GB over three diagnostic runs. I retained o
 The final matrix cell metrics and specification IDs are frozen in `experiments/rag-sol2/candidate-result.json`. Summary chunk-collapse had the highest candidate MRR (`0.5030941655941656`); summary unit-collapse had Recall@10 `0.6914414414414414`. These are fixture-provider diagnostics, not model comparisons or benchmark claims.
 
 The old oracle remains available only through Git history and ticket evidence. There is no runtime adapter, old protocol, dual evaluator, compatibility DTO, command alias, or archived executable source in an active package.
+
+## Step 16: Add the prepared product runtime and standard-library HTTP host
+
+Phase 7 added a host-owned online runtime for `rag-product-plan/v2` without importing researchctl or the research adapter. Product startup now validates the canonical plan and exact immutable bindings, executes query-independent preparation once, and serves bounded concurrent requests against shared read-only indexes.
+
+The same normalized pipeline can be frozen into a qualification study with exact resolved model/prompt manifests. Online lifecycle policy remains distinct: request contracts, timeout/concurrency, citation requirements, trace custody, and provider failure behavior are enforced by `pkg/ragproduct` and the host.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 7"
+
+**Assistant interpretation:** Implement and close every Phase 7 product loader, prepared binding, request/response, policy, trace, HTTP host, qualification, parity, security, performance, validation, documentation, and commit task.
+
+**Inferred user intent:** Make the canonical RAG pipeline deployable online without contaminating it with research lifecycle semantics, while proving that product and study targets retain equivalent retrieval behavior.
+
+**Commit (product runtime):** `540c078cdb8e7b71b16fb5af80faadb4363d8d80` — "rag: add prepared product runtime and qualification"
+
+**Commit (reference host/docs):** `d631ac0820c80188c4ee364acf145bb98e99852c` — "rag: add product HTTP reference host"
+
+### What I did
+
+- Strengthened product compilation and schema validation for request fields, response contracts, model bindings, citation modes, limits, trace policies, and failure policies.
+- Added `ragengine.Prepared`, which executes only nodes without transitive query dependencies and owns their immutable values/indexes until close.
+- Added `pkg/ragproduct` with strict loading, corpus/model verification, prepared startup, request validation, concurrency gates, per-request timeout, trace IDs, response/citation construction, and close/drain behavior.
+- Implemented `authoritative`, `metadata-only`, `artifact-backed`, and `none` trace policies without query/source text in canonical traces.
+- Implemented explicit `fail`, `abstain`, and `retrieval-only` provider failure policies; no implicit fallback or hidden branch exists.
+- Added redaction of provider failure details before product responses or trace artifacts.
+- Added `rag-product-qualification/v1`, including the product ID, exact resolved model/prompt bindings, policies, and byte-equivalent pipeline in `rag-study/v2`.
+- Added `cmd/rag-product-server` using only Go's `net/http`, with bounded JSON bodies, strict content type, health/query routes, timeouts, graceful shutdown, and redacted errors.
+- Added loader, binding, request, concurrency, timeout, cancellation, citation, trace custody, secret-canary, provider failure, qualification, product/study parity, HTTP, race, and benchmark coverage.
+- Added `docs/guides/rag-product-runtime.md` and `scripts/08-phase7-acceptance.sh`.
+
+### Why
+
+- Product requests have host/SLO lifecycle, not researchctl run/attempt lifecycle.
+- Static corpus preparation and indexes must not be rebuilt for every online query.
+- Failure and trace behavior affect product identity and security; they cannot be hidden provider conventions.
+- Qualification must freeze deployment aliases to exact manifests before a scientific comparison.
+- The reference host should demonstrate integration without forcing a web framework or research dependency into the core runtime.
+
+### What worked
+
+- Eight concurrent requests shared one prepared Bleve index and passed the race detector with complete source citations.
+- Product and qualification-study executions produced byte-equivalent `ResultTrace` values for the same query and normalized pipeline.
+- Artifact-backed traces retained canonical evidence while excluding `SENSITIVE_QUERY_CANARY`; provider error `SECRET_CANARY` was redacted from abstain/retrieval-only responses.
+- Declared cancellation, timeout, fail, abstain, and retrieval-only behavior passed focused tests.
+- `go list -deps ./pkg/ragproduct ./cmd/rag-product-server` contains no researchctl or research-adapter dependency.
+- The final fixture profile measured prepared startup `2.746272ms`, p50 `487.54µs`, p95 `958.969µs`, p99 `1.176732ms`, and mean trace size `3842` bytes over 200 queries.
+- The acceptance benchmark measured `598045 ns/op`, `184877 B/op`, and `2926 allocs/op`. These are engineering smoke values, not production SLO claims.
+- Full tests, standalone tests, targeted races, vet, pinned lint, hooks, HTTP integration, dependency scans, and Phase 7 acceptance passed.
+
+### What didn't work
+
+The first prepared executor treated operator-internal `manifest` outputs as undeclared semantic ports:
+
+```text
+RAG_PRODUCT_PREPARE: RAG_RUNTIME_OUTPUT_PORT: ...manifest
+```
+
+I aligned preparation with normal engine execution by ignoring auxiliary manifest outputs while retaining registered semantic outputs.
+
+Running the concurrent product test under `-race` exposed that `ragcompiler.Normalize` mutates shallow pipeline slices. Concurrent requests were normalizing the same already-canonical plan:
+
+```text
+WARNING: DATA RACE
+... ragcompiler.Normalize()
+... ragengine.(*Engine).Execute()
+```
+
+Prepared plans are normalized and digest-verified once at startup. Prepared query execution now validates schema and prepared pipeline digest without renormalizing shared slices. The full race test then passed.
+
+The first secret test searched for the ordinary word `fusion`, which legitimately appears in operator identifiers. I changed it to the unique query canary `SENSITIVE_QUERY_CANARY`. Provider failures still leaked their raw error through partial engine traces initially; I replaced product-facing failure messages with fixed redacted text before applying every trace policy.
+
+Updating compiler goldens initially reformatted every golden file because the update helper used the current JSON indent style. I restored unrelated goldens and retained only the semantic product/identity changes with the repository's tab-indented format.
+
+The first acceptance run reached lint and failed on unchecked deferred `Close` calls plus one unformatted HTTP test:
+
+```text
+Error return value of `planFile.Close` is not checked (errcheck)
+Error return value of `runtime.Close` is not checked (errcheck)
+File is not properly formatted (gofmt)
+```
+
+I wrapped deferred closes explicitly, formatted the files, reran pinned lint, and then reran the complete acceptance script successfully.
+
+### What I learned
+
+- Canonicalization routines that mutate shallow copies are unsafe on shared deployment plans; prepared execution must avoid repeated normalization.
+- A semaphore alone does not make shutdown safe. Close must mark the runtime closed, acquire every slot to drain in-flight requests, close indexes once, and force late waiters to recheck closed state.
+- Retrieval-only failure can recover hydrated source evidence from the partial hydration trace even when generation prevents normal final result assembly.
+- Product trace redaction must happen before policy projection; otherwise authoritative and artifact-backed modes can preserve provider error text.
+- Exact qualification requires resolving both model and prompt references, not merely copying convenient deployment aliases.
+
+### What was tricky to build
+
+The shared graph contains both static and query-dependent nodes. Preparation derives the static set by propagating dependency from the reserved `query` input, runs static operators in topological order, retains typed port values, and owns indexes. Each request overlays those prepared values, skips static nodes, and executes only query-local operators. Pipeline digest matching prevents prepared state from being reused with another plan.
+
+Failure policies needed useful partial evidence without silent semantic fallback. The engine preserves a partial trace on operator failure. `retrieval-only` extracts already-hydrated source identities, returns a redacted failure marker, and leaves the answer empty. `abstain` clears all evidence and answer output. `fail` returns an error. None invokes another provider.
+
+Trace custody needed to preserve canonical identity while keeping sensitive text out of ordinary responses. Query traces already use query digests and evidence identities; product code additionally redacts failure messages. Artifact-backed mode writes canonical trace JSON through a host interface and returns only the trace ID.
+
+### What warrants a second pair of eyes
+
+- Review `ragengine.Prepared` ownership and close/drain ordering before adding mutable or non-thread-safe operator values.
+- Review whether product `maxResults` should additionally truncate final evidence when a custom pipeline emits more than its query node config.
+- Review HTTP deployment provider wiring: the reference binary intentionally supports only explicit fixture providers until audited real adapters and endpoint policy are implemented.
+- Qualification stores exact manifests in its envelope/variant metadata; future contract evolution may promote these bindings directly into study executions.
+- Fixture latency/allocation measurements are not representative of real model providers, larger indexes, or production concurrency.
+
+### What should be done in the future
+
+- Phase 8 should complete repository-wide hardening, fuzz/security scans, generated declarations, API/operator guides, and final cutover checks.
+- Publish the researchctl SDK and remove the temporary sibling module replacement before independent RAG distribution.
+- Add audited production provider constructors with endpoint allowlists and opaque credential references.
+- Establish production SLOs only with representative corpus/index sizes, provider servers, model manifests, and load patterns.
+
+### Code review instructions
+
+- Start with `pkg/ragproduct/runtime.go` and `qualification.go`.
+- Review `pkg/ragengine/prepared.go` plus prepared branches in `engine.go` for lifecycle and concurrency.
+- Review compiler policy validation and `rag-product-plan-v2.schema.json`.
+- Review `cmd/rag-product-server/main.go` only after the core runtime.
+- Validate with:
+
+  ```bash
+  scripts/08-phase7-acceptance.sh
+  go test -race ./pkg/ragproduct ./pkg/ragengine ./cmd/rag-product-server -count=1
+  ! go list -deps ./pkg/ragproduct ./cmd/rag-product-server | grep researchctl
+  ```
+
+### Technical details
+
+The product runtime emits no scientific measures and performs no researchctl call. Qualification is pure data construction; its resulting study is later executed through the existing RAG-owned adapter if desired.
+
+The reference HTTP host bounds request bodies at 1 MiB, uses explicit server read/write/header/idle timeouts, and reports fixed public error codes rather than internal provider messages.
 
 ## Related
 

@@ -1477,6 +1477,8 @@ Delete the competing generation/index active-pointer lifecycle after parity; do 
 
 Add a Go API that loads `rag-product-plan/v2`, binds compatible prepared artifacts/providers, and executes product requests with host-owned lifecycle. Provide an example HTTP adapter outside the core engine. Exit gate: the same query plan produces equivalent retrieval trace semantics in product qualification and study execution.
 
+**Completed:** `pkg/ragproduct` strictly loads and executes product plans over `ragengine.Prepared`, with bounded concurrency, timeout, citations, trace custody, and explicit fail/abstain/retrieval-only policies. `rag-product-qualification/v1` freezes exact resolved model/prompt manifests and an identical study pipeline. `cmd/rag-product-server` is a `net/http` reference host. Race, HTTP, provider-failure, secret-canary, parity, dependency-boundary, and performance tests pass; the product package/binary import no researchctl code.
+
 ### Phase 8: hardening and documentation
 
 Add fuzzing, property tests, security scans, performance baselines, help pages, API reference, operator authoring guide, and destructive cutover/removal guide. Run full tests, race, vet, pinned linters, schema validation, and doc examples. Publish bundle.
