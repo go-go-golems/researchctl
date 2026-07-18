@@ -25,6 +25,8 @@ RelatedFiles:
       Note: Product runtime operator guide
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/examples/xgoja/rag-v2/xgoja.yaml
       Note: xgoja provider doctor DTS and build fixture
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/final-measurements-v1.json
+      Note: Final measurement and fuzz ledger
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/rag-sol2/README.md
       Note: Phase 6 canonical study and scientific-status evidence
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
@@ -41,6 +43,8 @@ RelatedFiles:
       Note: Compiler-owned operator capabilities, resources, observations, ports, defaults, and config fields (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/targets.go
       Note: Product and study target compilation (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/cutover_test.go
+      Note: Phase 8 absence proof
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/manifests.go
       Note: Immutable manifest contracts with lineage (commit ba8f0e9)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/trace.go
@@ -73,6 +77,8 @@ RelatedFiles:
       Note: Phase 7 product execution implementation
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go
       Note: RAG execution wrapping, input staging, and public laboratory contract mapping (commit 5356822)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter_test.go
+      Note: Custody and reconstruction proof
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/parity_matrix_test.go
       Note: Ten-cell end-to-end invariant proof
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go
@@ -111,6 +117,7 @@ LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 
@@ -2191,6 +2198,123 @@ Trace custody needed to preserve canonical identity while keeping sensitive text
 The product runtime emits no scientific measures and performs no researchctl call. Qualification is pure data construction; its resulting study is later executed through the existing RAG-owned adapter if desired.
 
 The reference HTTP host bounds request bodies at 1 MiB, uses explicit server read/write/header/idle timeouts, and reports fixed public error codes rather than internal provider messages.
+
+## Step 17: Complete final hardening, destructive absence proof, and operator documentation
+
+Phase 8 closed the implementation with a clean disposable RAG database baseline, lifecycle-neutral artifact route/UI, repository-wide negative enforcement, full validation/security gates, recorded fuzz and performance evidence, and final operator-facing documentation. No competing RAG lifecycle remains in the RAG database/server, researchctl, product target, or historical playground.
+
+The final acceptance exercises both repositories and all three targets: pure authoring/compiler, researchctl-backed studies, and host-owned products. Candidate and fixture measurements remain explicitly non-benchmark evidence.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 8"
+
+**Assistant interpretation:** Execute and close every final hardening, destructive cleanup, negative proof, full quality/security/fuzz/custody/performance, documentation, bookkeeping, publication, and commit task.
+
+**Inferred user intent:** Finish RESEARCHCTL-014 with one authoritative RAG v2 architecture, no dormant prototype paths, reproducible evidence, complete onboarding material, and a clean handoff suitable for future production/provider work.
+
+**Commit (cutover hardening):** `8d77ac23b3badf168d4a48e05c4500db01ff29dc` — "rag: complete destructive cutover hardening"
+
+**Commit (canonical guides/help):** `596cfb3a102f501711fa929c74f775710bd3b886` — "docs: publish canonical RAG v2 guides"
+
+### What I did
+
+- Removed all prototype experiment specification/run/event/summary/query-trace tables, indexes and triggers from the active RAG migration baseline; no preserving migration was added.
+- Renamed the remaining read-only domain artifact endpoint to `/api/v1/artifacts/rag/catalog`, updated its handler/tests/frontend/mock/docs, and removed all experiment-laboratory route vocabulary from the active UI.
+- Added fresh-database `sqlite_master` assertions for both retired absence and required current artifact tables.
+- Expanded cutover tests to scan active command, docs, examples, experiments, internal, package and web trees for retired packages, schemas, protocols, commands, routes, database objects, JavaScript methods and policy names.
+- Removed a stale ignored old worker binary from `.bin` and verified the historical playground remains absent.
+- Added canonicalization-idempotency and manifest-validation fuzz targets alongside decoder, graph-normalization and UTF-8 range fuzzing.
+- Strengthened the process-boundary test to compare staged corpus/evaluation bytes before and after worker execution and to log artifact/trace/metric/cost sizes; canonical specification reconstruction remains byte-identical.
+- Recorded product, one-query study, ten-cell candidate matrix and fuzz measurements in `experiments/final-measurements-v1.json` with `benchmarkClaim: false`.
+- Added final API reference, operator authoring guide, study playbook, destructive cutover guide and intern onboarding; retained/linked the Phase 7 product guide.
+- Added four discoverable Glazed help pages for product runtime, operator authoring, cutover and API reference.
+- Added and passed `scripts/09-phase8-acceptance.sh`, including full tests/race, standalone tests, vet, pinned lint, schemas, DTS, frontend, fuzz, govulncheck, dependency and negative scans.
+
+### Why
+
+- A deleted writer is insufficient if its tables, route names, generated declarations or UI instructions remain and imply continued support.
+- Fresh disposable databases should express the current architecture directly rather than preserve prototype scientific lifecycle.
+- Negative tests and repository scans turn destructive-cutover intent into an ongoing invariant.
+- Input byte-integrity and export reconstruction prove custody/reproducibility at the actual worker boundary.
+- Final API/operator/onboarding documentation lets new engineers extend current semantics without excavating prototype history.
+
+### What worked
+
+- Fresh migration contains current corpus/chunk/embedding/retrieval/evaluation/representation artifact tables and none of the retired lifecycle objects.
+- Every former RAG lifecycle route returns unregistered behavior; the new artifact catalog accepts GET only.
+- Active researchctl remains free of RAG vocabulary/dependencies; product packages remain free of researchctl/research-adapter dependencies.
+- Generated DTS contains v2 pipeline factories/version and none of the retired exports/descriptors.
+- Fuzz smoke completed with zero failures: decoder 253,473; canonicalization 197,981; manifests 71,765; graph normalization 21; UTF-8 chunk ranges 35,075 executions in the recorded three-second runs.
+- The one-query process fixture emitted 7 artifacts / 9,594 bytes, a 4,592-byte trace, 3 metric bytes, and zero provider cost while leaving both staged inputs byte-identical.
+- Final product acceptance measured startup `4.229276ms`, p50 `486.412µs`, p95 `1.006751ms`, p99 `1.454103ms`, mean trace `3842` bytes, and benchmark `433694 ns/op`, `184900 B/op`, `2926 allocs/op`.
+- Govulncheck reported zero called vulnerabilities in researchctl and RAG; full active/standalone tests, full race, vet, pinned lint, schema checks, frontend typecheck/build, help/DTS checks and final acceptance passed.
+
+### What didn't work
+
+The first study-measurement instrumentation referenced the wrong usage field:
+
+```text
+pkg/researchctladapter/adapter_test.go:128:194: trace.Usage.Cost undefined (type ragcontract.UsageTrace has no field or method Cost)
+```
+
+The canonical field is `ProviderCost`; I corrected it and reran the process test to obtain the final byte/cost measurements.
+
+The initial repository inventory found stale active frontend instructions for the removed domain-specific research command and old worker, plus the old `/api/v1/lab/catalog` route. I replaced the command with the RAG-owned study workflow and moved the read-only route to artifact vocabulary rather than retaining a route alias.
+
+Biome reports two pre-existing informational `useTemplate` suggestions in an unrelated chunk-enrichment URL builder. They are not errors and were not part of this cutover; all formatting/lint gates pass.
+
+The frontend production build reports the existing bundle-size warning for a 505.85 kB JavaScript chunk. Typecheck/build pass; code splitting is a separate frontend performance concern and not caused by the small Evaluation page text change.
+
+### What I learned
+
+- Destructive cleanup must include database DDL, generated UI bundles, documentation examples and route vocabulary—not only Go packages.
+- A read-only domain catalog remains legitimate, but naming it as a laboratory obscures lifecycle ownership; artifact vocabulary makes the boundary explicit.
+- Short graph fuzz runs have low throughput because normalization is substantially more expensive than byte codecs; execution count must be reported rather than compared naively across targets.
+- Canonical custody is best proven by byte comparison around the real process runner, not by assuming read-only intent from interfaces.
+- Security closure needs both dependency vulnerability scans and semantic secret-canary tests; either alone misses important failure modes.
+
+### What was tricky to build
+
+The cutover absence test must assert retired identifiers without reintroducing those exact identifiers into active source scans. Tests construct retired names from fragments, skip test files when scanning ordinary source, and separately execute targeted negative registration/DDL/API tests. This preserves both repository-wide grep cleanliness and executable absence proof.
+
+Database cleanup deliberately changes only the fresh baseline. Prototype databases are disposable by policy, so adding a drop/copy migration would itself become compatibility code. Current immutable domain artifacts remain; scientific run lifecycle does not.
+
+The final gate spans two Go modules, generated TypeScript, a React build, SQLite schema introspection, HTTP route behavior, process-worker custody, product dependency isolation, fuzzing and external vulnerability data. Keeping each check explicit makes failures attributable rather than hiding them behind one opaque test command.
+
+### What warrants a second pair of eyes
+
+- Review whether the remaining legacy non-RAG `eval_*` workflow tables should be redesigned under a separate ticket; they are not the removed canonical-study lifecycle but their comment/history predates v2.
+- Review frontend code splitting for the existing >500 kB bundle warning.
+- Review production provider endpoint/credential constructors and model pricing before real-product deployment or cost claims.
+- Review the temporary sibling `replace` in the RAG module before independent publication.
+- Review scientific adjudication, holdouts and reranker/provider manifests under dedicated follow-up work; Phase 8 does not convert candidate evidence into a benchmark.
+
+### What should be done in the future
+
+- Publish the researchctl public laboratory SDK and replace the temporary relative module override.
+- Add audited production generator/embedder/reranker adapters with exact server/model/tokenizer/request/price manifests.
+- Create separate tickets for human adjudication/holdouts, untrusted-worker sandboxing, durable dependent preparation jobs and frontend bundle splitting.
+- Do not reopen RESEARCHCTL-014 to add compatibility paths; new semantics require current operator/contract evolution.
+
+### Code review instructions
+
+- Start with the deletion in `internal/db/db.go` and baseline test in `internal/db/migrations_test.go`.
+- Review the artifact route rename across `internal/api`, `web/src/services/api.ts`, Evaluation page and generated `internal/web/dist/index.html`.
+- Review `pkg/ragcontract/cutover_test.go`, fuzz additions and adapter byte-integrity/measurement assertions.
+- Read the six final guides from the README in order; verify all help slugs resolve.
+- Validate with:
+
+  ```bash
+  scripts/09-phase8-acceptance.sh
+  docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30
+  ```
+
+### Technical details
+
+The final acceptance script runs full `go test ./...` and `go test -race ./...` in both researchctl and RAG, plus `GOWORK=off` tests, vet, pinned golangci-lint, govulncheck, schema checks, five fuzz targets, DTS generation, frontend checks, product/study profiles, dependency scans and historical-playground absence.
+
+The frozen measurements are engineering observations on the stated machine. Product and study fixtures use no paid provider; the ten-cell TTC matrix uses deterministic fixture providers and remains candidate/non-benchmark evidence.
 
 ## Related
 

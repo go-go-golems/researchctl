@@ -165,3 +165,15 @@ Phase 7: added strict prepared product execution, host-owned policies and trace 
 
 Published the dry-run-verified Phase 7 product runtime ticket bundle to /ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Phase 7 Product Runtime.pdf.
 
+
+## 2026-07-18
+
+Phase 8: removed retired database/route/UI surfaces, added repository-wide absence and fuzz/custody/measurement proof, passed full race/security/schema/DTS/frontend gates, and published final API/operator/study/cutover/onboarding docs (commits 8d77ac2 and 596cfb3).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/docs/guides/rag-v2-api-reference.md — Final canonical API map
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/db/db.go — Clean domain-artifact-only database baseline
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/cutover_test.go — Repository-wide retired surface absence enforcement
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter_test.go — Input byte integrity and canonical reconstruction measurement proof
+

@@ -13,10 +13,20 @@ DocType: design-doc
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/docs/guides/rag-operator-authoring.md
+      Note: Final operator extension process
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/docs/guides/rag-v2-api-reference.md
+      Note: Final implemented API reference
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/final-measurements-v1.json
+      Note: Final scientifically labeled engineering measurements
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/rag-sol2/study.js
       Note: Canonical five-variant replacement study
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/db/db.go
+      Note: Final clean database architecture
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
       Note: Current pure Goja RAG module to cut over to v2
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/cutover_test.go
+      Note: Final destructive absence gate
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/rank.go
       Note: Canonical retrieval collapse fusion and hydration semantics
     - Path: repo://pkg/lab/runtime.go
@@ -39,6 +49,7 @@ LastUpdated: 2026-07-17T14:05:00.591780915-04:00
 WhatFor: Guide implementation of the v2 RAG contracts, Go compiler, Goja authoring API, RAG-owned researchctl integration, worker operators, product runtime, rag-sol2 semantic extraction and deletion, and validation suite.
 WhenToUse: Use when reviewing the v2 API, implementing any phase, adding an operator or provider, adapting a RAG product, creating a benchmark matrix, or deciding whether behavior belongs in JavaScript, Go domain code, the worker, or researchctl core.
 ---
+
 
 
 
@@ -1483,6 +1494,8 @@ Add a Go API that loads `rag-product-plan/v2`, binds compatible prepared artifac
 
 Add fuzzing, property tests, security scans, performance baselines, help pages, API reference, operator authoring guide, and destructive cutover/removal guide. Run full tests, race, vet, pinned linters, schema validation, and doc examples. Publish bundle.
 
+**Completed:** the clean disposable database baseline contains no competing experiment lifecycle objects, the artifact catalog moved to a lifecycle-neutral read-only route, and repository-wide cutover tests/searches cover retired packages, APIs, schemas, protocols, commands, routes, database objects and generated declarations. Full active/standalone tests, full race, vet, pinned lint, schema/DTS/frontend checks, five fuzz targets, input byte-integrity and canonical export reconstruction, product/study measurements, and govulncheck passed. Final API, operator, product, study, cutover and onboarding guides are committed and discoverable through CLI help where applicable.
+
 ## 19. Intern implementation guide
 
 ### 19.1 Start here
@@ -1839,7 +1852,7 @@ Contract placement is no longer open: `rag-evaluation-system/pkg/ragcontract` is
 
 1. Should study execution support dependent build/query cells in one scheduler graph? Recommendation: defer; first run preparation and evaluation in one cell or consume prebuilt immutable artifacts.
 2. Which exact representation summary schema becomes normative beyond the sol2 `transcript-rag-summary/v1` example? Recommendation: operator-specific output schema, not a universal summary object.
-3. Which product host should be the first reference integration? Recommendation: a small standard-library HTTP adapter outside `pkg/lab`.
+3. Which product host should be the first reference integration? **Resolved:** `cmd/rag-product-server` is the standard-library HTTP reference outside researchctl and `pkg/lab`.
 4. How are provider prices frozen for cost metrics? Recommendation: an immutable price-table manifest with effective date and currency.
 5. Should full trace store generated text inline or by artifact reference? Recommendation: configurable artifact-backed text with digest; full scientific traces must remain reconstructable.
 6. What minimum adjudication process qualifies a dataset as `adjudicated`? This requires a separate scientific-method ticket.

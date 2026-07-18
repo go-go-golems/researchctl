@@ -83,9 +83,9 @@ immutable corpus/chunks/raw representations
 
 Generated representation, embedding, retrieval, fusion, hydration, reranking, generation, evaluation, and prepared product execution semantics are now native.
 
-## Implemented through Phase 7
+## Implemented through Phase 8
 
-The RAG repository now contains the canonical v2 contracts/compiler, pure Go/JavaScript authoring model, native operator registry, immutable materialization artifacts, shared static preparation, query-local topological execution, target-aware evaluators, authoritative traces, `researchctl-runner-stdio/v1` worker, public-SDK researchctl adapter, RAG-owned study/preview commands, and a researchctl-independent prepared product runtime. A standard-library HTTP host demonstrates strict online request, citation, timeout, concurrency, trace, and failure policies. Product qualification freezes exact deployment manifests into a byte-equivalent study pipeline.
+The RAG repository now contains the canonical v2 contracts/compiler, pure Go/JavaScript authoring model, native operator registry, immutable materialization artifacts, shared static preparation, query-local topological execution, target-aware evaluators, authoritative traces, `researchctl-runner-stdio/v1` worker, public-SDK researchctl adapter, RAG-owned study/preview commands, and a researchctl-independent prepared product runtime. A standard-library HTTP host demonstrates strict online request, citation, timeout, concurrency, trace, and failure policies. Product qualification freezes exact deployment manifests into a byte-equivalent study pipeline. Final cutover gates remove competing database/routes/UI/runtime surfaces and enforce schema, generated declaration, fuzz, race, security, frontend, custody and dependency invariants.
 
 Researchctl is now fully domain-neutral: its former RAG packages, command, schemas, help pages, examples, and registrations were destructively removed. RAG catalog aliases and manifest lineage live only in `rag-evaluation-system`.
 
@@ -101,7 +101,7 @@ This ticket began as architecture/design and now tracks implementation. It does 
 - Normalization probe: complete and deterministic.
 - Ticket bookkeeping, validation, and reMarkable publication: complete.
 - Greenfield simplification audit: complete; the target has one RAG-owned contract, API, adapter, CLI, and worker over researchctl's domain-neutral laboratory/process protocol, with destructive prototype deletion.
-- Implementation: active; Phases 0–7 are complete. Phase 8 final hardening/documentation is next.
+- Implementation: complete; Phases 0–8 and all acceptance gates are closed.
 - Detailed implementation ledger: eight phases plus baseline gates in `tasks.md`.
 
 ## Tasks

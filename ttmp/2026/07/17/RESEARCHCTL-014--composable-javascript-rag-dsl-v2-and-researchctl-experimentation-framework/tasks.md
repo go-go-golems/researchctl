@@ -158,18 +158,18 @@
 
 ## Phase 8 — Final destructive cleanup, hardening, documentation, and delivery
 
-- [ ] Remove retired RAG experiment tables, indexes, triggers, columns, and migrations; establish one clean disposable database baseline. <!-- t:p801 -->
-- [ ] Remove retired schemas, golden files, TypeScript declarations, commands, help pages, examples, routes, hooks, registrations, environment flags, and package directories. <!-- t:p802 -->
-- [ ] Add repository-wide negative searches/tests for every retired API, schema, protocol, command, route, table, and package. <!-- t:p803 -->
-- [ ] Verify no compatibility aliases, converters, dual readers/runners, deprecation paths, or dormant archived runtime code remain. <!-- t:p804 -->
-- [ ] Run full `go test ./...` with active workspace and `GOWORK=off` where supported in researchctl and RAG. <!-- t:p805 -->
-- [ ] Run targeted/full race tests, `go vet`, pinned linters, schema checks, DTS generation, frontend checks if affected, and security scans. <!-- t:p806 -->
-- [ ] Run canonicalization/decoder/graph/manifest fuzz smoke and record execution counts. <!-- t:p807 -->
-- [ ] Prove read-only inputs remain byte-identical and export/import reconstruction remains canonical. <!-- t:p808 -->
-- [ ] Record final storage, latency, artifact, trace-size, and cost measurements for product and study fixtures. <!-- t:p809 -->
-- [ ] Write final API reference, operator authoring guide, product guide, study playbook, destructive cutover guide, and intern onboarding. <!-- t:p810 -->
-- [ ] Relate all material source files, update index/glossary/changelog/tasks, and complete the detailed diary with review instructions. <!-- t:p811 -->
-- [ ] Run `docmgr doctor` cleanly and validate all ticket frontmatter. <!-- t:p812 -->
+- [x] Remove retired RAG experiment tables, indexes, triggers, columns, and migrations; establish one clean disposable database baseline. <!-- t:p801 -->
+- [x] Remove retired schemas, golden files, TypeScript declarations, commands, help pages, examples, routes, hooks, registrations, environment flags, and package directories. <!-- t:p802 -->
+- [x] Add repository-wide negative searches/tests for every retired API, schema, protocol, command, route, table, and package. <!-- t:p803 -->
+- [x] Verify no compatibility aliases, converters, dual readers/runners, deprecation paths, or dormant archived runtime code remain. <!-- t:p804 -->
+- [x] Run full `go test ./...` with active workspace and `GOWORK=off` where supported in researchctl and RAG. <!-- t:p805 -->
+- [x] Run targeted/full race tests, `go vet`, pinned linters, schema checks, DTS generation, frontend checks if affected, and security scans. <!-- t:p806 -->
+- [x] Run canonicalization/decoder/graph/manifest fuzz smoke and record execution counts. <!-- t:p807 -->
+- [x] Prove read-only inputs remain byte-identical and export/import reconstruction remains canonical. <!-- t:p808 -->
+- [x] Record final storage, latency, artifact, trace-size, and cost measurements for product and study fixtures. <!-- t:p809 -->
+- [x] Write final API reference, operator authoring guide, product guide, study playbook, destructive cutover guide, and intern onboarding. <!-- t:p810 -->
+- [x] Relate all material source files, update index/glossary/changelog/tasks, and complete the detailed diary with review instructions. <!-- t:p811 -->
+- [x] Run `docmgr doctor` cleanly and validate all ticket frontmatter. <!-- t:p812 -->
 - [ ] Dry-run, upload, and confirm the final updated ticket bundle on reMarkable. <!-- t:p813 -->
 - [ ] Commit final docs/hardening in each affected repository and report exact commit hashes and unresolved scientific follow-ups. <!-- t:p814 -->
 

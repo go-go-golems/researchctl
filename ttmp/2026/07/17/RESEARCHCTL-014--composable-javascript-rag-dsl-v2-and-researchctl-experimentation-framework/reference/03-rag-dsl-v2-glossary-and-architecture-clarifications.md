@@ -37,7 +37,7 @@ WhenToUse: Read alongside the primary design whenever discussing repository boun
 
 ## Purpose and status
 
-This note answers the architecture-review questions raised after the first RESEARCHCTL-014 design pass. It also corrects three conservative assumptions in the original guide now that the project is confirmed to be greenfield/prototype work with no backwards-compatibility obligation:
+This note answers the architecture-review questions raised after the first RESEARCHCTL-014 design pass and records the final implemented vocabulary after Phases 0–8. It also corrects three conservative assumptions in the original guide now that the greenfield cutover is complete:
 
 1. **Keep researchctl fully RAG-independent.** The RAG repository owns the dependency-light contract, compiler, operator vocabulary, trace semantics, RAG-to-researchctl adapter, CLI, and worker. The adapter imports researchctl's public generic SDK; researchctl imports nothing from RAG.
 2. **Use `rag-pipeline` rather than `rag-retrieval` as the researchctl domain name** if one execution may include preparation, retrieval, reranking, generation, and evaluation.
@@ -54,8 +54,8 @@ Treat the three repositories as follows:
 | Repository | Permanent role | Must not own |
 |---|---|---|
 | `researchctl` | Fully domain-neutral scientific control plane, public laboratory SDK, opaque execution envelope, generic process runner, artifact custody, export/import | Any RAG contract import, RAG adapter, RAG command/help/example, representation semantics, provider/index implementation, RAG-specific lifecycle table |
-| `rag-evaluation-system` | Canonical RAG domain contract, Go compiler, Goja DSL, operator registry, RAG-owned researchctl adapter/CLI, execution engine, providers, trace/metric semantics, observation-only worker | Researchctl run IDs, attempts, SQLite lifecycle, timestamps, retry authority |
-| `rag-sol2` | Prototype/evidence source and temporary parity oracle; later, pure study/example specs if still useful | A second production runtime, database, provider authority, generation/index lifecycle |
+| `rag-evaluation-system` | Canonical RAG domain contract, compiler, Goja DSL, native operators/engine, RAG-owned researchctl adapter/CLI/worker, product runtime/host, manifests, traces and metrics | Researchctl run IDs, attempts, SQLite lifecycle, timestamps, retry authority |
+| `rag-sol2` | Historical evidence in Git/ticket history only | Any executable runtime, active provider/cache/index/evaluation path, or compatibility authority |
 
 ### Recommended dependency direction
 
@@ -63,21 +63,27 @@ Treat the three repositories as follows:
 rag-evaluation-system
   ├─ pkg/ragcontract            (pure DTOs/codecs; no researchctl import)
   ├─ pkg/ragcompiler            (authoring model → normalized IR/targets)
-  ├─ pkg/ragengine              (operator implementations)
+  ├─ pkg/ragoperators           (native versioned behavior)
+  ├─ pkg/ragengine              (graph and prepared execution)
   ├─ pkg/researchctladapter     (imports ragcontract + researchctl public SDK)
+  ├─ pkg/ragproduct             (online lifecycle; no researchctl import)
   ├─ pkg/gojamodules/rag        (Goja authoring projection)
-  ├─ cmd/rag-eval               (study/preview/product commands)
-  └─ cmd/rag-worker             (generic-protocol observation worker)
+  ├─ cmd/rag-eval               (study/preview commands)
+  ├─ cmd/rag-worker             (generic-protocol observation worker)
+  └─ cmd/rag-product-server     (standard-library reference host)
 
 researchctl
   ├─ pkg/lab                    (domain-neutral laboratory SDK)
   ├─ pkg/lab/processrunner      (generic opaque-domain process runner)
   └─ experiment execute-spec   (optional generic command)
 
-rag-sol2
-  ├─ study.js              (pure authoring, optional after cutover)
-  ├─ inputs.json           (immutable references)
-  └─ parity fixtures       (minimal temporary cutover evidence)
+rag-evaluation-system/experiments/rag-sol2
+  ├─ study.js              (pure canonical five-variant authoring)
+  ├─ inputs.json           (immutable candidate references)
+  └─ candidate-result.json (non-benchmark parity/execution evidence)
+
+rag-sol2 repository
+  └─ ticket/Git history only (no active playground runtime)
 ```
 
 The dependency arrow should be:
