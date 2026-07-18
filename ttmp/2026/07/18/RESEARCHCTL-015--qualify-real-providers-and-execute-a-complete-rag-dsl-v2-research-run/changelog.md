@@ -42,3 +42,11 @@ P4.1: added the thin Geppetto-to-ragoperators reranker adapter with complete chu
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/go.mod — Pin merged Geppetto reranker revision for module-isolated builds
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker.go — RAG domain adapter
+
+## 2026-07-18
+
+P0.5: froze initial exact model, prompt, schema, sampling, truncation, tokenization, and unknown-cost policy for the candidate profile.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/03-initial-provider-policy.md — Phase 0 policy freeze

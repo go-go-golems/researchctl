@@ -10,7 +10,7 @@
 - [x] P0.2 Probe the available structured-generation service and capture exact server and model revision evidence <!-- t:wu9b -->
 - [x] P0.3 Probe the available reranking service and freeze its exact request and response protocol <!-- t:motw -->
 - [x] P0.4 Choose the first embedding, generation, and reranking adapters and record the decision <!-- t:6yhc -->
-- [ ] P0.5 Freeze prompt templates, output schemas, sampling, tokenization, truncation, and pricing policy <!-- t:sbg2 -->
+- [x] P0.5 Freeze prompt templates, output schemas, sampling, tokenization, truncation, and pricing policy <!-- t:sbg2 -->
 - [ ] P1.1 Add strict rag-provider-host-config/v1 decoding and path resolution <!-- t:o9jh -->
 - [ ] P1.2 Add exact file-backed model and prompt manifest registries <!-- t:i9af -->
 - [ ] P1.3 Add the non-fixture JSON Schema registry and validator <!-- t:gakp -->
