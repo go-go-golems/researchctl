@@ -120,3 +120,14 @@ Phase 4 complete: native v2 operators, immutable materialization lineage, topolo
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Generic protocol worker boundary
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/engine.go — Native execution authority
 
+
+## 2026-07-17
+
+Phase 5 complete: RAG-owned public-SDK adapter, verified manifest envelopes, TTC alias resolution, study/preview CLI, real scratch laboratory preview, and destructive removal of all researchctl RAG surfaces (researchctl 222862a; RAG 5356822 and 2a049db).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/validation.go — Domain-neutral trace contract
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/cmds/study/command.go — RAG-owned study lifecycle UX
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go — RAG-to-generic specification boundary
+

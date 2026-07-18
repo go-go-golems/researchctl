@@ -83,9 +83,11 @@ immutable corpus/chunks/raw representations
 
 Compile generated representation descriptors but capability-reject live generation until frozen representation-set inputs work. Then add native generation, reranking, full study execution, rag-sol2 parity, and product runtime in separate phases.
 
-## Implemented through Phase 4
+## Implemented through Phase 5
 
-The RAG repository now contains the canonical v2 contracts/compiler, pure Go/JavaScript authoring model, native operator registry, immutable materialization artifacts, topological execution engine, requested evaluators, authoritative traces, and `researchctl-runner-stdio/v1` worker. The raw BM25 vertical slice runs in process and through the external worker; generated representation, embedding, vector, reranking, and answer operators are provider-bound through strict manifests and explicit failure semantics.
+The RAG repository now contains the canonical v2 contracts/compiler, pure Go/JavaScript authoring model, native operator registry, immutable materialization artifacts, topological execution engine, requested evaluators, authoritative traces, `researchctl-runner-stdio/v1` worker, public-SDK researchctl adapter, and RAG-owned study/preview commands. The raw BM25 vertical slice runs in process and through a real researchctl scratch laboratory; generated representation, embedding, vector, reranking, and answer operators are provider-bound through strict manifests and explicit failure semantics.
+
+Researchctl is now fully domain-neutral: its former RAG packages, command, schemas, help pages, examples, and registrations were destructively removed. RAG catalog aliases and manifest lineage live only in `rag-evaluation-system`.
 
 ## Scientific status
 
@@ -99,7 +101,7 @@ This ticket began as architecture/design and now tracks implementation. It does 
 - Normalization probe: complete and deterministic.
 - Ticket bookkeeping, validation, and reMarkable publication: complete.
 - Greenfield simplification audit: complete; the target has one RAG-owned contract, API, adapter, CLI, and worker over researchctl's domain-neutral laboratory/process protocol, with destructive prototype deletion.
-- Implementation: active; Phases 0–4 are complete and Phase 5 researchctl adapter plus RAG-owned study/preview CLI integration is next.
+- Implementation: active; Phases 0–5 are complete and Phase 6 rag-sol2 parity extraction plus competing prototype deletion is next.
 - Detailed implementation ledger: eight phases plus baseline gates in `tasks.md`.
 
 ## Tasks

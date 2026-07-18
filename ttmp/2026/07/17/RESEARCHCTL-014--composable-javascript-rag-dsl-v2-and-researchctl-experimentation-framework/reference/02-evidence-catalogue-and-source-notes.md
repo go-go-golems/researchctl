@@ -21,8 +21,6 @@ RelatedFiles:
       Note: Controlled study matrix correctness gates and cost measures
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/2026-07-09--transcript-rag-sol2/ttmp/2026/07/10/TRANSCRIPT-RAG-SUMMARIZATION--multi-representation-transcript-rag-with-summaries/scripts/playground/verbs/lib/rag.js
       Note: Prototype unit chunk representation generation and identity behavior
-    - Path: repo://pkg/rag/spec/validation.go
-      Note: Concrete v1 capability honesty and unsupported behavior evidence
 ExternalSources:
     - https://unifiedjs.com/learn/guide/using-unified/
     - https://www.langchain.com/blog/langchain-expression-language
@@ -41,6 +39,7 @@ LastUpdated: 2026-07-17T14:16:31.634749607-04:00
 WhatFor: Verify the design guide's claims and give implementers direct entry points into the code and source material that shaped each decision.
 WhenToUse: Read before reviewing the v2 contract, implementing a compiler or builder, changing the worker protocol, or adapting rag-sol2 experiments.
 ---
+
 
 
 # Evidence catalogue and source notes

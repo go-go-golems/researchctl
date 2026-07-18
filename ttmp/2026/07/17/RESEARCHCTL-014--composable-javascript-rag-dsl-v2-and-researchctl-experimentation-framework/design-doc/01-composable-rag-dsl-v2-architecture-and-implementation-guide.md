@@ -23,10 +23,6 @@ RelatedFiles:
       Note: Current Go-backed RAG authoring builder and validation base
     - Path: repo://pkg/lab/runtime.go
       Note: Domain-neutral runner and observation ownership boundary preserved by the v2 design
-    - Path: repo://pkg/rag/labrunner/runner.go
-      Note: Existing adapter is evidence for the observation boundary; its v1-specific implementation is replaced
-    - Path: repo://pkg/rag/spec/types.go
-      Note: Current prototype contract is gap evidence only; the new canonical contract replaces it
 ExternalSources:
     - https://unifiedjs.com/learn/guide/using-unified/
     - https://www.langchain.com/blog/langchain-expression-language
@@ -45,6 +41,7 @@ LastUpdated: 2026-07-17T14:05:00.591780915-04:00
 WhatFor: Guide implementation of the v2 RAG contracts, Go compiler, Goja authoring API, RAG-owned researchctl integration, worker operators, product runtime, rag-sol2 semantic extraction and deletion, and validation suite.
 WhenToUse: Use when reviewing the v2 API, implementing any phase, adding an operator or provider, adapting a RAG product, creating a benchmark matrix, or deciding whether behavior belongs in JavaScript, Go domain code, the worker, or researchctl core.
 ---
+
 
 
 # Composable RAG DSL v2 Architecture and Implementation Guide

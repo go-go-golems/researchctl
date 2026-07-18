@@ -109,22 +109,22 @@
 
 ## Phase 5 — RAG-owned researchctl adapter, study CLI, and end-to-end laboratory execution
 
-- [ ] Implement `pkg/researchctladapter` importing only public researchctl packages plus canonical RAG packages. <!-- t:p501 -->
-- [ ] Wrap one normalized RAG execution in generic `lab.ExecutionIdentity`/`SpecificationRecord` with opaque domain config. <!-- t:p502 -->
-- [ ] Resolve TTC/RAG catalog aliases into generic verified artifact refs before laboratory submission. <!-- t:p503 -->
-- [ ] Keep digest/size/path custody generic in researchctl and validate RAG manifest lineage inside the RAG worker. <!-- t:p504 -->
-- [ ] Implement RAG-side worker/domain capability checks before run allocation and worker-side revalidation. <!-- t:p505 -->
-- [ ] Add `rag-eval study validate`, `study explain`, `study compile`, `study run`, and `preview` commands. <!-- t:p506 -->
-- [ ] Execute stable study cells and replicates through researchctl without any RAG command/package in researchctl. <!-- t:p507 -->
-- [ ] Map generic worker frames to complete RAG observations and required measures. <!-- t:p508 -->
-- [ ] Preserve partial traces/artifacts on failure and researchctl-owned attempt/run terminal semantics. <!-- t:p509 -->
-- [ ] Add run/export/import/export canonical byte-identity tests for RAG v2. <!-- t:p510 -->
-- [ ] Add one-query preview runs in scratch projects without JavaScript lifecycle APIs. <!-- t:p511 -->
-- [ ] Add cancellation, timeout, retry, launch failure, secret redaction, artifact traversal, and malformed input tests across the real process boundary. <!-- t:p512 -->
-- [ ] Prove researchctl `go list -deps`, source, commands, docs, schemas, and tests contain no rag-evaluation-system dependency or RAG-specific surface. <!-- t:p513 -->
-- [ ] Delete researchctl `pkg/rag/spec`, `pkg/rag/experimentjs`, `pkg/rag/labrunner`, RAG commands/help/examples, and their tests. <!-- t:p514 -->
-- [ ] Run full tests/race/vet/lint in both repositories and rerun generic non-RAG worker conformance. <!-- t:p515 -->
-- [ ] Update diary/changelog and commit the RAG adapter/CLI plus researchctl destructive cleanup in focused cross-repository commits. <!-- t:p516 -->
+- [x] Implement `pkg/researchctladapter` importing only public researchctl packages plus canonical RAG packages. <!-- t:p501 -->
+- [x] Wrap one normalized RAG execution in generic `lab.ExecutionIdentity`/`SpecificationRecord` with opaque domain config. <!-- t:p502 -->
+- [x] Resolve TTC/RAG catalog aliases into generic verified artifact refs before laboratory submission. <!-- t:p503 -->
+- [x] Keep digest/size/path custody generic in researchctl and validate RAG manifest lineage inside the RAG worker. <!-- t:p504 -->
+- [x] Implement RAG-side worker/domain capability checks before run allocation and worker-side revalidation. <!-- t:p505 -->
+- [x] Add `rag-eval study validate`, `study explain`, `study compile`, `study run`, and `preview` commands. <!-- t:p506 -->
+- [x] Execute stable study cells and replicates through researchctl without any RAG command/package in researchctl. <!-- t:p507 -->
+- [x] Map generic worker frames to complete RAG observations and required measures. <!-- t:p508 -->
+- [x] Preserve partial traces/artifacts on failure and researchctl-owned attempt/run terminal semantics. <!-- t:p509 -->
+- [x] Add run/export/import/export canonical byte-identity tests for RAG v2. <!-- t:p510 -->
+- [x] Add one-query preview runs in scratch projects without JavaScript lifecycle APIs. <!-- t:p511 -->
+- [x] Add cancellation, timeout, retry, launch failure, secret redaction, artifact traversal, and malformed input tests across the real process boundary. <!-- t:p512 -->
+- [x] Prove researchctl `go list -deps`, source, commands, docs, schemas, and tests contain no rag-evaluation-system dependency or RAG-specific surface. <!-- t:p513 -->
+- [x] Delete researchctl `pkg/rag/spec`, `pkg/rag/experimentjs`, `pkg/rag/labrunner`, RAG commands/help/examples, and their tests. <!-- t:p514 -->
+- [x] Run full tests/race/vet/lint in both repositories and rerun generic non-RAG worker conformance. <!-- t:p515 -->
+- [x] Update diary/changelog and commit the RAG adapter/CLI plus researchctl destructive cleanup in focused cross-repository commits. <!-- t:p516 -->
 
 ## Phase 6 — rag-sol2 semantic parity, canonical study, and destructive runtime deletion
 

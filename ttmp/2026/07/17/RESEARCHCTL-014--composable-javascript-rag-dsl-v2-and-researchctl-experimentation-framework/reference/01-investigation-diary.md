@@ -13,6 +13,10 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/cmds/preview/command.go
+      Note: One-query scratch/existing-project preview UX (commit 2a049db)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/cmds/study/command.go
+      Note: RAG-owned study validate/explain/compile/run UX (commit 2a049db)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go
       Note: RAG-owned researchctl-runner-stdio/v1 worker (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/examples/xgoja/rag-v2/xgoja.yaml
@@ -53,6 +57,12 @@ RelatedFiles:
       Note: Native versioned operator factory registry and duplicate rejection (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go
       Note: Generated/raw representation lineage, caching, schema validation, embeddings, and artifacts (commit ede0374)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go
+      Note: RAG execution wrapping, input staging, and public laboratory contract mapping (commit 5356822)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go
+      Note: Capability preflight, generic command execution, canonical reconstruction (commit 5356822)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/ttc.go
+      Note: RAG-owned TTC catalog materialization and unit relevance identities (commit 5356822)
     - Path: repo://cmd/researchctl/cmds/external_experiment.go
       Note: Generic serialized execute-spec CLI (commit efdfaac)
     - Path: repo://examples/process-runner-echo/main.go
@@ -67,6 +77,8 @@ RelatedFiles:
       Note: Strict process execution frame dispatch artifact custody and secret guard (commit efdfaac)
     - Path: repo://pkg/lab/processrunner/types.go
       Note: Generic stdio v1 protocol and opaque worker contracts (commit efdfaac)
+    - Path: repo://pkg/lab/validation.go
+      Note: Generic slash-version trace-kind support after RAG deletion (commit 222862a)
     - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/design-doc/01-composable-rag-dsl-v2-architecture-and-implementation-guide.md
       Note: Primary design produced by the investigation
     - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/reference/02-evidence-catalogue-and-source-notes.md
@@ -75,12 +87,15 @@ RelatedFiles:
       Note: Executable normalization and matrix identity design probe
     - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/05-phase4-acceptance.sh
       Note: Reproducible Phase 4 acceptance gate
+    - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/06-phase5-acceptance.sh
+      Note: Cross-repository Phase 5 acceptance and real preview
 ExternalSources: []
 Summary: Chronological research diary for the composable JavaScript RAG DSL v2 design, including source review, repository inventories, normalization experiment, design decisions, failures, and review instructions.
 LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 
@@ -1738,6 +1753,170 @@ Reranking needed an uncompromising boundary: model manifest tokenization/truncat
 The committed native runtime revision is `ede0374080ea9643f2ea2ab9b2ab6ae0a00ed5d9`. Three repeated raw-BM25 benchmark samples before commit measured `7.386579 ms`, `5.526608 ms`, and `4.934519 ms` per operation at approximately `581–584 KB/op` and `8096–8097 allocs/op`; the post-commit acceptance sample measured `0.943074 ms/op`, `585660 B/op`, and `8083 allocs/op`. These are smoke-fixture measurements, not production claims. The automated smoke budget is five seconds and one MiB of emitted artifacts.
 
 The worker advertises runner version `rag-worker/v2`, protocol `researchctl-runner-stdio/v1`, and exactly one domain/schema pair: `rag-pipeline` / `rag-pipeline/v2`. Query traces use exactly `rag-query-trace/v2`.
+
+## Step 14: Add the RAG-owned researchctl adapter, study CLI, preview, and destructive researchctl cleanup
+
+Phase 5 completed the dependency inversion designed earlier. `rag-evaluation-system/pkg/researchctladapter` now resolves RAG inputs, wraps one canonical execution in researchctl's public generic contracts, probes worker capabilities before allocation, invokes `experiment execute-spec`, and reconstructs canonical specifications from run exports. Researchctl retains no RAG package, command, schema, help page, example, registration, dependency, or vocabulary.
+
+The RAG CLI now owns study validation, explanation, compilation, execution, and one-query previews. A real TTC catalog preview successfully created a scratch researchctl project, staged verified corpus/evaluation envelopes, ran the native worker, persisted complete generic observations, and closed successfully without any JavaScript lifecycle API.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 5"
+
+**Assistant interpretation:** Implement and close every Phase 5 adapter, CLI, integration, cleanup, security, round-trip, validation, documentation, and commit task.
+
+**Inferred user intent:** Establish the final cross-repository boundary: RAG owns all domain semantics and user experience, while researchctl remains a reusable domain-neutral laboratory and lifecycle authority.
+
+**Commit (researchctl cleanup):** `222862ab4450d76d794a505a767ba78f453f9d0d` — "researchctl: remove domain-specific RAG runtime"
+
+**Commit (adapter/worker):** `5356822659a7e62acf1e82fe71d1efdf25dd916f` — "rag: add researchctl adapter and verified input envelopes"
+
+**Commit (CLI/help/examples):** `2a049db2742378febb8e24b3d30668fd99571ef6` — "rag-eval: add study and preview commands"
+
+### What I did
+
+- Added `pkg/researchctladapter`, whose production code imports only public `researchctl/pkg/lab` contracts plus canonical RAG packages and ordinary standard/provider dependencies.
+- Mapped `rag-pipeline-execution/v2` to generic `lab.ExecutionIdentity` and `SpecificationRecord` values with opaque canonical domain config, stable factors, requested measures, generic verified input refs, provenance, and labels.
+- Added file-envelope staging under researchctl artifact custody and a WAL-aware, query-only TTC catalog resolver that materializes canonical source records and evaluation queries before submission.
+- Added explicit `CorpusArtifact` and `EvaluationArtifact` envelopes with manifest digests, counts, policies, and corpus-to-evaluation lineage; the worker validates bytes, bindings, dataset identity, and lineage before execution.
+- Added worker capability preflight for exact protocol, runner identity/version, and sole `rag-pipeline/v2` domain advertisement before researchctl allocates a run; worker-side checks remain authoritative after launch.
+- Added `rag-eval study validate`, `study explain`, `study compile`, and `study run` commands.
+- Added top-level `rag-eval preview`, including factor/variant selection, one-query candidate dataset creation, existing-project execution, and automatic persistent scratch project/laboratory creation.
+- Added canonical specification writing, ordered cell/replicate execution through `researchctl experiment execute-spec`, and export reconstruction identity tests.
+- Added real process-boundary tests for complete observations, manifest-lineage rejection, capability/launch failure, cancellation, and preservation of already-recorded artifacts.
+- Added a runnable raw-BM25 study and TTC catalog input example plus discoverable Glazed help pages for study and preview workflows.
+- Deleted researchctl's `pkg/rag/spec`, `pkg/rag/experimentjs`, `pkg/rag/labrunner`, `run-rag` command, RAG tests, schemas, docs, examples, and duplicated xgoja help pages.
+- Generalized researchctl trace-kind validation to accept versioned schema-like names containing `/`, with generic echo-run/export coverage.
+- Added and passed `scripts/06-phase5-acceptance.sh`, including a real one-query TTC preview through built researchctl/RAG binaries.
+
+### Why
+
+- Researchctl must preserve domain neutrality. It can verify generic files, frames, metrics, attempts, and runs without understanding corpus snapshots, relevance, fusion, or RAG traces.
+- Catalog aliases are authoring conveniences, not generic laboratory identities. The RAG adapter resolves and materializes them before submission.
+- A file digest proves artifact custody, while a manifest digest proves domain identity. Keeping both prevents confusing transport bytes with scientific lineage.
+- Preview must exercise the same compiler, worker, and laboratory path as studies; a JavaScript `.run()` shortcut would create a second unrecorded lifecycle.
+- Capability mismatch should fail before run allocation, while every semantic and lineage check is repeated inside the worker after generic path/digest verification.
+
+### What worked
+
+- The adapter's in-process public process-runner integration emitted events, verified artifacts, metrics, `rag-query-trace/v2`, and completion, then reconstructed the exact canonical specification bytes from the export.
+- Cancellation after the first worker artifact returned an error while preserving the artifact already accepted by the generic sink.
+- TTC aliases resolved the frozen corpus and candidate baseline dataset into generic content-addressed envelope refs; relevant document revisions were deterministically converted to the exact unit IDs produced by `units.identity/v1`.
+- `rag-eval study validate` expanded the raw example to one valid stable cell.
+- The real preview completed successfully with specification `sha256:a7a45494da38d5db53ea33ddafcb0175457e7f8afc0e4a766bf1484c42399b40` in a generated scratch project.
+- Glazed help resolved both `rag-study-workflow` and `rag-preview-workflow` by slug.
+- Repository-wide negative scans found no RAG vocabulary, package, schema, command, example, help page, or dependency outside researchctl ticket history.
+- Full tests, standalone tests, targeted race tests, vet, pinned golangci-lint, repository hooks, generic non-RAG process-runner conformance, and Phase 5 acceptance all passed.
+
+### What didn't work
+
+The first adapter compilation exposed an incorrect pointer assumption and an incorrect source-metadata type:
+
+```text
+pkg/researchctladapter/run.go:154:24: invalid operation: cannot indirect execution (variable of struct type ragcontract.PipelineExecution)
+pkg/researchctladapter/ttc.go:126:21: cannot use map[string]string{…} (value of type map[string]string) as json.RawMessage value in assignment
+```
+
+I used the decoded execution value directly and canonicalized TTC metadata into `json.RawMessage`.
+
+The first wrapped specification used the RAG factor-selection array directly, but researchctl intentionally requires generic factors to be an object:
+
+```text
+factors: JSON object is required
+```
+
+I converted selections to a stable map keyed by factor ID while leaving the original typed selections inside opaque domain config.
+
+The first real laboratory run reached the engine and preserved six large artifacts, then failed when researchctl rejected the canonical slash-version trace kind:
+
+```text
+invalid trace kind "rag-query-trace/v2"
+```
+
+Both the public export validator and SQLite sink used a name pattern intended for metric/event names. I added a generic trace-kind pattern permitting `/`, added non-RAG `echo-trace/v1` integration coverage, and reran the real preview successfully.
+
+The first scratch preview project used an invalid project ID:
+
+```text
+invalid_project_id id RAG-PREVIEW project id must match ^PRJ-[A-Z0-9][A-Z0-9._-]{2,63}$
+```
+
+I changed it to `PRJ-RAG-PREVIEW` and kept all other generated graph IDs valid.
+
+Pinned lint found two toolchain-sensitive issues:
+
+```text
+pkg/lab/artifacts.go:333:35: inline: Constant reflect.Ptr should be inlined (govet)
+cmd/rag-lab-worker/main.go:236:9: S1016: should convert input ... instead of using struct literal
+```
+
+I used `reflect.Pointer` and a direct prototype filter conversion. The old worker remains scheduled for Phase 6 deletion; this was only needed to preserve a clean repository until then.
+
+The first acceptance run stopped because its own untracked script violated the researchctl clean-tree gate. I excluded only `scripts/06-phase5-acceptance.sh` before its documentation commit; after this step's commit, the ordinary clean-tree gate applies unchanged.
+
+After destructive deletion, `docmgr doctor` correctly found three stale relations to removed prototype files:
+
+```text
+missing_related_file — repo://pkg/rag/labrunner/runner.go
+missing_related_file — repo://pkg/rag/spec/types.go
+missing_related_file — repo://pkg/rag/spec/validation.go
+```
+
+I removed those relations from the design/evidence documents. Git history and the evidence prose retain the historical analysis; active RelatedFiles now point only to live paths, and doctor passes cleanly.
+
+### What I learned
+
+- Generic observation names and trace schema identifiers need different lexical policies; versioned trace kinds legitimately contain `/`.
+- Domain manifest identity and generic file digest are intentionally different and both must survive into their respective contracts.
+- TTC evaluation IDs cannot be copied directly into unit-target relevance. The adapter must reproduce the unitizer identity algorithm over immutable source records.
+- Capability probing is useful before allocation, but it cannot replace worker-side canonical config, manifest, and lineage validation.
+- Real process integration catches boundary errors that package tests miss; the slash trace-kind mismatch appeared only after events and artifacts reached the actual SQLite sink.
+
+### What was tricky to build
+
+The TTC adapter had to preserve three identities simultaneously: the historical catalog object ID, the canonical v2 manifest digest over materialized records, and the generic file digest over the complete envelope. The execution binding uses the manifest digest, while researchctl's input ref uses the file digest and size. The worker recomputes record digests and validates the evaluation parent against the bound corpus manifest.
+
+Run reconstruction required the reverse mapping without teaching researchctl any RAG. The adapter decodes opaque domain config, combines its domain manifest digests with the generic refs stored in the export, and calls the same wrapping function. Canonical JSON comparison then proves exact specification identity.
+
+Preview also had to avoid lifecycle leakage. It builds a candidate one-query evaluation envelope, re-expands the study so dataset identity changes the cell/specification identity, selects one cell, and executes through the same external command. Scratch projects remain on disk and are reported to the caller so evidence is not silently discarded.
+
+### What warrants a second pair of eyes
+
+- The RAG module currently uses a relative Go module replacement for the sibling researchctl checkout because the new public laboratory SDK commit has not been published as a module version. Replace it with a released/pushed pseudo-version before distributing the RAG repository independently.
+- Review TTC conversion of relevance cards to unit IDs before quality parity claims; Phase 5 proves deterministic execution, not adjudication correctness.
+- Review multi-query execution cost. The current engine rematerializes unit/chunk/representation/index artifacts per query, which is correct but inefficient for the 38-query TTC dataset.
+- Review whether study scripts should eventually export authoring values directly through a dedicated host loader. The current pure convention exports compiled `rag-study/v2` and the CLI replaces immutable inputs before re-expansion.
+- Review scratch-project retention policy; it intentionally preserves evidence, but a future explicit `--cleanup` option may be useful.
+
+### What should be done in the future
+
+- Phase 6 should freeze minimal rag-sol2 parity fixtures, compare each representation/retrieval variant once, and delete `cmd/rag-lab-worker`, `pkg/raglab`, and `Prototype*` DTOs.
+- Publish researchctl's public laboratory SDK and replace the temporary local module replacement.
+- Add shared preparation/index execution before larger study performance runs.
+- Keep preview datasets labeled candidate/preview and separate from adjudicated benchmark claims.
+
+### Code review instructions
+
+- Start with `pkg/researchctladapter/adapter.go`, `run.go`, and `ttc.go`.
+- Review `pkg/ragoperators/inputs.go` and `cmd/rag-worker/main.go` together for envelope and lineage revalidation.
+- Review `cmd/rag-eval/cmds/study` and `cmd/rag-eval/cmds/preview` for lifecycle ownership.
+- In researchctl, confirm the deletion commit and inspect only the generic trace-pattern changes in `pkg/lab/validation.go` and `internal/labsqlite/execution.go`.
+- Validate with:
+
+  ```bash
+  scripts/06-phase5-acceptance.sh
+  go test ./... -count=1
+  GOWORK=off go test ./... -count=1
+  go test -race ./pkg/ragcontract ./pkg/ragcompiler ./pkg/ragmodel ./pkg/ragoperators ./pkg/ragengine ./pkg/researchctladapter ./cmd/rag-worker ./cmd/rag-eval/cmds/study ./cmd/rag-eval/cmds/preview -count=1
+  go vet ./...
+  ```
+
+### Technical details
+
+The RAG adapter depends on researchctl's public module at cleanup revision `222862ab4450d76d794a505a767ba78f453f9d0d`. Its only researchctl production import is `github.com/go-go-golems/researchctl/pkg/lab`; integration tests additionally use public `pkg/lab/processrunner`. The dependency direction remains exclusively RAG to researchctl.
+
+The real preview acceptance uses corpus `sha256:be434a1422487d33e324b5f3833067dcc530efab2df0fea2f7e7bfa9ca86f409`, dataset `candidate:ttc-baseline-v1`, worker `rag-worker/v2`, protocol `researchctl-runner-stdio/v1`, domain `rag-pipeline/v2`, and trace kind `rag-query-trace/v2`.
 
 ## Related
 
