@@ -16,6 +16,7 @@ var (
 	domainPattern        = regexp.MustCompile(`^[a-z][a-z0-9-]{1,63}$`)
 	domainVersionPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,63}/v[1-9][0-9]*$`)
 	namePattern          = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,127}$`)
+	traceKindPattern     = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
 	rolePattern          = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,63}$`)
 	runIDPattern         = regexp.MustCompile(`^run_[0-9A-HJKMNP-TV-Z]{26}$`)
 	attemptIDPattern     = regexp.MustCompile(`^attempt_[0-9A-HJKMNP-TV-Z]{26}$`)
@@ -234,7 +235,7 @@ func ValidateRunExport(export RunExport) error {
 			}
 		}
 		for traceIndex, trace := range attempt.Traces {
-			if trace.Ordinal != int64(traceIndex+1) || !namePattern.MatchString(trace.Kind) || !validJSON(trace.Value) {
+			if trace.Ordinal != int64(traceIndex+1) || !traceKindPattern.MatchString(trace.Kind) || !validJSON(trace.Value) {
 				return fmt.Errorf("%s.traces[%d]: invalid ordinal, kind, or value", path, traceIndex)
 			}
 		}

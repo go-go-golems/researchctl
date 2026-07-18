@@ -78,7 +78,7 @@ researchctl apply <project> --out ./out     # write generated files safely
 researchctl check-done <id> --project <p>    # run completion rules for one entity
 researchctl render <report-id> --project <p>  # render a Markdown report
 researchctl experiment run <experiment.js> --project <project> --max-attempts 2 --timeout 30s
-researchctl experiment run-rag <experiment.js> --project <project> --inputs <inputs.json> --runner <worker>
+researchctl experiment execute-spec <specification.json> --project <project> --experiment-id <id> --runner-command <worker>
 researchctl lab runs list --project <project> --output json
 researchctl lab runs show <run-id> --project <project> --output json
 researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
@@ -122,31 +122,9 @@ Interactive go-go-goja and workbench runtimes may still expose direct `codesign.
 
 The older `experiment import-manifest --dry-run` command remains a codesign graph-patch preview during the later prototype cleanup phase. New authoritative evidence uses laboratory run links and canonical run exports.
 
-## RAG experiments
+## External domain workers
 
-`researchctl experiment run-rag` executes one pure `rag-retrieval-spec/v1` export through an explicit external worker. RAG owns retrieval, fusion, reranking, relevance, and query-trace semantics; the domain-neutral laboratory owns identities, attempts, retries, observation order, verified artifacts, and terminal state. The worker protocol is strict NDJSON and never gives the worker direct database authority.
-
-```bash
-researchctl lab init --project project.yaml
-researchctl experiment run-rag examples/lab/rag-retrieval.js \
-  --project project.yaml \
-  --experiment-id EXP-RAG \
-  --inputs examples/lab/rag-inputs.json \
-  --ttc-database /path/to/rag-eval.db \
-  --runner /path/to/rag-lab-worker \
-  --runner-arg=--db --runner-arg=/path/to/rag-eval.db \
-  --runner-has-embedder --timeout 10m
-```
-
-`lab runs list` shows whether evidence is native or imported, its source namespace, and whether its evaluation status is candidate, frozen, or unknown. Candidate data is provisional development evidence, not an adjudicated benchmark or holdout claim. Filters, generated representations, and parent-chunk collapse currently fail explicitly rather than degrade.
-
-Embedded help pages provide the complete workflow:
-
-```bash
-researchctl help rag-laboratory
-researchctl help rag-api-reference
-researchctl help rag-operator-playbook
-```
+`researchctl experiment execute-spec` executes any canonical generic laboratory specification through a worker speaking `researchctl-runner-stdio/v1`. Researchctl validates only the generic identity, artifact, observation, attempt, and run contracts; domain-specific authoring, schemas, capabilities, and help belong to the domain repository.
 
 ## xgoja, jsverbs, and plugins
 

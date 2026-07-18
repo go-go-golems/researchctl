@@ -16,6 +16,7 @@ import (
 )
 
 var observationNamePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,127}$`)
+var traceKindPattern = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
 var observationRolePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,63}$`)
 
 var terminalStatus = map[string]bool{"succeeded": true, "failed": true, "cancelled": true, "abandoned": true}
@@ -391,7 +392,7 @@ func (s *observationSink) RecordMetric(ctx context.Context, input lab.MetricInpu
 }
 
 func (s *observationSink) RecordTrace(ctx context.Context, input lab.TraceInput) (lab.TraceRecord, error) {
-	if !observationNamePattern.MatchString(input.Kind) {
+	if !traceKindPattern.MatchString(input.Kind) {
 		return lab.TraceRecord{}, fmt.Errorf("invalid trace kind %q", input.Kind)
 	}
 	value, err := canonicalRaw(input.Value, `null`)

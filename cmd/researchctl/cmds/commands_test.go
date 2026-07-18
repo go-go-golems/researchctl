@@ -22,19 +22,21 @@ func execute(args ...string) (string, error) {
 	return buf.String(), err
 }
 
-func TestExperimentRegistersRAGRunnerCommand(t *testing.T) {
+func TestExperimentDoesNotRegisterRetiredDomainCommand(t *testing.T) {
 	root := cmds.NewRootCommand()
-	command, _, err := root.Find([]string{"experiment", "run-rag"})
+	experiment, _, err := root.Find([]string{"experiment"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if command == nil || command.Name() != "run-rag" {
-		t.Fatalf("command = %#v", command)
-	}
-	for _, flag := range []string{"inputs", "runner", "ttc-database", "experiment-id", "max-attempts", "timeout"} {
-		if command.Flags().Lookup(flag) == nil {
-			t.Fatalf("run-rag is missing --%s", flag)
+	expected := map[string]bool{"run": true, "execute-spec": true, "import-manifest": true, "import-run": true}
+	for _, command := range experiment.Commands() {
+		if !expected[command.Name()] {
+			t.Fatalf("unexpected domain-specific experiment command %q", command.Name())
 		}
+		delete(expected, command.Name())
+	}
+	if len(expected) != 0 {
+		t.Fatalf("missing generic experiment commands: %#v", expected)
 	}
 }
 

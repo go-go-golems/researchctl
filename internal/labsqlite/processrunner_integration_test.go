@@ -53,6 +53,7 @@ func TestGenericProcessRunnerCompletesLaboratoryRunAndExport(t *testing.T) {
 cat >/dev/null
 printf '%s\n' \
 '{"type":"hello","hello":{"protocolVersion":"researchctl-runner-stdio/v1","runner":{"name":"echo","resolvedVersion":"echo/v1"},"domains":[{"domain":"echo","schemaVersion":"echo/v1"}]}}' \
+'{"type":"trace","trace":{"kind":"echo-trace/v1","value":{"ok":true}}}' \
 '{"type":"metric","metric":{"name":"echo.count","value":1,"numericProjection":1,"unit":"items"}}' \
 '{"type":"complete","complete":{"status":"succeeded","payload":{"ok":true}}}'
 `
@@ -78,6 +79,9 @@ printf '%s\n' \
 	}
 	if got := result.Export.Attempts[0].Metrics; len(got) != 1 || got[0].Name != "echo.count" {
 		t.Fatalf("metrics = %#v", got)
+	}
+	if got := result.Export.Attempts[0].Traces; len(got) != 1 || got[0].Kind != "echo-trace/v1" {
+		t.Fatalf("traces = %#v", got)
 	}
 }
 

@@ -330,7 +330,7 @@ func fileLinkCount(info os.FileInfo) (uint64, bool) {
 		return uint64(count), count >= 0
 	case reflect.Invalid, reflect.Bool, reflect.Uintptr, reflect.Float32, reflect.Float64,
 		reflect.Complex64, reflect.Complex128, reflect.Array, reflect.Chan, reflect.Func,
-		reflect.Interface, reflect.Map, reflect.Ptr, reflect.Slice, reflect.String,
+		reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice, reflect.String,
 		reflect.Struct, reflect.UnsafePointer:
 		return 0, false
 	}
