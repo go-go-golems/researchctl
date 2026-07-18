@@ -160,3 +160,8 @@ Phase 7: added strict prepared product execution, host-owned policies and trace 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproduct/qualification.go — Exact deployment qualification into study form
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproduct/runtime.go — Researchctl-independent product lifecycle and policies
 
+
+## 2026-07-18
+
+Published the dry-run-verified Phase 7 product runtime ticket bundle to /ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Phase 7 Product Runtime.pdf.
+

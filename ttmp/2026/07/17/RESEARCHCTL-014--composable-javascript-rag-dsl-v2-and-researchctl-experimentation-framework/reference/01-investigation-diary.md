@@ -2105,6 +2105,7 @@ The same normalized pipeline can be frozen into a qualification study with exact
 - The final fixture profile measured prepared startup `2.746272ms`, p50 `487.54µs`, p95 `958.969µs`, p99 `1.176732ms`, and mean trace size `3842` bytes over 200 queries.
 - The acceptance benchmark measured `598045 ns/op`, `184877 B/op`, and `2926 allocs/op`. These are engineering smoke values, not production SLO claims.
 - Full tests, standalone tests, targeted races, vet, pinned lint, hooks, HTTP integration, dependency scans, and Phase 7 acceptance passed.
+- The updated bundle was dry-run and uploaded as `/ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Phase 7 Product Runtime.pdf`.
 
 ### What didn't work
 
