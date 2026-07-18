@@ -25,7 +25,7 @@
 - [ ] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
 - [ ] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
 - [ ] P3.5 Execute and record real probes for all three generation request kinds <!-- t:hfr7 -->
-- [ ] P4.1 Implement the thin Geppetto-to-ragoperators cross-encoder reranker adapter <!-- t:zro7 -->
+- [x] P4.1 Implement the thin Geppetto-to-ragoperators cross-encoder reranker adapter <!-- t:zro7 -->
 - [ ] P4.2 Add RAG/Geppetto reranker conformance tests for complete chunk-ID mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->
 - [ ] P4.3 Execute and record a real reranker operator probe with complete RerankingTrace <!-- t:q1aa -->
 - [ ] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->

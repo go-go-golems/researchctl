@@ -33,3 +33,12 @@ Phase 0: qualified local Ollama embedding/generation and Mac-hosted BGE llama.cp
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/rerank/rerank.go — Selected reusable reranker boundary
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go — Adapter contracts
+
+## 2026-07-18
+
+P4.1: added the thin Geppetto-to-ragoperators reranker adapter with complete chunk-ID score coverage (commit 232536b).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/go.mod — Pin merged Geppetto reranker revision for module-isolated builds
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker.go — RAG domain adapter

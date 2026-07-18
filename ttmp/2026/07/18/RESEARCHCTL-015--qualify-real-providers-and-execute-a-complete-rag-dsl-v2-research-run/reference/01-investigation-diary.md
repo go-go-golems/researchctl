@@ -341,3 +341,77 @@ The probes establish an implementation-ready candidate profile: 768-dimensional 
 - Embedding response: two 768-dimensional finite vectors; `prompt_eval_count: 17`.
 - Generation response: `prompt_eval_count: 33`, `eval_count: 15`, `total_duration: 16381491579` ns.
 - Rerank response: indices `0,2,1`; scores `1.171582818031311`, `-10.97952651977539`, `-11.006840705871582`; `prompt_tokens == total_tokens == 73`.
+
+## Step 4: Add the thin Geppetto-to-RAG reranker adapter
+
+I added the first RAG-side integration point for the merged Geppetto reranker. The new adapter has no endpoint, credential, HTTP-client, or provider-construction capability. It converts hydrated source evidence into Geppetto documents using immutable chunk IDs and always requests one score per submitted candidate.
+
+The adapter is intentionally smaller than the retired direct-client design. Geppetto validates transport and provider response shape; RAG validates that the returned IDs are the submitted chunks and leaves final result trimming to the native rerank operator. The RAG module now pins the merged Geppetto revision, so this compiles under `GOWORK=off` rather than accidentally relying on the sibling workspace.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue the real-provider RAG DSL implementation after qualifying the selected services.
+
+**Inferred user intent:** Reuse the newly merged Geppetto primitive safely and make tangible progress toward a complete RAG candidate run.
+
+**Commit (code):** `232536b` — "feat(rag): add Geppetto reranker adapter"
+
+### What I did
+
+- Added `pkg/ragproviders/geppetto/reranker.go` and its focused tests.
+- Forced Geppetto `TopN` to the hydrated candidate count, ignoring RAG's final display limit until after complete-score validation.
+- Pinned Geppetto to `v0.13.8-0.20260718223621-4c0b1f9b779e` in the RAG module.
+- Ran the pre-commit module-isolated package suite, lint, and vet successfully.
+
+### Why
+
+- RAG needs a domain adapter for immutable evidence IDs and complete-score semantics, not another llama.cpp transport client.
+- A module-isolated dependency pin prevents a passing local workspace from masking a missing published package.
+
+### What worked
+
+- Focused adapter tests prove forced complete coverage, chunk-ID mapping, negative-score preservation, and malformed provider-result rejection.
+- `GOWORK=off go test ./pkg/... ./internal/...` plus lint and vet passed in the hook after pinning the merged Geppetto revision.
+
+### What didn't work
+
+- The first commit attempt failed because the old module requirement did not contain `pkg/rerank`:
+
+  ```text
+  no required module provides package github.com/go-go-golems/geppetto/pkg/rerank; to add it:
+    go get github.com/go-go-golems/geppetto/pkg/rerank
+  ```
+
+  The failure occurred under `GOWORK=off`, which was correct. I resolved it with `GOWORK=off go get github.com/go-go-golems/geppetto@4c0b1f9b779ea554850082a484e82e74c1bdd38c` and reran the hook.
+
+### What I learned
+
+- The merged Geppetto commit is available through the Go proxy as an immutable pseudo-version, so RAG no longer needs a local Geppetto replacement to compile the adapter.
+- The current `ragoperators.Reranker` interface returns only scores, so provider usage/cost/request-ID propagation remains an explicit P4.2 trace-contract task rather than metadata that can be silently dropped.
+
+### What was tricky to build
+
+- `RerankRequest.Results` is a final RAG output limit, whereas provider `TopN` controls response cardinality. Passing it through would violate the complete-score invariant. The adapter instead sets `TopN` to every candidate and lets `rerank.cross-encoder/v1` trim only after it validates all scores.
+
+### What warrants a second pair of eyes
+
+- Review the upcoming reranker telemetry extension: the current score-only interface cannot represent Geppetto usage, cost, duration, or request ID.
+- Review whether RAG needs an explicit model-manifest field for the llama.cpp server build and loaded blob digest.
+
+### What should be done in the future
+
+- Complete P0.5 and Phase 1 host configuration before wiring this adapter into a worker profile.
+- Complete P4.2 with real cancellation and usage/trace propagation coverage.
+
+### Code review instructions
+
+- Start at `pkg/ragproviders/geppetto/reranker.go` and compare its forced `TopN` with `pkg/ragoperators/rank.go` final-limit behavior.
+- Run `GOWORK=off go test ./pkg/ragproviders/geppetto ./pkg/ragoperators -count=1`.
+- Confirm `go.mod` pins the merged Geppetto revision.
+
+### Technical details
+
+- Adapter error prefixes are `RAG_GEPPETTO_RERANK_*`; they avoid echoing query text or chunk IDs.
+- The implementation deliberately does not construct a network client or configure a provider profile.

@@ -20,12 +20,17 @@ RelatedFiles:
       Note: RAG owns complete rerank score enforcement and trace semantics
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go
       Note: RAG provider boundary that selected Geppetto adapters must implement
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker.go
+      Note: Thin RAG adapter forcing complete Geppetto rerank coverage under chunk IDs
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker_test.go
+      Note: Adapter mapping and malformed response coverage
 ExternalSources: []
 Summary: Bounded 2026-07-18 qualification evidence for the selected Ollama embedding/generation services and llama.cpp BGE reranker.
 LastUpdated: 2026-07-18T19:00:00-04:00
 WhatFor: Freeze the first candidate provider selection with observable model digests, protocol behavior, and limitations before host-adapter implementation.
 WhenToUse: Use when implementing or reviewing RESEARCHCTL-015 provider adapters, manifests, host profiles, and live conformance probes.
 ---
+
 
 
 # Live provider probe evidence
