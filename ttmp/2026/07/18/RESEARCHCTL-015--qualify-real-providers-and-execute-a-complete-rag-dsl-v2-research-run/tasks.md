@@ -1,0 +1,45 @@
+# Tasks
+
+## TODO
+
+- [x] D0.1 Inventory the current fixture-only worker and product host with line-anchored evidence <!-- t:ws45 -->
+- [x] D0.2 Write the intern-facing real-provider RAG v2 architecture and implementation guide <!-- t:h6ly -->
+- [x] D0.3 Relate evidence files, update ticket bookkeeping, and pass docmgr validation <!-- t:tjdu -->
+- [x] D0.4 Upload the ticket design bundle to reMarkable <!-- t:neeu -->
+- [ ] P0.1 Probe the available embedding service and capture exact server and model revision evidence <!-- t:03t8 -->
+- [ ] P0.2 Probe the available structured-generation service and capture exact server and model revision evidence <!-- t:wu9b -->
+- [ ] P0.3 Probe the available reranking service and freeze its exact request and response protocol <!-- t:motw -->
+- [ ] P0.4 Choose the first embedding, generation, and reranking adapters and record the decision <!-- t:6yhc -->
+- [ ] P0.5 Freeze prompt templates, output schemas, sampling, tokenization, truncation, and pricing policy <!-- t:sbg2 -->
+- [ ] P1.1 Add strict rag-provider-host-config/v1 decoding and path resolution <!-- t:o9jh -->
+- [ ] P1.2 Add exact file-backed model and prompt manifest registries <!-- t:i9af -->
+- [ ] P1.3 Add the non-fixture JSON Schema registry and validator <!-- t:gakp -->
+- [ ] P1.4 Add endpoint allow policy, credential references, and provider error redaction <!-- t:vhec -->
+- [ ] P1.5 Add the persistent content-addressed provider cache with atomic concurrent writes <!-- t:8p25 -->
+- [ ] P1.6 Add ProviderSet construction, requirement checks, lifecycle, and close tests <!-- t:mt37 -->
+- [ ] P2.1 Implement the Geppetto-to-ragoperators embedding adapter <!-- t:96wh -->
+- [ ] P2.2 Add embedding conformance tests for order, count, dimensions, finite values, cancellation, and usage <!-- t:hy72 -->
+- [ ] P2.3 Execute and record a bounded real embedding operator probe <!-- t:c5cj -->
+- [ ] P3.1 Implement Geppetto engine construction from explicit host profile settings <!-- t:2ja8 -->
+- [ ] P3.2 Implement exact summary, synthetic-question, and grounded-answer prompt renderers <!-- t:rwc0 -->
+- [ ] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
+- [ ] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
+- [ ] P3.5 Execute and record real probes for all three generation request kinds <!-- t:hfr7 -->
+- [ ] P4.1 Implement the strict real cross-encoder reranker HTTP adapter <!-- t:zro7 -->
+- [ ] P4.2 Add reranker tests for complete index mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->
+- [ ] P4.3 Execute and record a real reranker operator probe with complete RerankingTrace <!-- t:q1aa -->
+- [ ] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->
+- [ ] P5.2 Add a RAG-owned non-secret provider capability descriptor and adapter preflight <!-- t:ggnp -->
+- [ ] P5.3 Revalidate exact provider requirements inside the worker before engine execution <!-- t:qgos -->
+- [ ] P5.4 Wire the same ProviderSet into rag-product-server without adding researchctl dependencies <!-- t:vk5e -->
+- [ ] P5.5 Add process-boundary capability, secret, cancellation, malformed-response, and clean-exit tests <!-- t:c1bs -->
+- [ ] P5.6 Preserve fixtures only as an explicitly named test profile with no fallback <!-- t:q5cl -->
+- [ ] P6.1 Add the complete real-provider v2 example study, product plan, inputs, manifests, prompts, and schemas <!-- t:x0bl -->
+- [ ] P6.2 Run one real-provider preview and audit every query-trace stage <!-- t:e615 -->
+- [ ] P6.3 Run the bounded candidate dataset through researchctl with fixtureProviders false <!-- t:mtzl -->
+- [ ] P6.4 Export the run and prove canonical specification reconstruction and immutable input custody <!-- t:krez -->
+- [ ] P6.5 Write the run report with identities, metrics, failures, usage, cost, storage, and limitations <!-- t:sd0k -->
+- [ ] P7.1 Run full unit, race, module-isolation, lint, vet, schema, fuzz, vulnerability, and dependency checks <!-- t:gybb -->
+- [ ] P7.2 Add Glazed help and an operator playbook for provider configuration and safe service lifecycle <!-- t:zany -->
+- [ ] P7.3 Run the final acceptance script and prove retired runtimes and fixture fallbacks remain absent <!-- t:axfy -->
+- [ ] P7.4 Complete ticket diary, changelog, tasks, doctor validation, and final reMarkable publication <!-- t:jbab -->

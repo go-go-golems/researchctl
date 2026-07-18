@@ -1,0 +1,26 @@
+# Changelog
+
+## 2026-07-18
+
+- Initial workspace created
+
+
+## 2026-07-18
+
+Created the real-provider RAG v2 ticket, mapped the fixture-only host gap, and wrote the intern-facing architecture and phased implementation guide.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/design-doc/01-real-provider-rag-dsl-v2-architecture-and-implementation-guide.md — Primary RESEARCHCTL-015 design deliverable
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Primary fixture-only worker evidence
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go — Provider interface boundary
+
+
+## 2026-07-18
+
+Validated the ticket and published the design bundle to /ai/2026/07/18/RESEARCHCTL-015/RESEARCHCTL-015 Real Provider RAG v2 Design.pdf.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/design-doc/01-real-provider-rag-dsl-v2-architecture-and-implementation-guide.md — Published primary design guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/01-investigation-diary.md — Recorded validation and publication evidence
