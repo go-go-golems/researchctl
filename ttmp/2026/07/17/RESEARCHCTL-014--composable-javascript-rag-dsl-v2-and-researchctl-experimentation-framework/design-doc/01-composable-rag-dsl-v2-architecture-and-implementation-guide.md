@@ -13,14 +13,12 @@ DocType: design-doc
 Intent: long-term
 Owners: []
 RelatedFiles:
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/2026-07-09--transcript-rag-sol2/ttmp/2026/07/10/TRANSCRIPT-RAG-SUMMARIZATION--multi-representation-transcript-rag-with-summaries/scripts/playground/verbs/lib/bleve-rag.js
-      Note: Channel collapse fusion hydration and source-evidence semantics for v2
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/2026-07-09--transcript-rag-sol2/ttmp/2026/07/10/TRANSCRIPT-RAG-SUMMARIZATION--multi-representation-transcript-rag-with-summaries/scripts/playground/verbs/real_corpus.js
-      Note: Five representation variants adapted by the proposed study API
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/rag-sol2/study.js
+      Note: Canonical five-variant replacement study
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
       Note: Current pure Goja RAG module to cut over to v2
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/builder.go
-      Note: Current Go-backed RAG authoring builder and validation base
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/rank.go
+      Note: Canonical retrieval collapse fusion and hydration semantics
     - Path: repo://pkg/lab/runtime.go
       Note: Domain-neutral runner and observation ownership boundary preserved by the v2 design
 ExternalSources:
@@ -41,6 +39,7 @@ LastUpdated: 2026-07-17T14:05:00.591780915-04:00
 WhatFor: Guide implementation of the v2 RAG contracts, Go compiler, Goja authoring API, RAG-owned researchctl integration, worker operators, product runtime, rag-sol2 semantic extraction and deletion, and validation suite.
 WhenToUse: Use when reviewing the v2 API, implementing any phase, adding an operator or provider, adapting a RAG product, creating a benchmark matrix, or deciding whether behavior belongs in JavaScript, Go domain code, the worker, or researchctl core.
 ---
+
 
 
 
@@ -1472,6 +1471,8 @@ experiments/rag-sol2/inputs.json
 
 Delete the competing generation/index active-pointer lifecycle after parity; do not archive it in runtime source directories. Keep only pure authoring examples and deterministic fixtures that still test the canonical system. Keep the smoke fixture labeled smoke and create a separate candidate dataset manifest. Exit gate: deterministic fixtures show zero blocking semantic discrepancies, accepted differences are documented, and no rag-sol2 execution/provider/lifecycle path remains.
 
+**Completed:** canonical fixtures retain the 2-unit/4-chunk/16-representation oracle and graded metric expectations. Ten pure study cells prove channel-local collapse, weighted-fusion contribution limits, hydration/citation, and zero fixture cost. The 148-query matrix is labeled candidate/non-benchmark. `pkg/raglab`, `cmd/rag-lab-worker`, `internal/services/immutableretrieval`, and the entire rag-sol2 playground were deleted; negative tests and `scripts/07-phase6-acceptance.sh` enforce absence.
+
 ### Phase 7: product runtime target
 
 Add a Go API that loads `rag-product-plan/v2`, binds compatible prepared artifacts/providers, and executes product requests with host-owned lifecycle. Provide an example HTTP adapter outside the core engine. Exit gate: the same query plan produces equivalent retrieval trace semantics in product qualification and study execution.
@@ -1488,12 +1489,12 @@ Read in order:
 
 1. this document;
 2. `reference/02-evidence-catalogue-and-source-notes.md`;
-3. researchctl `pkg/lab/types.go` and `runtime.go`;
-4. researchctl v1 `pkg/rag/spec` and `pkg/rag/labrunner`;
-5. RAG `pkg/raglab/builder.go`, `export.go`, and `observer.go`;
-6. rag-sol2 `real_corpus.js`, `lib/rag.js`, `lib/bleve-rag.js`, and `lib/evaluation.js`.
+3. researchctl `pkg/lab/types.go`, `runtime.go`, and `processrunner/`;
+4. RAG `pkg/ragcontract`, then `pkg/ragcompiler` and `pkg/ragmodel`;
+5. RAG `pkg/ragoperators`, `pkg/ragengine`, and `pkg/researchctladapter`;
+6. `experiments/rag-sol2/README.md`, `study.js`, and the canonical parity tests.
 
-Do not begin with Goja method names. Begin with the Go domain structs and golden JSON.
+Do not begin with Goja method names or deleted prototype history. Begin with canonical Go contracts, normalized goldens, and the single current worker path.
 
 ### 19.2 Implement one vertical slice first
 

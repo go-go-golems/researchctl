@@ -131,3 +131,15 @@ Phase 5 complete: RAG-owned public-SDK adapter, verified manifest envelopes, TTC
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/cmds/study/command.go — RAG-owned study lifecycle UX
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go — RAG-to-generic specification boundary
 
+
+## 2026-07-17
+
+Phase 6: froze deterministic rag-sol2 parity, executed the labeled 148-query ten-cell candidate matrix, corrected target-aware deduplicated evaluation, shared static preparation, and destructively removed all prototype/playground runtimes (commits 310bb31, bf2b567, 8721dad).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/rag-sol2/README.md — Canonical parity scope, discrepancy classification, and candidate evidence
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/engine.go — Shared static preparation and target-aware evaluation
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/parity_test.go — Deterministic extracted semantic oracle and evaluator regressions
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/parity_matrix_test.go — Five-variant by two-collapse researchctl integration invariants
+

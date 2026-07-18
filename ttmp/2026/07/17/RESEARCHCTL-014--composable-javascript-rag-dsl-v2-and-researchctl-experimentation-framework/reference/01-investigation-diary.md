@@ -21,6 +21,8 @@ RelatedFiles:
       Note: RAG-owned researchctl-runner-stdio/v1 worker (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/examples/xgoja/rag-v2/xgoja.yaml
       Note: xgoja provider doctor DTS and build fixture
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/rag-sol2/README.md
+      Note: Phase 6 canonical study and scientific-status evidence
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
       Note: In-place require-rag v2 Goja adapter and hidden references (commit f6d93b5)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module_test.go
@@ -42,15 +44,17 @@ RelatedFiles:
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/types.go
       Note: Canonical v2 IR product study and execution contracts (commit ba8f0e9)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/engine.go
-      Note: Canonical topological execution, observations, cancellation, failures, and artifact emission (commit ede0374)
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/prototype_wire.go
-      Note: Disposable v1 DTO isolation pending deletion (commit 6671010)
+      Note: |-
+        Canonical topological execution, observations, cancellation, failures, and artifact emission (commit ede0374)
+        Shared preparation execution design
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/builders.go
       Note: Pure pipeline query product study and fragment builders (commit 4d50083)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/compile.go
       Note: Pure product study explain and preview compilation (commit 4d50083)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/descriptors.go
       Note: Pure typed v2 descriptor factories (commit 4d50083)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/parity_test.go
+      Note: Extracted oracle and correction tests
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/prepare.go
       Note: Transcript unitization and exact Unicode/source-range chunking with materialized manifests (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/registry.go
@@ -59,6 +63,8 @@ RelatedFiles:
       Note: Generated/raw representation lineage, caching, schema validation, embeddings, and artifacts (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go
       Note: RAG execution wrapping, input staging, and public laboratory contract mapping (commit 5356822)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/parity_matrix_test.go
+      Note: Ten-cell end-to-end invariant proof
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go
       Note: Capability preflight, generic command execution, canonical reconstruction (commit 5356822)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/ttc.go
@@ -95,6 +101,8 @@ LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
+
 
 
 
@@ -1917,6 +1925,124 @@ Preview also had to avoid lifecycle leakage. It builds a candidate one-query eva
 The RAG adapter depends on researchctl's public module at cleanup revision `222862ab4450d76d794a505a767ba78f453f9d0d`. Its only researchctl production import is `github.com/go-go-golems/researchctl/pkg/lab`; integration tests additionally use public `pkg/lab/processrunner`. The dependency direction remains exclusively RAG to researchctl.
 
 The real preview acceptance uses corpus `sha256:be434a1422487d33e324b5f3833067dcc530efab2df0fea2f7e7bfa9ca86f409`, dataset `candidate:ttc-baseline-v1`, worker `rag-worker/v2`, protocol `researchctl-runner-stdio/v1`, domain `rag-pipeline/v2`, and trace kind `rag-query-trace/v2`.
+
+## Step 15: Freeze rag-sol2 parity and remove every competing runtime
+
+Phase 6 extracted the smallest deterministic rag-sol2 oracle into canonical Go tests, expressed all five representation variants across chunk/unit collapse as pure v2 studies, and executed the complete ten-cell candidate matrix through researchctl. The canonical engine now shares static preparation and indexes across queries within a cell while retaining query-local retrieval, traces, evaluation, and cancellation.
+
+After parity passed, I deleted the entire rag-sol2 playground plus the RAG repository's prototype `pkg/raglab`, old worker, and competing immutable-retrieval service. The active runtime now has one compiler, operator registry, engine, worker protocol, adapter, evaluator, and study form.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 6"
+
+**Assistant interpretation:** Complete deterministic rag-sol2 semantic extraction, five-variant parity, real candidate execution, discrepancy classification, destructive legacy deletion, negative testing, quality gates, documentation, and commits.
+
+**Inferred user intent:** Preserve useful semantics as canonical evidence exactly once, then eliminate every competing implementation so future RAG work has a single authoritative v2 path.
+
+**Commit (canonical parity):** `310bb31cfb9b28427e005f4161b95f093a20e4bd` — "rag: freeze rag-sol2 parity matrix"
+
+**Commit (RAG prototype deletion):** `bf2b5673cb1429ca7d6d2b9c8f1f074152b579b4` — "rag: remove prototype laboratory runtime"
+
+**Commit (rag-sol2 deletion):** `8721dadbf06883b7e7cf50b6be5cf93596379d48` — "rag-sol2: remove superseded playground runtime"
+
+### What I did
+
+- Ran the old deterministic unit/chunk/representation and graded-evaluation self-tests once before deletion.
+- Added explicit fixture summary/question generators, 32-dimensional deterministic embeddings, model/prompt manifests, schema validation, cache behavior, and zero-cost usage.
+- Added `experiments/rag-sol2`: raw, summary, raw+summary, raw+question, and all representations crossed with chunk/unit collapse into ten stable cells.
+- Froze `rag-sol2-parity-v1.json` and canonical tests for counts, ranges, parent lineage, graded metrics, representation multiplicity, collapse, fusion, hydration, citations, and cost.
+- Fixed agents-view unitization so omitted tool/empty records do not split assistant runs.
+- Changed the engine to prepare static corpus-derived nodes once per dataset/cell and reuse them across query-local execution.
+- Fixed unit-target evaluation to resolve hydrated chunks through `ParentUnitID` and deduplicate target identities before metrics.
+- Executed 148 candidate queries in every one of ten cells through the real researchctl process boundary and saved only a compact candidate result summary.
+- Added negative cutover tests and `scripts/07-phase6-acceptance.sh`.
+- Deleted 2,735 lines of rag-sol2 playground runtime and 3,537 lines of prototype RAG/runtime code.
+
+### Why
+
+- Parity evidence is valuable only if it does not become a permanent compatibility layer.
+- Generated representations must preserve lineage and multiplicity but must not become cited source evidence.
+- Multiple chunks from one relevant unit must not inflate unit-target metrics.
+- Multi-query studies need one immutable preparation/index stage per cell; rebuilding the same corpus index 148 times obscures performance and wastes storage.
+- Candidate fixture-provider execution proves integration and invariants, not production model quality or benchmark standing.
+
+### What worked
+
+- The frozen old oracle produced 2 units, 4 chunks, 16 representations, and nDCG `0.9828422279067397`; canonical fixture tests preserve those intended semantic counts and metric behavior.
+- All five variants × two collapse modes completed with expected channels, one vote per collapse key/channel, one fusion contribution per channel, hydrated source evidence, citations, and zero provider cost.
+- The final corrected matrix completed 1,480 query-cell executions in approximately 2m49s, with 1.62 GB maximum RSS and 869 MB temporary researchctl state.
+- Every result carried candidate status/split labels; `candidate-result.json` explicitly records `benchmarkClaim: false` and `fixtureProviders: true`.
+- Full active-workspace tests, `GOWORK=off` tests, targeted race tests, vet, pinned golangci-lint, repository hooks, negative scans, and Phase 6 acceptance passed.
+- Repository searches find no old worker protocol, v1 retrieval schema, prototype package import, or deleted runtime path outside ticket history.
+
+### What didn't work
+
+The first real matrix used `agentsViewRuns()` against TTC source records whose roles are not transcript roles, producing a corpus compatibility failure. I changed this corpus-specific study to `rag.units.identity()`; agents-view parity remains covered by its dedicated fixture.
+
+The first matrix completed but chunk-collapse cells scored zero because evaluation compared unit relevance only to collapse/chunk IDs. A first correction mapped chunks through `ParentUnitID`, but analysis then exposed multiplicity bias when several chunks represented one relevant unit. I added explicit target-aware evaluation, deduplicated target identities, added regression coverage, and reran all ten cells.
+
+The first Phase 6 acceptance script expected validation keys named `variantCount` and `cellCount`; the CLI emits `variants` and `cells`:
+
+```text
+KeyError: 'variantCount'
+```
+
+I corrected the assertions. The initial targeted adapter regex also selected no tests; I changed it to the actual `TestRagSol2FiveVariantsByTwoCollapseModes` name and reran it successfully.
+
+- An old active guide still mentioned `rag-retrieval-spec/v1`, `researchctl-rag-runner-stdio/v1`, and the deleted worker. The strengthened negative scan found it, and I rewrote the guide around `rag-study/v2`, `rag-worker`, and the generic protocol.
+
+### What I learned
+
+- Evaluation target identity must be explicit contract data; heuristics are useful only as compatibility within the current evaluator call, not as scientific identity.
+- Hydration provides the exact source-to-parent bridge needed for unit relevance, but metrics must deduplicate after that mapping.
+- Static/dynamic graph partitioning can be derived from query dependency: any node transitively dependent on `query` is query-local; all others are preparation nodes.
+- Integration parity requires inspecting aggregate results, not merely successful terminal states. Ten green runs initially concealed invalid zero metrics.
+- Shell negative assertions should use explicit `if rg ...; then exit 1`; relying on `!` under `set -e` is too easy to misread.
+
+### What was tricky to build
+
+The graph contains preparation and query stages in one normalized pipeline. The engine now derives static nodes from dependency flow, retains their typed outputs after the first query, skips them thereafter, and closes each shared `MultiIndex` exactly once at dataset completion. Query-local nodes still receive the prepared values through ordinary typed ports. This avoids a separate execution contract while preserving cancellation and deterministic topology.
+
+Target-aware evaluation was subtle because evidence simultaneously carries matched representation, collapse identity, chunk identity, and parent unit identity. The evaluator first selects the declared unit/chunk target, falls back only when it finds an exact relevance key, and then deduplicates the selected target sequence before rank metrics. This prevents generated multiplicity and repeated chunks from becoming extra relevance votes.
+
+The real matrix generated nearly 2.5 GB over three diagnostic runs. I retained only the compact final candidate JSON and deleted temporary researchctl projects after extracting timings, resource use, specification IDs, and aggregate metrics.
+
+### What warrants a second pair of eyes
+
+- Review `staticNodeIDs`, prepared-value retention, index ownership, and failure cleanup in `pkg/ragengine/engine.go`, especially if future operators carry mutable query-independent state.
+- Review whether precision denominators should continue clamping to the deduplicated result count; the current behavior is inherited from the canonical evaluator and is now regression-tested.
+- Review fixture providers in `cmd/rag-worker`: they intentionally accept only explicit fixture manifests. Real provider selection remains separate work and must not silently fall back to fixtures.
+- The candidate matrix's deterministic hash embeddings and generated strings make its quality numbers unsuitable for comparison with frozen TTC real-provider baselines.
+
+### What should be done in the future
+
+- Publish the researchctl public laboratory SDK and replace the temporary relative module replacement.
+- Freeze real generator/embedder/reranker server versions, model digests, prompt digests, request parameters, tokenization, truncation, and costs before provider-quality parity.
+- Consider sharing preparation artifacts across cells with identical preparation identities; Phase 6 shares only across queries within one cell.
+- Human adjudication, holdouts, durable jobs, product hosting, and untrusted-worker sandboxing remain separate phases.
+
+### Code review instructions
+
+- Start with `experiments/rag-sol2/README.md`, `study.js`, and `candidate-result.json` for scope and scientific labels.
+- Review `pkg/ragoperators/parity_test.go`, `fixtures.go`, `prepare.go`, and `evaluate.go` for extracted semantics and intentional corrections.
+- Review `pkg/ragengine/engine.go` and its static-preparation regression test.
+- Review `pkg/researchctladapter/parity_matrix_test.go` for the ten-cell process-boundary invariants.
+- Confirm `pkg/raglab`, `cmd/rag-lab-worker`, `internal/services/immutableretrieval`, and the rag-sol2 playground are absent.
+- Validate with:
+
+  ```bash
+  scripts/07-phase6-acceptance.sh
+  go test ./... -count=1
+  GOWORK=off go test ./... -count=1
+  go test -race ./pkg/ragcontract ./pkg/ragcompiler ./pkg/ragmodel ./pkg/ragoperators ./pkg/ragengine ./pkg/researchctladapter ./cmd/rag-worker -count=1
+  ```
+
+### Technical details
+
+The final matrix cell metrics and specification IDs are frozen in `experiments/rag-sol2/candidate-result.json`. Summary chunk-collapse had the highest candidate MRR (`0.5030941655941656`); summary unit-collapse had Recall@10 `0.6914414414414414`. These are fixture-provider diagnostics, not model comparisons or benchmark claims.
+
+The old oracle remains available only through Git history and ticket evidence. There is no runtime adapter, old protocol, dual evaluator, compatibility DTO, command alias, or archived executable source in an active package.
 
 ## Related
 

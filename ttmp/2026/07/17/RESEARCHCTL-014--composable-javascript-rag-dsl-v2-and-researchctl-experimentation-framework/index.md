@@ -81,17 +81,17 @@ immutable corpus/chunks/raw representations
 → researchctl export/import parity
 ```
 
-Compile generated representation descriptors but capability-reject live generation until frozen representation-set inputs work. Then add native generation, reranking, full study execution, rag-sol2 parity, and product runtime in separate phases.
+Generated representation, embedding, retrieval, fusion, hydration, reranking, generation, and evaluation semantics are now native. Product runtime remains a separate phase.
 
-## Implemented through Phase 5
+## Implemented through Phase 6
 
-The RAG repository now contains the canonical v2 contracts/compiler, pure Go/JavaScript authoring model, native operator registry, immutable materialization artifacts, topological execution engine, requested evaluators, authoritative traces, `researchctl-runner-stdio/v1` worker, public-SDK researchctl adapter, and RAG-owned study/preview commands. The raw BM25 vertical slice runs in process and through a real researchctl scratch laboratory; generated representation, embedding, vector, reranking, and answer operators are provider-bound through strict manifests and explicit failure semantics.
+The RAG repository now contains the canonical v2 contracts/compiler, pure Go/JavaScript authoring model, native operator registry, immutable materialization artifacts, shared static preparation, query-local topological execution, target-aware evaluators, authoritative traces, `researchctl-runner-stdio/v1` worker, public-SDK researchctl adapter, and RAG-owned study/preview commands. The five rag-sol2 representation variants crossed with chunk/unit collapse execute as ten canonical study cells through researchctl. Deterministic providers and parity fixtures prove lineage, collapse, fusion, hydration, citation, metric, cost, and process-boundary invariants.
 
 Researchctl is now fully domain-neutral: its former RAG packages, command, schemas, help pages, examples, and registrations were destructively removed. RAG catalog aliases and manifest lineage live only in `rag-evaluation-system`.
 
 ## Scientific status
 
-This ticket began as architecture/design and now tracks implementation. It does not freeze an adjudicated benchmark or claim model-quality results. The rag-sol2 evaluation fixture remains `smoke`; the proposed studies remain `candidate` until corpus, judgments, providers, and holdouts are separately frozen and reviewed.
+This ticket began as architecture/design and now tracks implementation. It does not freeze an adjudicated benchmark or claim model-quality results. The rag-sol2 deterministic oracle is retained only as a canonical parity fixture. The 148-query ten-cell matrix is explicitly `candidate`, uses fixture generators/hash embeddings, and is not comparable to frozen real-provider TTC baselines. Corpus judgments, providers, and holdouts remain separately unfrozen and unreviewed.
 
 ## Status
 
@@ -101,7 +101,7 @@ This ticket began as architecture/design and now tracks implementation. It does 
 - Normalization probe: complete and deterministic.
 - Ticket bookkeeping, validation, and reMarkable publication: complete.
 - Greenfield simplification audit: complete; the target has one RAG-owned contract, API, adapter, CLI, and worker over researchctl's domain-neutral laboratory/process protocol, with destructive prototype deletion.
-- Implementation: active; Phases 0–5 are complete and Phase 6 rag-sol2 parity extraction plus competing prototype deletion is next.
+- Implementation: active; Phases 0–6 are complete. Phase 7 product runtime is next.
 - Detailed implementation ledger: eight phases plus baseline gates in `tasks.md`.
 
 ## Tasks

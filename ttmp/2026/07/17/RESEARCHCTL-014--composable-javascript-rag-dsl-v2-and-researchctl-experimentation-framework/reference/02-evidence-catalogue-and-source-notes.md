@@ -19,8 +19,8 @@ RelatedFiles:
       Note: Starting research map for authoring grammar IR and target separation
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/2026-07-09--transcript-rag-sol2/ttmp/2026/07/10/TRANSCRIPT-RAG-SUMMARIZATION--multi-representation-transcript-rag-with-summaries/reference/02-experiment-matrix-and-acceptance-criteria.md
       Note: Controlled study matrix correctness gates and cost measures
-    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/2026-07-09--transcript-rag-sol2/ttmp/2026/07/10/TRANSCRIPT-RAG-SUMMARIZATION--multi-representation-transcript-rag-with-summaries/scripts/playground/verbs/lib/rag.js
-      Note: Prototype unit chunk representation generation and identity behavior
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/testdata/rag-sol2-parity-v1.json
+      Note: Frozen minimal evidence extracted before destructive deletion
 ExternalSources:
     - https://unifiedjs.com/learn/guide/using-unified/
     - https://www.langchain.com/blog/langchain-expression-language
@@ -39,6 +39,7 @@ LastUpdated: 2026-07-17T14:16:31.634749607-04:00
 WhatFor: Verify the design guide's claims and give implementers direct entry points into the code and source material that shaped each decision.
 WhenToUse: Read before reviewing the v2 contract, implementing a compiler or builder, changing the worker protocol, or adapting rag-sol2 experiments.
 ---
+
 
 
 

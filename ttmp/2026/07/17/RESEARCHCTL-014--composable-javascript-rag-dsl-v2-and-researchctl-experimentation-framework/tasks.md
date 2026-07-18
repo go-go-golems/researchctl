@@ -128,18 +128,18 @@
 
 ## Phase 6 — rag-sol2 semantic parity, canonical study, and destructive runtime deletion
 
-- [ ] Freeze only the minimal deterministic rag-sol2 fixtures and expected semantics required for one-time parity. <!-- t:p601 -->
-- [ ] Map raw, summary, raw+summary, raw+question, and all variants to pure canonical study authoring. <!-- t:p602 -->
-- [ ] Map chunk and unit collapse factors and fixed experiment variables to stable study cells. <!-- t:p603 -->
-- [ ] Compare units, chunks/ranges, representations/parents, channel hits, collapse, fusion, hydration, metrics, and costs. <!-- t:p604 -->
-- [ ] Classify every discrepancy as blocking or documented intentional semantic correction. <!-- t:p605 -->
-- [ ] Prove source evidence/citations and one-vote-per-collapse-key invariants for all variants. <!-- t:p606 -->
-- [ ] Run the candidate real-corpus matrix through researchctl and label all results scientifically honestly. <!-- t:p607 -->
-- [ ] Move useful fixtures into canonical RAG tests and pure study examples. <!-- t:p608 -->
-- [ ] Delete rag-sol2 provider execution, cache lifecycle, generation lifecycle, local index lifecycle, active pointers, duplicated hashing, evaluation runtime, and self-test runtime. <!-- t:p609 -->
-- [ ] Add negative searches proving deleted rag-sol2 libraries are not imported or invoked. <!-- t:p610 -->
-- [ ] Run canonical parity/acceptance tests after deletion. <!-- t:p611 -->
-- [ ] Update diary/changelog and commit canonical studies/fixtures and destructive rag-sol2 cleanup. <!-- t:p612 -->
+- [x] Freeze only the minimal deterministic rag-sol2 fixtures and expected semantics required for one-time parity. <!-- t:p601 -->
+- [x] Map raw, summary, raw+summary, raw+question, and all variants to pure canonical study authoring. <!-- t:p602 -->
+- [x] Map chunk and unit collapse factors and fixed experiment variables to stable study cells. <!-- t:p603 -->
+- [x] Compare units, chunks/ranges, representations/parents, channel hits, collapse, fusion, hydration, metrics, and costs. <!-- t:p604 -->
+- [x] Classify every discrepancy as blocking or documented intentional semantic correction. <!-- t:p605 -->
+- [x] Prove source evidence/citations and one-vote-per-collapse-key invariants for all variants. <!-- t:p606 -->
+- [x] Run the candidate real-corpus matrix through researchctl and label all results scientifically honestly. <!-- t:p607 -->
+- [x] Move useful fixtures into canonical RAG tests and pure study examples. <!-- t:p608 -->
+- [x] Delete rag-sol2 provider execution, cache lifecycle, generation lifecycle, local index lifecycle, active pointers, duplicated hashing, evaluation runtime, and self-test runtime. <!-- t:p609 -->
+- [x] Add negative searches proving deleted rag-sol2 libraries are not imported or invoked. <!-- t:p610 -->
+- [x] Run canonical parity/acceptance tests after deletion. <!-- t:p611 -->
+- [x] Update diary/changelog and commit canonical studies/fixtures and destructive rag-sol2 cleanup. <!-- t:p612 -->
 
 ## Phase 7 — Product runtime target and qualification equivalence
 
