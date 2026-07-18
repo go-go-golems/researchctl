@@ -1,7 +1,7 @@
 ---
 Title: Composable JavaScript RAG DSL v2 and researchctl experimentation framework
 Ticket: RESEARCHCTL-014
-Status: active
+Status: complete
 Topics:
     - architecture
     - experiments
@@ -15,10 +15,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: Research and design package for a Go-backed composable JavaScript RAG DSL v2, shared pipeline IR, product and study targets, researchctl execution integration, truthful multi-representation traces, and destructive replacement of RAG prototypes.
-LastUpdated: 2026-07-17T15:27:58.742518737-04:00
+LastUpdated: 2026-07-18T00:55:45.282920972-04:00
 WhatFor: Provide the entry point for architecture review and future implementation tickets covering v2 retrieval, embeddings, generated representations, product RAG, playgrounds, and controlled benchmarks.
 WhenToUse: Start here when reviewing the proposed v2 API, planning implementation phases, or locating evidence, decisions, tests, and destructive prototype-cutover guidance.
 ---
+
 
 
 # Composable JavaScript RAG DSL v2 and researchctl experimentation framework

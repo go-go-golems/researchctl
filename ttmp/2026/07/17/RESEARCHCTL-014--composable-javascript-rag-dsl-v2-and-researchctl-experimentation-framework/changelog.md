@@ -182,3 +182,8 @@ Phase 8: removed retired database/route/UI surfaces, added repository-wide absen
 
 Final RESEARCHCTL-014 bundle dry-run verified and published to /ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Final RAG v2 Implementation.pdf; final implementation commits are RAG 8d77ac2/596cfb3 and ticket 1ed7d90.
 
+
+## 2026-07-18
+
+Ticket closed
+
