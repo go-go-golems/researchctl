@@ -1975,6 +1975,7 @@ After parity passed, I deleted the entire rag-sol2 playground plus the RAG repos
 - Every result carried candidate status/split labels; `candidate-result.json` explicitly records `benchmarkClaim: false` and `fixtureProviders: true`.
 - Full active-workspace tests, `GOWORK=off` tests, targeted race tests, vet, pinned golangci-lint, repository hooks, negative scans, and Phase 6 acceptance passed.
 - Repository searches find no old worker protocol, v1 retrieval schema, prototype package import, or deleted runtime path outside ticket history.
+- The updated ticket bundle was dry-run and uploaded as `/ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Phase 6 Parity Cutover.pdf`.
 
 ### What didn't work
 

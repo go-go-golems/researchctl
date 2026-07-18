@@ -143,3 +143,8 @@ Phase 6: froze deterministic rag-sol2 parity, executed the labeled 148-query ten
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/parity_test.go — Deterministic extracted semantic oracle and evaluator regressions
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/parity_matrix_test.go — Five-variant by two-collapse researchctl integration invariants
 
+
+## 2026-07-17
+
+Published the dry-run-verified Phase 6 parity/cutover ticket bundle to /ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Phase 6 Parity Cutover.pdf.
+
