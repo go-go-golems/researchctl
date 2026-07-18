@@ -13,6 +13,8 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go
+      Note: RAG-owned researchctl-runner-stdio/v1 worker (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/examples/xgoja/rag-v2/xgoja.yaml
       Note: xgoja provider doctor DTS and build fixture
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go
@@ -25,6 +27,8 @@ RelatedFiles:
       Note: Graph matrix identity and fuzz invariants
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/normalize.go
       Note: Typed deterministic DAG normalization and recipe expansion (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/registry.go
+      Note: Compiler-owned operator capabilities, resources, observations, ports, defaults, and config fields (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcompiler/targets.go
       Note: Product and study target compilation (commit ba8f0e9)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/manifests.go
@@ -33,6 +37,8 @@ RelatedFiles:
       Note: Authoritative query trace v2 (commit ba8f0e9)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/types.go
       Note: Canonical v2 IR product study and execution contracts (commit ba8f0e9)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/engine.go
+      Note: Canonical topological execution, observations, cancellation, failures, and artifact emission (commit ede0374)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/raglab/prototype_wire.go
       Note: Disposable v1 DTO isolation pending deletion (commit 6671010)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/builders.go
@@ -41,6 +47,12 @@ RelatedFiles:
       Note: Pure product study explain and preview compilation (commit 4d50083)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/descriptors.go
       Note: Pure typed v2 descriptor factories (commit 4d50083)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/prepare.go
+      Note: Transcript unitization and exact Unicode/source-range chunking with materialized manifests (commit ede0374)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/registry.go
+      Note: Native versioned operator factory registry and duplicate rejection (commit ede0374)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go
+      Note: Generated/raw representation lineage, caching, schema validation, embeddings, and artifacts (commit ede0374)
     - Path: repo://cmd/researchctl/cmds/external_experiment.go
       Note: Generic serialized execute-spec CLI (commit efdfaac)
     - Path: repo://examples/process-runner-echo/main.go
@@ -61,12 +73,15 @@ RelatedFiles:
       Note: Evidence map and captured source interpretations
     - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/01-normalize-v2-spec.mjs
       Note: Executable normalization and matrix identity design probe
+    - Path: repo://ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/05-phase4-acceptance.sh
+      Note: Reproducible Phase 4 acceptance gate
 ExternalSources: []
 Summary: Chronological research diary for the composable JavaScript RAG DSL v2 design, including source review, repository inventories, normalization experiment, design decisions, failures, and review instructions.
 LastUpdated: 2026-07-17T14:05:00.92773879-04:00
 WhatFor: Preserve how the v2 design was derived, what evidence was inspected, which assumptions were tested, what failed, and how a future implementer should continue.
 WhenToUse: Read before continuing RESEARCHCTL-014, reviewing the design, or turning a design phase into implementation work.
 ---
+
 
 
 
@@ -1563,6 +1578,166 @@ The study DSL's `query(ctx => ...)` callback is executed immediately with a Go-b
 The top-level v2 module exports are `pipeline`, `fragment`, `queryPlan`, `product`, `study`, `variant`, `validate`, `explain`, `compileProduct`, `compileStudy`, `preview`, `inputs`, `units`, `transcript`, `chunks`, `representations`, `embeddings`, `indexes`, `retrieve`, `collapse`, `fusion`, `hydration`, `rerank`, `generation`, `metrics`, `datasets`, `recipes`, and `version`.
 
 The generated xgoja binary was written to `dist/rag-v2-authoring` (ignored build output). The DTS acceptance output contains `export function pipeline(...)` and `export const version: "v2"`.
+
+## Step 13: Implement native RAG operators, execution, observations, and worker
+
+Phase 4 connected the canonical compiler registry to native Go implementations and added the first authoritative v2 execution path. The new engine executes normalized plans topologically, validates canonical pipeline and cell identities, materializes lineage-bearing artifacts, emits query traces and requested metrics, preserves partial failure evidence, and supports cancellation without moving RAG semantics into researchctl.
+
+The replacement `cmd/rag-worker` speaks only `researchctl-runner-stdio/v1`, advertises only `rag-pipeline/v2`, and streams generic event, trace, metric, artifact, completion, or error frames. The validated vertical slice executes raw transcript records through exact-range chunking, raw representation materialization, Bleve BM25 retrieval, channel-local collapse, weighted RRF, final collapse, source hydration, unit relevance evaluation, and v2 tracing; provider interfaces and strict manifest resolution cover generated representations, embeddings, vector retrieval, reranking, and grounded answer generation.
+
+### Prompt Context
+
+**User prompt (verbatim):** "phase 4"
+
+**Assistant interpretation:** Implement and close the Phase 4 operator, engine, observation, fixture, worker, validation, performance, and documentation tasks from the RESEARCHCTL-014 ledger.
+
+**Inferred user intent:** Replace design-only runtime semantics with one tested RAG-owned native executor and generic-protocol worker that later product/study adapters can invoke without compromising researchctl's domain neutrality.
+
+**Commit (code):** `ede0374080ea9643f2ea2ab9b2ab6ae0a00ed5d9` — "rag: add native v2 execution engine and worker"
+
+### What I did
+
+- Added `pkg/ragoperators` with a duplicate-safe versioned runtime registry and parity checks against every non-recipe compiler definition.
+- Added compiler-owned capability, resource, and observation-schema metadata while retaining all semantic defaults in `pkg/ragcompiler`.
+- Implemented identity, individual-turn, and agents-view-run unitization plus Unicode-safe recursive/identity chunking with exact source-local byte ranges, rune ranges, citations, and deterministic identities.
+- Implemented raw, structured-summary, synthetic-question, merge, embedding, Bleve index, BM25/vector retrieval, parent/final collapse, weighted RRF, hydration, reranking, grounded generation, and evaluation operators.
+- Added strict model/prompt manifest resolution, output-schema validation, generated-question multiplicity identities, derivation parent/source lineage, content-addressed generation caching, embedding order/dimension/finite-value/normalization checks, exact reranker policy validation, timeouts, and no-fallback failures.
+- Materialized immutable unit, chunk, representation, embedding, and index artifacts with v2 manifests, parent digests, producing operator/config metadata, and deterministic content digests.
+- Preserved representation identity, collapse identity, and hydrated source-evidence identity separately throughout channel traces, collapse groups, fusion contributions, hydration decisions, matched-representation results, citations, and generation traces.
+- Added `pkg/ragengine` with canonical-plan/cell revalidation, topological input/output checks, context cancellation, partial traces/failures, observer streaming, authoritative artifacts, requested measures, timing, usage/cost, and raw-BM25 smoke budgets.
+- Added `cmd/rag-worker`, immediate hello negotiation, signal cancellation, strict domain/execution decoding, resolved corpus/dataset loading, streamed generic frames, terminal completion/error behavior, and executable subprocess integration tests.
+- Added unit, property-style, fuzz, in-process, subprocess, malformed-plan, cancellation, generated-failure, cache, lineage, tie, missing-channel, representation-isolation, vector, and resource-budget tests.
+- Added ticket-local `scripts/05-phase4-acceptance.sh` and completed tasks `p401` through `p419`.
+
+### Why
+
+- The compiler registry is the semantic authority, but a useful plan needs exact native factories, provider/resource requirements, and observation contracts bound to the same versioned IDs.
+- Synthetic summaries and questions must remain retrieval representations. Materialized derivation records and final source hydration prevent generated text from becoming cited evidence.
+- Channel-local parent collapse must occur before fusion so multiple generated questions for one unit contribute one channel vote, not accidental multiplicity weight.
+- Provider behavior cannot silently degrade. Missing manifests, schema validators, providers, reranker scores, lineage, citations, channels, or runtime outputs now fail explicitly.
+- The worker deliberately duplicates only the public JSON wire shape; importing researchctl would reverse the accepted dependency direction.
+
+### What worked
+
+- The raw BM25 plan executes end to end in process and as a built subprocess worker, emitting hello, events, v2 traces, metrics, artifacts, and completion.
+- Runtime registry coverage proves every non-recipe compiler operator has a native factory plus capabilities, resources, and observation schemas.
+- Generated questions retain unique identities even for repeated text and record both parent representation IDs and source record IDs.
+- Unit/chunk/representation/embedding/index manifests pass parent/production validation in real engine flows.
+- Representation-kind filtering prevents raw/summary/question leakage across retrieval channels; deterministic score ties resolve by stable IDs.
+- Fusion preserves one contribution per collapsed channel while retaining all matched representations for trace explanation.
+- Full repository tests and standalone `GOWORK=off` tests passed, as did targeted race tests, `go vet`, pinned golangci-lint `v2.12.2`, glazed-lint, and the repository pre-commit hook.
+- `scripts/05-phase4-acceptance.sh` passed completely.
+
+### What didn't work
+
+The first exact-range reconstruction test exposed that agents-view units inserted synthetic newlines that did not belong to any source record:
+
+```text
+--- FAIL: TestAgentsViewRunsAndUnicodeChunkRanges
+    operators_test.go:119: rebuilt="ta" chunk="ta\n" ranges=[]ragcontract.SourceRange{...}
+```
+
+I removed synthetic separators from canonical unit text so every chunk byte is attributable to explicit source ranges.
+
+The first lint run caught a local named after Go's predeclared `copy` and a dead helper:
+
+```text
+pkg/ragoperators/rank.go:131:5: variable copy has same name as predeclared identifier (predeclared)
+pkg/ragoperators/registry.go:51:6: type baseOperator is unused (unused)
+pkg/ragoperators/registry.go:53:23: func baseOperator.Ref is unused (unused)
+```
+
+I renamed the clone variable, removed the unused abstraction, and reran the pinned linter to zero issues.
+
+When abstention propagation was added to generation results, the answer value had not yet gained the matching field:
+
+```text
+pkg/ragoperators/rank.go:341:116: unknown field Abstained in struct literal of type Answer
+```
+
+I added the explicit answer field and kept abstention as a versioned requested observation rather than inferring it from empty text.
+
+The first generation lineage assertion expected `source`, while the deterministic fixture deliberately names the record `source-c`:
+
+```text
+lineage=&ragcontract.DerivationRef{... SourceRecordIDs:[]string{"source-c"} ...}
+```
+
+I corrected the assertion; the runtime lineage was right.
+
+The first richer generation/evidence trace draft used nonexistent convenience fields on `EvidenceIdentity`:
+
+```text
+pkg/ragoperators/rank.go:366:53: unknown field SourceID in struct literal of type ragcontract.EvidenceIdentity
+pkg/ragoperators/rank.go:366:100: unknown field UnitID in struct literal of type ragcontract.EvidenceIdentity
+```
+
+I retained the contract's intended shape: chunk/digest/citation in evidence identity, with unit identity represented separately by collapse identity.
+
+An overbroad final frontmatter loop also attempted to validate docmgr's generated ledger files, which intentionally have no YAML frontmatter:
+
+```text
+Problem: frontmatter delimiters '---' not found
+File: .../tasks.md
+Problem: frontmatter delimiters '---' not found
+File: .../changelog.md
+```
+
+This was a validation-command mistake, not document corruption. `docmgr doctor --ticket RESEARCHCTL-014 --stale-after 30` passed all checks, and focused validation of the index, diary, design, glossary, and evidence documents passed.
+
+### What I learned
+
+- Exact lineage means canonical materialized text cannot contain unowned separator bytes; display formatting belongs outside evidence identity.
+- A runtime artifact's content digest and its manifest metadata must be separated to avoid circular self-hashing.
+- The compiler definition and runtime factory registries need explicit parity tests; otherwise valid authoring operators can survive normalization but fail only at execution.
+- Generated multiplicity and parent-vote multiplicity are different: generated records keep unique ordinal identities, then channel-local collapse deliberately reduces their vote count.
+- Query traces need both selected source evidence and all matched representation/channel identities to explain why a source was returned.
+
+### What was tricky to build
+
+The execution graph combines materialization and query operators in one normalized DAG. The engine resolves every input from typed node ports, validates every declared output, streams auxiliary artifacts without treating them as semantic ports, and closes transient Bleve indexes after each query. Artifact names include query identity so researchctl's exclusive artifact custody cannot observe overwrite collisions.
+
+Manifest lineage also required preserving the producing set digest on runtime values without including that pointer in the hashed artifact bytes. Operators hash the records first, build the manifest with parent digests and production metadata, then annotate in-memory records for downstream parent linkage. Merge/index manifests deduplicate and deterministically order multiple parent sets with unique parent roles.
+
+Reranking needed an uncompromising boundary: model manifest tokenization/truncation must equal node config, candidate scores must be complete and unique, timeout is context-enforced, and no identity fallback is possible. The trace records model digest, input template, policies, candidate/result windows, timeout, before/after ranks, and both retrieval and reranker scores.
+
+### What warrants a second pair of eyes
+
+- Review `pkg/ragoperators/index.go` for Bleve mapping/scoring behavior and the in-memory vector scan before freezing larger parity fixtures.
+- Review materialization frequency: the current complete DAG executes preparation/index nodes per query. Content caches avoid repeated generation, but Phase 5/8 performance work should decide whether preparation becomes an explicitly shared execution stage.
+- Review the generic evaluator operator versus the engine's requested-measure evaluation path; both use the same pure evaluator functions, while the current compiler emits requested measures rather than an evaluation node.
+- Review provider production implementations when added; Phase 4 defines strict interfaces and fake-backed tests but intentionally does not select real model endpoints.
+- Review worker input-manifest hydration and verified binding adaptation in Phase 5; Phase 4 consumes paths already resolved and verified by researchctl's generic runner.
+
+### What should be done in the future
+
+- Phase 5 should add `pkg/researchctladapter` using only researchctl public SDK packages and RAG-owned study/preview CLI commands.
+- Add real provider adapters only after exact model/prompt manifests, request policies, and costs are frozen.
+- Freeze minimal rag-sol2 raw/summary/question parity fixtures, compare once, and then delete the old `cmd/rag-lab-worker`, `pkg/raglab`, and `Prototype*` DTOs.
+- Measure shared materialization and larger multi-query corpora before setting production performance budgets.
+
+### Code review instructions
+
+- Start with `pkg/ragoperators/types.go`, `registry.go`, and `artifacts.go`.
+- Follow the data path through `prepare.go`, `represent.go`, `index.go`, `rank.go`, and `evaluate.go`.
+- Review `pkg/ragengine/engine.go` for canonical validation, topological execution, partial evidence, artifact emission, and lifecycle boundaries.
+- Review `cmd/rag-worker/main.go` against researchctl's public `researchctl-runner-stdio/v1` frame contract.
+- Validate with:
+
+  ```bash
+  scripts/05-phase4-acceptance.sh
+  go test ./... -count=1
+  GOWORK=off go test ./... -count=1
+  go test -race ./pkg/ragcontract ./pkg/ragcompiler ./pkg/ragmodel ./pkg/ragoperators ./pkg/ragengine ./cmd/rag-worker -count=1
+  go vet ./pkg/ragcontract ./pkg/ragcompiler ./pkg/ragmodel ./pkg/ragoperators ./pkg/ragengine ./cmd/rag-worker
+  go test ./pkg/ragengine -run '^$' -bench BenchmarkEngineRawBM25 -benchmem -count=3
+  ```
+
+### Technical details
+
+The committed native runtime revision is `ede0374080ea9643f2ea2ab9b2ab6ae0a00ed5d9`. Three repeated raw-BM25 benchmark samples before commit measured `7.386579 ms`, `5.526608 ms`, and `4.934519 ms` per operation at approximately `581–584 KB/op` and `8096–8097 allocs/op`; the post-commit acceptance sample measured `0.943074 ms/op`, `585660 B/op`, and `8083 allocs/op`. These are smoke-fixture measurements, not production claims. The automated smoke budget is five seconds and one MiB of emitted artifacts.
+
+The worker advertises runner version `rag-worker/v2`, protocol `researchctl-runner-stdio/v1`, and exactly one domain/schema pair: `rag-pipeline` / `rag-pipeline/v2`. Query traces use exactly `rag-query-trace/v2`.
 
 ## Related
 

@@ -109,3 +109,14 @@ Phase 3 complete: replaced require-rag in place with the pure Go-backed v2 descr
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/gojamodules/rag/module.go — Goja v2 cutover
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragmodel/compile.go — Pure authoring compiler model
 
+
+## 2026-07-17
+
+Phase 4 complete: native v2 operators, immutable materialization lineage, topological engine, evaluators, authoritative observations, and generic-protocol RAG worker (commit ede0374080ea9643f2ea2ab9b2ab6ae0a00ed5d9).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/17/RESEARCHCTL-014--composable-javascript-rag-dsl-v2-and-researchctl-experimentation-framework/scripts/05-phase4-acceptance.sh — Acceptance evidence
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Generic protocol worker boundary
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/engine.go — Native execution authority
+

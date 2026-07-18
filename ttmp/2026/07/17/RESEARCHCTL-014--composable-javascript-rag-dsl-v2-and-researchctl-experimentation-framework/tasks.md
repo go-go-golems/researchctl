@@ -86,26 +86,26 @@
 
 ## Phase 4 — Native RAG operator registry, execution engine, and observation worker
 
-- [ ] Implement the typed versioned operator registry and duplicate-registration rejection. <!-- t:p401 -->
-- [ ] Implement transcript source-record and `transcript.units.agents-view-runs/v1` unitizer semantics. <!-- t:p402 -->
-- [ ] Implement exact-range recursive chunking with byte/rune invariants and source citations. <!-- t:p403 -->
-- [ ] Implement raw, structured-summary, synthetic-question, and compose representation operators with derivation metadata. <!-- t:p404 -->
-- [ ] Implement model/prompt manifest resolution, structured-output validation, generation failure accounting, and content-addressed caches. <!-- t:p405 -->
-- [ ] Implement batch embedding with order/dimension/normalization checks and usage observations. <!-- t:p406 -->
-- [ ] Implement Bleve multi-representation index creation, immutable manifest/artifact output, and representation-kind isolation. <!-- t:p407 -->
-- [ ] Implement BM25 and vector retrieval channels with deterministic ordering and traceable filters/candidate windows. <!-- t:p408 -->
-- [ ] Implement channel-local collapse with complete grouped-candidate and representative-decision traces. <!-- t:p409 -->
-- [ ] Implement weighted RRF, stable tie-breaking, contribution traces, and missing-channel behavior. <!-- t:p410 -->
-- [ ] Implement final chunk/unit collapse and deterministic source-evidence hydration. <!-- t:p411 -->
-- [ ] Implement explicit reranking with exact model/input/truncation semantics and no identity fallback. <!-- t:p412 -->
-- [ ] Implement optional grounded answer generation with citation validation, token usage, and failure policy observations. <!-- t:p413 -->
-- [ ] Implement versioned precision/recall/hit-rate/MRR/nDCG, latency, usage, cost, storage, failure, and abstention evaluators. <!-- t:p414 -->
-- [ ] Implement topological plan execution, cancellation, partial evidence, runtime output validation, and artifact emission. <!-- t:p415 -->
-- [ ] Implement `cmd/rag-worker` over the generic researchctl runner protocol and advertise only `rag-pipeline/v2`. <!-- t:p416 -->
-- [ ] Add deterministic fixtures covering Unicode ranges, multiple questions per parent, duplicate collapse keys, ties, missing lineage, and generated failures. <!-- t:p417 -->
-- [ ] Add operator unit/property/fuzz tests and full in-process/external-worker integration tests. <!-- t:p418 -->
-- [ ] Run operator/engine/worker tests, targeted race tests, vet, lint, and storage/performance measurements. <!-- t:p419 -->
-- [ ] Update diary/changelog and commit native operators/engine/worker in coherent sub-slices where needed. <!-- t:p420 -->
+- [x] Implement the typed versioned operator registry and duplicate-registration rejection. <!-- t:p401 -->
+- [x] Implement transcript source-record and `transcript.units.agents-view-runs/v1` unitizer semantics. <!-- t:p402 -->
+- [x] Implement exact-range recursive chunking with byte/rune invariants and source citations. <!-- t:p403 -->
+- [x] Implement raw, structured-summary, synthetic-question, and compose representation operators with derivation metadata. <!-- t:p404 -->
+- [x] Implement model/prompt manifest resolution, structured-output validation, generation failure accounting, and content-addressed caches. <!-- t:p405 -->
+- [x] Implement batch embedding with order/dimension/normalization checks and usage observations. <!-- t:p406 -->
+- [x] Implement Bleve multi-representation index creation, immutable manifest/artifact output, and representation-kind isolation. <!-- t:p407 -->
+- [x] Implement BM25 and vector retrieval channels with deterministic ordering and traceable filters/candidate windows. <!-- t:p408 -->
+- [x] Implement channel-local collapse with complete grouped-candidate and representative-decision traces. <!-- t:p409 -->
+- [x] Implement weighted RRF, stable tie-breaking, contribution traces, and missing-channel behavior. <!-- t:p410 -->
+- [x] Implement final chunk/unit collapse and deterministic source-evidence hydration. <!-- t:p411 -->
+- [x] Implement explicit reranking with exact model/input/truncation semantics and no identity fallback. <!-- t:p412 -->
+- [x] Implement optional grounded answer generation with citation validation, token usage, and failure policy observations. <!-- t:p413 -->
+- [x] Implement versioned precision/recall/hit-rate/MRR/nDCG, latency, usage, cost, storage, failure, and abstention evaluators. <!-- t:p414 -->
+- [x] Implement topological plan execution, cancellation, partial evidence, runtime output validation, and artifact emission. <!-- t:p415 -->
+- [x] Implement `cmd/rag-worker` over the generic researchctl runner protocol and advertise only `rag-pipeline/v2`. <!-- t:p416 -->
+- [x] Add deterministic fixtures covering Unicode ranges, multiple questions per parent, duplicate collapse keys, ties, missing lineage, and generated failures. <!-- t:p417 -->
+- [x] Add operator unit/property/fuzz tests and full in-process/external-worker integration tests. <!-- t:p418 -->
+- [x] Run operator/engine/worker tests, targeted race tests, vet, lint, and storage/performance measurements. <!-- t:p419 -->
+- [x] Update diary/changelog and commit native operators/engine/worker in coherent sub-slices where needed. <!-- t:p420 -->
 
 ## Phase 5 — RAG-owned researchctl adapter, study CLI, and end-to-end laboratory execution
 
