@@ -35,7 +35,8 @@ This ticket does not automatically create an adjudicated benchmark. The first co
 - Current fixture-only host wiring mapped with line-anchored evidence.
 - Intern-facing architecture, API, security, qualification, implementation, and acceptance guide written.
 - Forty-one implementation and delivery tasks organized across Phases 0-7.
-- Provider implementation has not started.
+- Phase 0 has qualified and selected local Ollama embedding/generation plus the merged Geppetto llama.cpp BGE reranker profile; prompt/schema and pricing policy freeze remains open.
+- Provider-host implementation has not started.
 
 ## Primary deliverable
 

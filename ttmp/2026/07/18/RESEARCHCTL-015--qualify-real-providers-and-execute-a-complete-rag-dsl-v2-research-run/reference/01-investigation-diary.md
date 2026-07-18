@@ -259,3 +259,85 @@ The published PDF contains the ticket overview, 8,395-word design guide, task tr
 - Bundle name: `RESEARCHCTL-015 Real Provider RAG v2 Design.pdf`.
 - ToC depth: 2.
 - Validation result: all docmgr checks passed.
+
+## Step 3: Qualify candidate embedding, generation, and reranking services
+
+I resumed at Phase 0 after the reusable Geppetto reranker landed on main. Rather than building a RAG-local HTTP client, I made bounded live calls against the available Ollama and llama.cpp services, captured immutable model-byte evidence and response behavior, and selected Geppetto as the host-side provider boundary.
+
+The probes establish an implementation-ready candidate profile: 768-dimensional `nomic-embed-text` embeddings, schema-shaped `qwen3:8b` generation at temperature zero, and complete BGE cross-encoder scores through Geppetto's merged llama.cpp reranker. They qualify service availability and transport semantics only; P0.5 still owns the final prompt, schema, sampling, truncation, tokenization, and pricing freeze.
+
+### Prompt Context
+
+**User prompt (verbatim):** "merged and rebased. Continue with rag dsl / researchctl stuff"
+
+**Assistant interpretation:** Resume the real-provider RAG DSL v2 work now that its Geppetto dependency is merged, beginning from the next safe ticket phase.
+
+**Inferred user intent:** Turn the completed fixture-backed RAG DSL v2 architecture into a concrete, real-provider candidate run without reopening established ownership boundaries.
+
+### What I did
+
+- Refreshed the RAG integration worktree and confirmed `origin/main` is an ancestor of the current branch.
+- Probed local Ollama `0.6.6`:
+  - `nomic-embed-text:latest` digest `0a109f...c45e59f` returned two finite 768-dimensional vectors;
+  - `qwen3:8b` digest `e4b5fd...bfe173` returned a valid JSON-schema-shaped payroll summary with `done_reason: stop`.
+- Probed the Mac-hosted BGE llama.cpp server:
+  - binary `version: 1 (cb295bf59)`;
+  - loaded blob `10a8e2...a9c44cd`;
+  - explicit `top_n: 3` returned each input index exactly once, with finite positive and negative scores and `73` prompt/total tokens.
+- Added `reference/02-live-provider-probe-evidence.md`, related the key RAG and Geppetto files, updated the changelog, and checked off P0.1-P0.4.
+
+### Why
+
+- Adapter construction needs exact service and model evidence before configuration or manifests are designed around mutable tags.
+- The merged Geppetto reranker already provides secure transport, cancellation, bounded IO, caller-ID mapping, and usage propagation. Reimplementing that machinery in RAG would violate the intended dependency ownership.
+
+### What worked
+
+- Local Ollama served both candidate embedding and schema-constrained generation requests successfully.
+- The BGE endpoint proved complete index coverage and finite raw scores, including negative values; this matches the RAG operator's complete-score invariant.
+- The RAG workspace's Go workspace resolves the merged sibling Geppetto `pkg/rerank` package, so adapter development can begin against the actual public API.
+
+### What didn't work
+
+- The first attempt to query `http://127.0.0.1:8012/version` returned:
+
+  ```text
+  curl: (22) The requested URL returned error: 404
+  Expecting value: line 1 column 1 (char 0)
+  ```
+
+  I did not treat that as a version result. I instead inspected the running server process and ran `/Applications/Ollama.app/Contents/Resources/llama-server --version`, which returned the exact build revision.
+
+### What I learned
+
+- The candidate embedding and generation services expose full immutable Ollama digests through `/api/tags`; manifests can bind those bytes rather than mutable tags.
+- llama.cpp's `/v1/models` exposes the loaded blob path and model metadata but not an independently named semantic digest, so the host must bind the observed blob digest and binary revision in the model manifest and detect drift during qualification.
+- `qwen3:8b` can satisfy a small JSON-schema probe, but it has not yet proved all RAG generation contracts.
+
+### What was tricky to build
+
+- Public scientific identity and private endpoint configuration must remain distinct even in evidence. The solution records digests, protocol behavior, and adapter choice in the ticket while reserving actual endpoint/tunnel details for the future host-only profile and environment references.
+- The reranking task was originally described as a strict RAG-local HTTP adapter. Since Geppetto now owns that reusable primitive, the RAG implementation must be a deliberately thin domain adapter that requests complete coverage and records domain traces rather than a second transport implementation.
+
+### What warrants a second pair of eyes
+
+- Review whether the model-manifest contract needs an explicit `serverBuild`/loaded-blob field to make the llama.cpp binding auditable without overloading `ModelID`.
+- Review the proposed zero-cost policy for local services before any run serializes provider cost.
+- Review the P0.5 prompt/schema freeze before operators are connected to a real generator.
+
+### What should be done in the future
+
+- Complete P0.5, then implement `pkg/ragproviders` configuration, manifests, schema validation, endpoint policy, cache, and `ProviderSet` in Phase 1.
+- Implement a Geppetto-backed RAG reranker adapter in Phase 4; do not revive the obsolete RAG-local HTTP design.
+
+### Code review instructions
+
+- Start with `reference/02-live-provider-probe-evidence.md` and compare the selected profile to the Phase 0 and Phase 4 sections of the design guide.
+- Verify RAG-owned complete-score enforcement in `pkg/ragoperators/rank.go` and Geppetto transport ownership in `pkg/rerank/llamacpp/provider.go`.
+- Confirm the model digests and BGE score/index observations using the recorded probe commands before creating public manifests.
+
+### Technical details
+
+- Embedding response: two 768-dimensional finite vectors; `prompt_eval_count: 17`.
+- Generation response: `prompt_eval_count: 33`, `eval_count: 15`, `total_duration: 16381491579` ns.
+- Rerank response: indices `0,2,1`; scores `1.171582818031311`, `-10.97952651977539`, `-11.006840705871582`; `prompt_tokens == total_tokens == 73`.

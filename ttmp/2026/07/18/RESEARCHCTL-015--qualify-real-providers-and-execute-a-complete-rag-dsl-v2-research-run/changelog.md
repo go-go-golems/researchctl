@@ -24,3 +24,12 @@ Validated the ticket and published the design bundle to /ai/2026/07/18/RESEARCHC
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/design-doc/01-real-provider-rag-dsl-v2-architecture-and-implementation-guide.md — Published primary design guide
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/01-investigation-diary.md — Recorded validation and publication evidence
+
+## 2026-07-18
+
+Phase 0: qualified local Ollama embedding/generation and Mac-hosted BGE llama.cpp reranking services; selected Geppetto-backed candidate provider adapters.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/rerank/rerank.go — Selected reusable reranker boundary
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go — Adapter contracts

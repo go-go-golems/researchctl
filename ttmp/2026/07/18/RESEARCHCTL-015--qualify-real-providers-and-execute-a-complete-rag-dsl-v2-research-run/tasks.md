@@ -6,10 +6,10 @@
 - [x] D0.2 Write the intern-facing real-provider RAG v2 architecture and implementation guide <!-- t:h6ly -->
 - [x] D0.3 Relate evidence files, update ticket bookkeeping, and pass docmgr validation <!-- t:tjdu -->
 - [x] D0.4 Upload the ticket design bundle to reMarkable <!-- t:neeu -->
-- [ ] P0.1 Probe the available embedding service and capture exact server and model revision evidence <!-- t:03t8 -->
-- [ ] P0.2 Probe the available structured-generation service and capture exact server and model revision evidence <!-- t:wu9b -->
-- [ ] P0.3 Probe the available reranking service and freeze its exact request and response protocol <!-- t:motw -->
-- [ ] P0.4 Choose the first embedding, generation, and reranking adapters and record the decision <!-- t:6yhc -->
+- [x] P0.1 Probe the available embedding service and capture exact server and model revision evidence <!-- t:03t8 -->
+- [x] P0.2 Probe the available structured-generation service and capture exact server and model revision evidence <!-- t:wu9b -->
+- [x] P0.3 Probe the available reranking service and freeze its exact request and response protocol <!-- t:motw -->
+- [x] P0.4 Choose the first embedding, generation, and reranking adapters and record the decision <!-- t:6yhc -->
 - [ ] P0.5 Freeze prompt templates, output schemas, sampling, tokenization, truncation, and pricing policy <!-- t:sbg2 -->
 - [ ] P1.1 Add strict rag-provider-host-config/v1 decoding and path resolution <!-- t:o9jh -->
 - [ ] P1.2 Add exact file-backed model and prompt manifest registries <!-- t:i9af -->
@@ -25,8 +25,8 @@
 - [ ] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
 - [ ] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
 - [ ] P3.5 Execute and record real probes for all three generation request kinds <!-- t:hfr7 -->
-- [ ] P4.1 Implement the strict real cross-encoder reranker HTTP adapter <!-- t:zro7 -->
-- [ ] P4.2 Add reranker tests for complete index mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->
+- [ ] P4.1 Implement the thin Geppetto-to-ragoperators cross-encoder reranker adapter <!-- t:zro7 -->
+- [ ] P4.2 Add RAG/Geppetto reranker conformance tests for complete chunk-ID mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->
 - [ ] P4.3 Execute and record a real reranker operator probe with complete RerankingTrace <!-- t:q1aa -->
 - [ ] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->
 - [ ] P5.2 Add a RAG-owned non-secret provider capability descriptor and adapter preflight <!-- t:ggnp -->

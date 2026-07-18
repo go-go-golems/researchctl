@@ -121,7 +121,7 @@ The missing work is not a redesign of the DSL or researchctl. It is a qualificat
 - A provider-set loader that resolves exact public manifests and private operational references.
 - A Geppetto-backed embedding adapter, initially targeting the previously verified Ollama `nomic-embed-text` route if the model digest can be frozen.
 - A Geppetto-backed text-generation adapter for structured summaries, synthetic questions, and grounded answers.
-- A strict cross-encoder HTTP adapter, initially targeting the previously probed llama.cpp `/v1/rerank` protocol or another service selected during Phase 0.
+- A thin Geppetto-to-RAG cross-encoder adapter, initially binding the merged profile-backed Geppetto llama.cpp `/v1/rerank` provider selected during Phase 0.
 - A non-fixture JSON Schema validator for structured provider output.
 - A persistent content-addressed provider cache with observable hit/miss state and atomic writes.
 - Provider capability reporting and exact execution preflight.
@@ -314,7 +314,7 @@ The RAG worker must not expose `require("geppetto")` or execute a JavaScript pro
 | Worker | Strict protocol, input, lineage, trace, metric, artifact path | Provider config parsing, provider-set construction, capability report, close lifecycle |
 | Embeddings | Geppetto providers and prior Ollama proof | RAG adapter, exact digest verification, usage conversion, bounded batching |
 | Generation | Geppetto inference engine | Prompt renderer, structured output decoder, answer/citation decoder, usage/cost mapping |
-| Reranking | v2 operator and prior llama.cpp probe | Current strict HTTP adapter and host config |
+| Reranking | v2 operator, prior llama.cpp probe, and merged Geppetto reranker | Thin RAG identity/trace adapter plus host profile config |
 | Schemas | Fixture validator | General registry-backed JSON Schema validator |
 | Cache | In-memory cache | Persistent content-addressed cache with atomic writes and secret-safe metadata |
 | Product host | Explicit `Bindings` | Shared provider-set loader instead of fixtures |
@@ -339,11 +339,9 @@ pkg/ragproviders/
   geppetto/
     embeddings.go           ragoperators.Embedder adapter
     generation.go           ragoperators.TextGenerator adapter
+    reranker.go             ragoperators.Reranker identity/trace adapter
     prompts.go              exact prompt rendering and response decoding
     usage.go                token/cost mapping
-  llamacpp/
-    reranker.go             ragoperators.Reranker adapter
-    protocol.go             strict request/response DTOs
 
 cmd/rag-worker/
   main.go                   parse host flags, load ProviderSet, advertise/check, execute
@@ -393,9 +391,9 @@ providers:
     endpointRef: env:RAG_GENERATOR_BASE_URL
     credentialRef: env:RAG_GENERATOR_API_KEY
   reranker-primary:
-    kind: llamacpp-reranker/v1
+    kind: geppetto-reranker/v1
     modelManifest: bge-reranker-v2-m3-q4-v1
-    endpointRef: env:RAG_RERANKER_BASE_URL
+    profileRef: bge-reranker-local
 ```
 
 The loader must reject unknown fields, relative manifest/schema/cache paths unless deliberately resolved against the config directory, duplicate logical references, unsupported adapter versions, missing environment references, and endpoint URLs outside an explicit allow policy.
@@ -617,59 +615,40 @@ For grounded answers, the model output contract should be structured JSON rather
 
 The adapter checks shape. The native answer operator checks that every citation ID belongs to hydrated evidence. This two-level validation is deliberate.
 
-### 6.10 llama.cpp reranker adapter
+### 6.10 Geppetto cross-encoder reranker adapter
 
-Request:
+Geppetto owns the llama.cpp transport protocol: URL/redirect policy, bounded request and response IO, strict decoding, provider index-to-caller-ID mapping, cancellation, finite score validation, deterministic provider ordering, and provider usage. RAG must not recreate that client.
 
-```json
-{
-  "model": "<manifest model id>",
-  "query": "<query>",
-  "documents": ["<candidate 0 text>", "<candidate 1 text>"],
-  "top_n": 2
-}
-```
-
-Response:
-
-```json
-{
-  "results": [
-    {"index": 0, "relevance_score": -3.32784366607666},
-    {"index": 1, "relevance_score": -9.837879180908203}
-  ],
-  "usage": {"prompt_tokens": 64, "total_tokens": 64}
-}
-```
-
-Adapter pseudocode:
+The RAG adapter supplies durable chunk IDs and exact already-truncated source-evidence text, then requires complete score coverage before handing results to the native operator:
 
 ```go
-func (r *Reranker) Rerank(ctx context.Context, req RerankRequest) ([]RerankScore, error) {
-    docs := make([]string, len(req.Candidates))
-    ids := make([]string, len(req.Candidates))
+func (r *GeppettoReranker) Rerank(ctx context.Context, req RerankRequest) ([]RerankScore, error) {
+    documents := make([]rerank.Document, len(req.Candidates))
     for i, candidate := range req.Candidates {
-        docs[i] = ApplyExactInputPolicy(candidate.Chunk.Text, req)
-        ids[i] = candidate.Chunk.Record.ID
+        documents[i] = rerank.Document{
+            ID:   candidate.Chunk.Record.ID,
+            Text: ApplyExactInputPolicy(candidate.Chunk.Text, req),
+        }
     }
 
-    response := r.client.Post(ctx, rerankRequest{
-        Model: req.Model,
-        Query: req.Query,
-        Documents: docs,
-        TopN: len(docs),
+    response, err := r.provider.Rerank(ctx, rerank.Request{
+        Model:     req.Model,
+        Query:     req.Query,
+        Documents: documents,
+        TopN:      len(documents), // complete coverage, never final display limit
     })
+    if err != nil { return nil, err }
+    if len(response.Results) != len(documents) { return nil, errIncompleteScores }
 
-    validateCompleteUniqueFiniteIndices(response.Results, len(docs))
-    scores := make([]RerankScore, len(docs))
-    for i, item := range response.Results {
-        scores[i] = RerankScore{ChunkID: ids[item.Index], Score: item.Score}
+    scores := make([]RerankScore, len(response.Results))
+    for i, result := range response.Results {
+        scores[i] = RerankScore{ChunkID: result.DocumentID, Score: result.Score}
     }
     return scores, nil
 }
 ```
 
-The adapter must request all candidate scores even if the final result count is smaller. The native operator applies the final limit after complete validation.
+The adapter validates that Geppetto reports the manifest-selected provider/model and maps optional usage, cost, duration, and request ID into the RAG-owned observation path once the trace contract is extended or a demonstrated telemetry gap is resolved. The native operator remains authoritative for source-evidence identity, complete-score enforcement, final result limiting, stable RAG ordering, and `RerankingTrace` construction.
 
 ### 6.11 Persistent content-addressed cache
 
@@ -931,11 +910,11 @@ For every query, verify:
 
 ### Phase 4: implement and qualify real reranking
 
-1. Add strict llama.cpp protocol DTOs or the selected equivalent adapter.
-2. Add endpoint and response bounds.
-3. Map response indices to exact chunk IDs.
-4. Reject missing, duplicate, out-of-range, and non-finite scores.
-5. Capture usage and exact model policy.
+1. Construct the selected Geppetto profile-backed reranker from host-only settings.
+2. Add the thin RAG adapter that sends exact source evidence under caller-owned chunk IDs.
+3. Require `TopN == len(candidates)`, then map Geppetto `DocumentID` results back to immutable chunks.
+4. Test complete coverage, finite scores, timeout/cancellation, model mismatch, and provider usage propagation.
+5. Capture exact model policy and RAG-owned rerank telemetry without duplicating Geppetto transport traces.
 
 **Exit gate:** `rerank.cross-encoder/v1` produces a complete `RerankingTrace` from real scores over hydrated source evidence.
 
@@ -1159,7 +1138,7 @@ Researchctl trusts worker output only after generic frame and artifact checks. T
 
 ### Direct provider clients without Geppetto
 
-This would reduce abstraction layers for one service but duplicate profile resolution, embedding providers, inference engines, usage handling, and security work already present in Geppetto. Direct clients remain appropriate for a protocol not supported by Geppetto, such as the first llama.cpp reranker adapter.
+This would reduce abstraction layers for one service but duplicate profile resolution, embedding providers, inference engines, usage handling, and security work already present in Geppetto. Direct clients remain appropriate only for a protocol Geppetto does not support; the selected llama.cpp reranker is no longer such a case.
 
 ### Reuse the old embedding service and old reranker packages unchanged
 
@@ -1289,7 +1268,7 @@ Summary, question, reranker, and answer models have different context limits and
 
 ### Reranker protocol stability
 
-The prior llama.cpp endpoint was marked subject to change. The adapter must be version-specific, use strict response DTOs, and retain conformance fixtures from the exact server revision.
+The prior llama.cpp endpoint was marked subject to change. Geppetto owns the version-specific strict DTOs and conformance fixtures; the RAG profile must pin the server build, loaded model blob, Geppetto adapter revision, and model manifest so a transport drift fails qualification rather than silently changing a study.
 
 ## 18. Deliverables
 
