@@ -177,3 +177,8 @@ Phase 8: removed retired database/route/UI surfaces, added repository-wide absen
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/cutover_test.go — Repository-wide retired surface absence enforcement
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter_test.go — Input byte integrity and canonical reconstruction measurement proof
 
+
+## 2026-07-18
+
+Final RESEARCHCTL-014 bundle dry-run verified and published to /ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Final RAG v2 Implementation.pdf; final implementation commits are RAG 8d77ac2/596cfb3 and ticket 1ed7d90.
+

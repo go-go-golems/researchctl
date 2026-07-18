@@ -170,8 +170,8 @@
 - [x] Write final API reference, operator authoring guide, product guide, study playbook, destructive cutover guide, and intern onboarding. <!-- t:p810 -->
 - [x] Relate all material source files, update index/glossary/changelog/tasks, and complete the detailed diary with review instructions. <!-- t:p811 -->
 - [x] Run `docmgr doctor` cleanly and validate all ticket frontmatter. <!-- t:p812 -->
-- [ ] Dry-run, upload, and confirm the final updated ticket bundle on reMarkable. <!-- t:p813 -->
-- [ ] Commit final docs/hardening in each affected repository and report exact commit hashes and unresolved scientific follow-ups. <!-- t:p814 -->
+- [x] Dry-run, upload, and confirm the final updated ticket bundle on reMarkable. <!-- t:p813 -->
+- [x] Commit final docs/hardening in each affected repository and report exact commit hashes and unresolved scientific follow-ups. <!-- t:p814 -->
 
 ## Completed research and design work
 

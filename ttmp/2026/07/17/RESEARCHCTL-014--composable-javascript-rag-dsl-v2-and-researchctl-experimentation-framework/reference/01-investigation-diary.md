@@ -2217,6 +2217,8 @@ The final acceptance exercises both repositories and all three targets: pure aut
 
 **Commit (canonical guides/help):** `596cfb3a102f501711fa929c74f775710bd3b886` — "docs: publish canonical RAG v2 guides"
 
+**Commit (ticket closure):** `1ed7d905c578f7c50f72d30f1117152142938189` — "docs: close RESEARCHCTL-014 phase 8"
+
 ### What I did
 
 - Removed all prototype experiment specification/run/event/summary/query-trace tables, indexes and triggers from the active RAG migration baseline; no preserving migration was added.
@@ -2249,6 +2251,7 @@ The final acceptance exercises both repositories and all three targets: pure aut
 - The one-query process fixture emitted 7 artifacts / 9,594 bytes, a 4,592-byte trace, 3 metric bytes, and zero provider cost while leaving both staged inputs byte-identical.
 - Final product acceptance measured startup `4.229276ms`, p50 `486.412µs`, p95 `1.006751ms`, p99 `1.454103ms`, mean trace `3842` bytes, and benchmark `433694 ns/op`, `184900 B/op`, `2926 allocs/op`.
 - Govulncheck reported zero called vulnerabilities in researchctl and RAG; full active/standalone tests, full race, vet, pinned lint, schema checks, frontend typecheck/build, help/DTS checks and final acceptance passed.
+- The dry-run-verified final bundle was uploaded as `/ai/2026/07/17/RESEARCHCTL-014/RESEARCHCTL-014 Final RAG v2 Implementation.pdf`.
 
 ### What didn't work
 
