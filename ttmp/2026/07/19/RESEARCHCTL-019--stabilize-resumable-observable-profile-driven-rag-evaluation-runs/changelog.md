@@ -76,3 +76,8 @@ Built exact canonical ten-document/ten-query TTC subset using a deterministic ca
 
 Added bounded TTC benchmark report with canonical lineage, fresh cold/warm and interruption/resume evidence, primary/GPT/Flash profile comparison, 45-minute nominal and 2.6-hour tail-envelope 148-query projection, and evidence-based REJECT decision for RESEARCHCTL-016.
 
+
+## 2026-07-19
+
+Uploaded updated RESEARCHCTL-019 stabilization evidence bundle to reMarkable: /ai/2026/07/19/RESEARCHCTL-019/RESEARCHCTL-019 Stabilization Evidence Bundle.pdf. Ticket diary, benchmark report, tasks, and changelog are current; decision remains REJECT / blocked.
+

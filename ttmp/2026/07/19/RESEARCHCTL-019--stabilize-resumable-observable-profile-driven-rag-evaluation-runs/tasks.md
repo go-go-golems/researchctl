@@ -67,4 +67,4 @@
 
 - [ ] Run full unit, race, vet, security, and cutover checks <!-- t:r019-40 -->
 - [x] Review acceptance evidence and decide whether RESEARCHCTL-016 may resume <!-- t:r019-41 -->
-- [ ] Update diary, changelog, relations, and reMarkable bundle <!-- t:r019-42 -->
+- [x] Update diary, changelog, relations, and reMarkable bundle <!-- t:r019-42 -->
