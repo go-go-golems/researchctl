@@ -175,3 +175,11 @@ P2.1: confirmed the Geppetto embedding adapter implementation is complete and co
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/embeddings.go — Geppetto embedding adapter
+## 2026-07-18
+
+P6.3-P6.5: executed a bounded one-record candidate-labeled real-provider study through researchctl with fixtureProviders false, verified 11 artifacts and 23 operator events, proved byte-identical specification reconstruction and input SHA-256 custody, and wrote the bounded candidate report. This is execution evidence, not a benchmark claim; full-catalog and reranker/product runs remain open.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2/study.js — Bounded candidate execution
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Researchctl execution/export integration

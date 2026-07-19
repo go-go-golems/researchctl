@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T09:15:00-04:00
+LastUpdated: 2026-07-19T10:05:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1440,3 +1440,77 @@ The live embedding probe passed against the selected local Ollama service. The r
 - P2.1, P2.2, P2.3, and P4.2 are complete.
 - P4.3 is blocked by the unavailable reranker service; no fixture fallback was used.
 - Code commit: `5b67fbfdabd155a437fb333fb5b115c1e875127e`.
+
+## Step 22: Execute the bounded candidate study and prove custody
+
+I moved from preview to a candidate-labeled study execution using the one-record TTC-derived artifact. The first launch attempts exposed two execution-environment issues—an uninitialized laboratory database/artifact root and a preview evaluation split—and were corrected without weakening the worker or input policy. The final run completed through researchctl with real providers, persisted its artifacts and trace, and returned a successful terminal state.
+
+I then extracted the run export from the study result, verified exact input-file SHA-256 values, and recompiled the study from the same inputs. The executed and recompiled canonical specification files were byte-identical. This closes the bounded candidate execution/reporting phase while keeping the full catalog and reranker/product execution explicitly open.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue through the bounded candidate execution, export/reconstruction, and report phases instead of stopping at preview evidence.
+
+**Inferred user intent:** Obtain an immutable, real-provider candidate execution with enough custody and trace evidence to support review without overstating quality results.
+
+**Commit (code):** N/A — execution artifacts and ticket docs only; no new repository code commit in this step.
+
+### What I did
+- Initialized a fresh researchctl laboratory database for the bounded run and aligned its artifact root with the runner's project-local artifact resolution.
+- Converted the one-query preview evaluation envelope to an explicitly candidate-labeled bounded evaluation artifact; retained the original preview artifact identity separately.
+- Executed `experiments/real-provider-v2/study.js` through `rag-eval study run` with `--provider-profile real`, the temporary host config, `fixtureProviders: false`, and a 20-minute attempt budget.
+- Completed run `run_01KXW33CZY428C67RE0ZHYXWQG` / attempt `attempt_01KXW33CZY10NTEKZ9MRM1W8SE`.
+- Verified 11 artifacts, one query trace, 23 successful operator events, six channels, seven collapses, and one hydrated result.
+- Captured specification `sha256:3a9baac9c1562ecb3da01a3414c0be1f0cb22c4a043e019b732d73875302c7c2` and export evidence under `/tmp/researchctl-015-candidate-export.json`.
+- Recompiled with the same study, bounded inputs, and TTC database; `cmp` returned identical and both specification files hashed to `79afffadab50a713471887e85424c3ff3203838b50ae17895a741aed92f59ee0`.
+- Verified staged input file hashes: corpus `ae00cf...a981b`, 12,233 bytes; evaluation `0f15e3...3226`, 689 bytes.
+- Wrote `reference/06-bounded-candidate-run-evidence.md` and `analysis/02-bounded-candidate-run-report.md`.
+- Checked off P6.3, P6.4, and P6.5.
+
+### Why
+- Preview success is insufficient for a candidate claim; the candidate path must create a researchctl run, bind immutable inputs, persist artifacts, and produce reconstructible specification identity.
+- The one-record scope is an explicit operational bound derived from measured local provider latency, not a hidden reduction of the canonical full-catalog claim.
+
+### What worked
+- Real worker capability preflight passed, no fixture provider was used, and all 23 retrieval operators succeeded.
+- Researchctl recorded usage, storage, metrics, trace, and artifact custody in a terminal successful run.
+- Unknown provider cost remained `{}` and was not converted to zero.
+- Specification recompilation was byte-identical, proving deterministic identity for the bounded input set.
+
+### What didn't work
+- The first `study run` invocation omitted `--experiment-id` and failed command validation.
+- A temporary project without a laboratory database failed with `open laboratory: stat /tmp/researchctl-015-candidate.db: no such file or directory`; `researchctl lab init` fixed this.
+- The first initialized run used the wrong artifact root and failed with `PROCESS_RUNNER_RESOLVE_INPUTS: ... lstat /tmp/artifacts: no such file or directory`; staging under `/tmp/artifacts` fixed root alignment.
+- The preview evaluation manifest had `split: preview`, so worker policy rejected it with `RAG_INPUT_EVALUATION_POLICY`; an explicitly candidate-labeled copy was created with a distinct custody digest.
+- The direct `researchctl lab export` subcommand described in older guidance was not present in the built binary. The study command's returned `export` payload was captured and used for the evidence file instead.
+
+### What I learned
+- The researchctl laboratory chooses the artifact root from the laboratory/project runtime, so the adapter's staging root must be aligned with that resolved root for direct study runs.
+- Candidate status and split are enforced inside the worker, not merely stored as labels in the study script.
+- A candidate run with no expected relevance IDs is useful for plumbing but its zero quality metrics are non-informative and must be reported as such.
+
+### What was tricky to build
+- The bounded evaluation copy had to remain internally coherent: candidate split/status, corpus parent, and distinct envelope bytes were all preserved while avoiding mutation of the canonical full-catalog inputs.
+- The study command emits a nested researchctl export in a single JSON result. I extracted that nested export rather than treating the terse run summary as custody evidence.
+
+### What warrants a second pair of eyes
+- Review whether the bounded candidate artifact should be promoted into a repository-tracked fixture for repeatability, or remain a separately generated custody artifact.
+- Review the full-catalog candidate workload estimate using the measured `244099 ms` one-record latency and `235026 ms` synthetic-question duration before scheduling it.
+- Review the zero quality metrics and confirm they cannot be accidentally included in benchmark dashboards.
+
+### What should be done in the future
+- Run the full catalog/evaluation candidate only with the preferred Mac-hosted generator/embedder available and a measured timeout budget.
+- Complete P4.3 against the exact Mac-hosted reranker and exercise `product.js` through the product server.
+- Complete P3.2 prompt renderer work and the final P7 acceptance/checklist tasks.
+
+### Code review instructions
+- Read `reference/06-bounded-candidate-run-evidence.md` and `analysis/02-bounded-candidate-run-report.md` first.
+- Inspect the exact specification and run artifacts under `/tmp/researchctl-015-candidate-specs`, `/tmp/researchctl-015-recompile`, and `/tmp/artifacts` while they remain on the execution host.
+- Reproduce the bounded run only after initializing a laboratory database and aligning its artifact root; inspect the run export rather than only its terminal status.
+
+### Technical details
+- P6.3, P6.4, and P6.5 are complete for the bounded one-record candidate execution.
+- Run metrics: query `244099 ms`; input `3754`; output `1547`; embedding `0`; provider cost `{}`; storage `1274749` bytes.
+- The run is candidate-labeled and `benchmarkClaim: false`; it is not evidence for ranking quality.
