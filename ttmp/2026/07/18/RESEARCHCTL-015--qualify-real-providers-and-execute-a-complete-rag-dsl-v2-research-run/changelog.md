@@ -59,3 +59,12 @@ Phase 1: completed strict host configuration, registries, output schemas, endpoi
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Validates provider kinds, manifest compatibility, prompt schemas, endpoint policy, and lifecycle
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set_test.go — Proves Phase 1 ProviderSet qualification failures and idempotent resource closure
+
+## 2026-07-18
+
+Generation-adapter qualification found a blocking Geppetto behavior: the OpenAI-compatible engine forces stream=true, so the current RAG adapter cannot prove the required non-streaming request policy.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/steps/ai/openai/engine_openai.go — Forces stream=true regardless of configured Chat.Stream
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Adapter requires a non-streaming provider request

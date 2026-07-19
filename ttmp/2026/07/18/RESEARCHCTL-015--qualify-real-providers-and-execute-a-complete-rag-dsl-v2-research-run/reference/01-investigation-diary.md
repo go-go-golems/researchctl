@@ -12,6 +12,10 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/steps/ai/openai/engine_openai.go
+      Note: Current Geppetto OpenAI engine forces streaming requests, blocking non-streaming adapter qualification
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/steps/ai/settings/settings-chat.go
+      Note: Chat Stream setting is documented but does not override the engine request behavior
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/config.go
       Note: Strict host configuration prerequisites and contained filesystem policy
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go
@@ -22,10 +26,11 @@ RelatedFiles:
       Note: Logical JSON Schema identifier resolution for prompt manifests
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T05:25:00-04:00
+LastUpdated: 2026-07-19T05:40:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 
 # Diary
@@ -717,3 +722,66 @@ The configuration loader and schema registry were strengthened only where those 
 - New host failure identifiers: `RAG_PROVIDER_CONFIG_MANIFESTS_REQUIRED`, `RAG_PROVIDER_CONFIG_SCHEMAS_REQUIRED`, `RAG_PROVIDER_CONFIG_CACHE`, `RAG_PROVIDER_KIND_UNSUPPORTED`, `RAG_PROVIDER_MODEL_INCOMPATIBLE`, `RAG_PROVIDER_PROMPT_SCHEMA_MISSING`, and `RAG_PROVIDER_ENDPOINT_POLICY`.
 - The existing `RAG_PROVIDER_ENV_MISSING` identifier now has focused redaction coverage.
 - `ProviderSet.Close()` closes resources in reverse registration order, retains all close errors with `errors.Join`, and is idempotent.
+
+## Step 11: Identify the non-streaming generation-adapter blocker
+
+After Phase 1, I started the required real-generation qualification by comparing the RAG adapter's settings to the actual Geppetto OpenAI-compatible engine and the local Ollama service. The local Ollama endpoint does return a valid non-streaming JSON-schema response for the selected `qwen3:8b` model, but that curl result is service evidence only—not adapter proof.
+
+The adapter cannot currently satisfy the frozen non-streaming requirement: although it assigns `ss.Chat.Stream = false`, Geppetto's OpenAI engine overwrites the outbound request to `stream=true`. I stopped before claiming P3.5 or wiring this adapter into a worker, because an integration test would prove the wrong request policy rather than qualify the desired one.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 10)
+
+**Assistant interpretation:** Continue the next safe ticket task after Phase 1 and record concrete evidence rather than treating a manual provider probe as adapter validation.
+
+**Inferred user intent:** Reach a trustworthy real-provider candidate path, even if that requires identifying and resolving an upstream integration constraint before proceeding.
+
+### What I did
+- Inspected `pkg/ragproviders/geppetto/generation.go`, including its explicit `ss.Chat.Stream = false` setting.
+- Inspected Geppetto's `pkg/steps/ai/settings/settings-chat.go`, `pkg/inference/engine/factory/*`, and `pkg/steps/ai/openai/engine_openai.go` against the actual version pinned by RAG.
+- Confirmed the local Ollama service is available at version `0.6.6` and manually observed a non-streaming OpenAI-compatible JSON-schema response from `qwen3:8b`.
+- Located the authoritative override in Geppetto: `pkg/steps/ai/openai/engine_openai.go` sets `req.Stream = true` before opening the chat-completion stream.
+- Did not add or run an adapter integration test because the current library behavior contradicts the required non-streaming policy.
+
+### Why
+- The Phase 0 policy explicitly freezes generation as one non-streaming response at temperature zero, and the successor handoff requires adapter proof rather than a manual curl.
+- Continuing to worker wiring with a request shape that violates the frozen policy would create a candidate run with an unqualified, misleading manifest/trace identity.
+
+### What worked
+- The local service accepts a non-streaming `response_format: {type: json_schema}` request and returned a schema-shaped JSON response.
+- Source inspection found a direct, version-pinned explanation for why the RAG adapter cannot reproduce that request shape through its Geppetto dependency.
+
+### What didn't work
+- A real adapter proof is currently blocked. The relevant Geppetto source unconditionally executes:
+
+  ```go
+  req.Stream = true
+  ```
+
+  This overrides the adapter's `ss.Chat.Stream = false` configuration. The failure is a policy incompatibility, not a local Ollama availability failure.
+
+### What I learned
+- `ChatSettings.Stream` is not currently an effective non-streaming control for the Geppetto OpenAI engine.
+- The local Ollama service and the Geppetto transport have distinct qualification status: the former can handle the frozen request shape, while the latter cannot yet emit it.
+
+### What was tricky to build
+- The adapter's configuration looked correct in isolation, and `NewChatSettings` exposes a Stream field. Following the actual factory and engine call path showed that the setting is later overridden unconditionally. This is why manual endpoint evidence cannot substitute for an adapter integration test.
+
+### What warrants a second pair of eyes
+- Review the intended Geppetto fix: preserve `ChatSettings.Stream` through `OpenAIEngine`, or introduce an explicitly non-streaming inference path that retains structured-output, cancellation, usage, and error semantics.
+- Confirm whether RAG must remain strictly non-streaming for every selected provider; the frozen policy says yes, so no exception was added here.
+
+### What should be done in the future
+- Land and pin the upstream Geppetto non-streaming fix, then add a local integration test proving request `stream:false`, temperature zero, schema-shaped output, cancellation, and provider-error normalization through `Generator.Generate`.
+- Only then check P3.1–P3.5 progress and proceed to ProviderSet worker wiring.
+
+### Code review instructions
+- Start with `pkg/ragproviders/geppetto/generation.go:Generate` and `newGeneratorSettings` in `pkg/ragproviders/provider_set.go`.
+- Trace engine construction through Geppetto's factory to `pkg/steps/ai/openai/engine_openai.go`, especially the forced `req.Stream = true` assignment.
+- Do not regard a direct curl to `/v1/chat/completions` as adapter validation.
+
+### Technical details
+- Observed local service version: Ollama `0.6.6`.
+- The manual endpoint probe used `model: qwen3:8b`, `temperature: 0`, `stream: false`, and a strict JSON Schema response format; it returned `finish_reason: stop` and usage `prompt_tokens: 16`, `completion_tokens: 10`.
+- No P3 task was checked and no code commit was created for this blocked qualification step.
