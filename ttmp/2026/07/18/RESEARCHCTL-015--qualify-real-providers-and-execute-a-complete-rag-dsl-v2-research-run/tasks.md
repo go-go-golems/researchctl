@@ -23,7 +23,7 @@
 - [x] P3.1 Implement Geppetto engine construction from explicit host profile settings <!-- t:2ja8 -->
 - [ ] P3.2 Implement exact summary, synthetic-question, and grounded-answer prompt renderers <!-- t:rwc0 -->
 - [x] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
-- [ ] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
+- [x] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
 - [x] P3.5 Execute and record real probes for all three generation request kinds <!-- t:hfr7 -->
 - [x] P4.1 Implement the thin Geppetto-to-ragoperators cross-encoder reranker adapter <!-- t:zro7 -->
 - [ ] P4.2 Add RAG/Geppetto reranker conformance tests for complete chunk-ID mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->

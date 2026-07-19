@@ -18,6 +18,8 @@ RelatedFiles:
       Note: Chat Stream setting is documented but does not override the engine request behavior
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go
       Note: Native Glazed real/fixture provider profile selection and host injection
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/operators_test.go
+      Note: Completes generation cardinality and abstention operator conformance
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/rank.go
       Note: Canonical grounded-answer request and generation usage accounting
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go
@@ -40,10 +42,11 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T07:05:00-04:00
+LastUpdated: 2026-07-19T07:20:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 
 
@@ -1076,3 +1079,57 @@ The stdio worker now requires a native Glazed `--provider-profile` selection. `f
 - `--provider-profile fixtures` cannot accept `--provider-config`; `--provider-profile real` requires it.
 - The real profile calls `ragproviders.Load` only after canonical input lineage validation and supplies `ProviderSet.EngineOptions()` to `ragengine.Execute`.
 - P3.1, P3.3, and P5.1 are complete; P3.4 and P5.2–P5.6 remain open.
+
+## Step 16: Close remaining generation operator conformance cases
+
+I completed the remaining P3.4 operator-level cases after the cost and worker changes. The tests now make question-cardinality rejection and valid grounded-answer abstention explicit, while the existing generation transport and answer tests cover schema validation, context propagation, citations, cancellation, and provider-body redaction.
+
+This closes the generation contract phase without changing the remaining provider/profile safety constraints. The next worker work is capability preflight and worker-side execution requirement validation, not more fixture compatibility.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 15)
+
+**Assistant interpretation:** Finish the requested generation conformance work completely before treating worker ProviderSet wiring as the next phase.
+
+**Inferred user intent:** Ensure the real generator has enforceable RAG semantics, including correct refusal/abstention behavior, rather than just successful model calls.
+
+**Commit (code):** `7e21c1a` — "test(rag): cover generation contract edge cases"
+
+### What I did
+- Extended the fake generator to model deliberately short question lists and explicit abstention.
+- Added a test proving synthetic-question execution rejects a result with fewer questions than configured (`RAG_QUESTION_COUNT_MISMATCH`).
+- Added a test proving a grounded answer may abstain without citations under the source-citation policy.
+- Preserved existing tests covering configured schema validation, citation validation, question/answer context, stream cancellation, and provider-response-body redaction.
+- Ran the full pre-commit lint and test suite successfully, then checked P3.4.
+
+### Why
+- A real provider can return a valid-looking but incomplete question list; accepting it would change pipeline multiplicity and corrupt representation/index semantics.
+- Abstention is a valid grounded-answer outcome and must not be mistaken for an invalid uncited answer.
+
+### What worked
+- The new focused cases and the complete repository hook passed.
+- P3.4 is now supported by explicit tests rather than inferred from happy-path live output.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- The operator boundary, not the adapter, owns cardinality and citation policy: it can reject an incomplete question result while allowing a policy-compliant abstention.
+
+### What was tricky to build
+- The test double needed to distinguish an absent override from an intentionally empty/short result. Using a nil question override preserves normal generated cardinality, while a supplied slice triggers the mismatch path.
+
+### What warrants a second pair of eyes
+- Review whether a future answer schema should require a machine-readable abstention reason; the current contract records only the boolean and answer/citations.
+
+### What should be done in the future
+- Implement P5.2 capability descriptor/preflight and P5.3 worker-side exact requirement revalidation before real candidate execution.
+
+### Code review instructions
+- Review `TestGenerationContractRejectsQuestionCountMismatchAndPermitsAbstention` in `pkg/ragoperators/operators_test.go`.
+- Run `GOWORK=off go test ./pkg/ragoperators -count=1` and the repository's full `make lint` / `make test` suite.
+
+### Technical details
+- P3.1, P3.3, P3.4, and P3.5 are complete.
+- P3.2 prompt renderer work remains open because exact prompt template rendering is separate from transport and operator contract validation.

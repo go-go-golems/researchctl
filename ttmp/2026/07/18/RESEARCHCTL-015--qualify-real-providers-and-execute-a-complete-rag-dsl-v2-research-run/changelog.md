@@ -105,3 +105,11 @@ Completed generation cost/contract state and real-worker provider selection: unk
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go — Nil distinguishes unknown generation cost from explicit zero cost
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Maps optional Geppetto cost and safe result decoding
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter_test.go — Fixtures are an explicit worker test profile at the process boundary
+
+## 2026-07-18
+
+P3.4: completed generation contract edge coverage for question cardinality mismatch and valid abstention, complementing existing schema/citation/context/cancellation/provider-redaction coverage (commit 7e21c1a).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/operators_test.go — Generation operator cardinality, context, citation, and abstention contract coverage
