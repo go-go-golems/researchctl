@@ -140,3 +140,11 @@ Completed product-host provider injection and process-boundary profile coverage:
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main.go — Shared ProviderSet injection without researchctl dependency
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main_test.go — Explicit profile requirement coverage
+
+## 2026-07-18
+
+P6.1: added real-provider v2 candidate study/product JS, host config example, public model/prompt manifests, prompt sources, JSON Schemas, catalog input bindings, and operator README (commit 3ed78f9).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2 — Candidate study, product, manifests, prompts, schemas, and non-secret host configuration
