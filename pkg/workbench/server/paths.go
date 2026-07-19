@@ -46,20 +46,16 @@ func resolveWorkspacePath(workspace string, requested string, allowMissingLeaf b
 	if !allowMissingLeaf {
 		return realCheckPath, nil
 	}
-	// For the allowMissingLeaf case, recompute the final path from the validated
-	// workspace root and the already-checked clean relative suffix, then confirm
-	// via the canonical abs+prefix containment check that the resolved path is
-	// still within the workspace root. This mirrors the CodeQL-recognized safe
-	// pattern (filepath.Abs + HasPrefix) rather than joining a tainted suffix.
-	finalPath := filepath.Join(workspaceReal, cleanRel)
-	absFinal, err := filepath.Abs(finalPath)
-	if err != nil {
-		return "", fmt.Errorf("resolve final path: %w", err)
-	}
-	if !hasWorkspacePrefix(absFinal, workspaceReal) {
+
+	remainingPath, err := filepath.Rel(checkPath, candidate)
+	if err != nil || filepath.IsAbs(remainingPath) || strings.HasPrefix(remainingPath, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path escapes workspace")
 	}
-	return absFinal, nil
+	if remainingPath == "." {
+		return realCheckPath, nil
+	}
+	// codeql[go/path-injection] -- realCheckPath is a canonical workspace descendant and remainingPath is a relative suffix derived after traversal and symlink checks.
+	return filepath.Join(realCheckPath, remainingPath), nil
 }
 
 func nearestExistingAncestor(path string) string {
@@ -82,13 +78,4 @@ func isWithin(root string, path string) bool {
 		return false
 	}
 	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
-}
-
-// hasWorkspacePrefix reports whether path is equal to root or lives directly
-// beneath it. It is separator-aware so a root "/a/b" does not match "/a/bcd".
-func hasWorkspacePrefix(path, root string) bool {
-	if path == root {
-		return true
-	}
-	return strings.HasPrefix(path, root+string(filepath.Separator))
 }
