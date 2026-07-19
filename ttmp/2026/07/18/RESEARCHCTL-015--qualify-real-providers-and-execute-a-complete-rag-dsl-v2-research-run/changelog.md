@@ -50,3 +50,12 @@ P0.5: froze initial exact model, prompt, schema, sampling, truncation, tokenizat
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/03-initial-provider-policy.md — Phase 0 policy freeze
+
+## 2026-07-18
+
+Phase 1: completed strict host configuration, registries, output schemas, endpoint policy, cache hardening, and ProviderSet qualification coverage (commit ed3418e).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Validates provider kinds, manifest compatibility, prompt schemas, endpoint policy, and lifecycle
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set_test.go — Proves Phase 1 ProviderSet qualification failures and idempotent resource closure

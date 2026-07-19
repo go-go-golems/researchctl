@@ -11,13 +11,22 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/config.go
+      Note: Strict host configuration prerequisites and contained filesystem policy
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go
+      Note: Host startup qualification and lifecycle ownership
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set_test.go
+      Note: Focused qualification and lifecycle conformance coverage
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/schemas.go
+      Note: Logical JSON Schema identifier resolution for prompt manifests
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-18T18:00:00-04:00
+LastUpdated: 2026-07-19T05:25:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 # Diary
 
@@ -415,3 +424,296 @@ The adapter is intentionally smaller than the retired direct-client design. Gepp
 
 - Adapter error prefixes are `RAG_GEPPETTO_RERANK_*`; they avoid echoing query text or chunk IDs.
 - The implementation deliberately does not construct a network client or configure a provider profile.
+
+## Step 6: Harden real-provider host configuration paths
+
+This step hardened the Phase 1 host configuration boundary after the initial provider foundation landed. Host-only YAML configuration may name manifests, schemas, and persistent cache locations, but those relative paths must remain beneath the configuration file directory and the document must have exactly one YAML document.
+
+The change is intentionally narrow: it does not alter canonical RAG execution data, provider endpoint policy, or provider behavior. It makes malformed host configuration fail explicitly before manifests, credentials, or transport construction are reached.
+
+### Prompt Context
+
+**User prompt (verbatim):** "make sure to keep a detailed diary as you work (see skill), retroactively fill if you think you forgot to write things down. Then continue, I love how you work so don't stop waiting for me, just go ahead."
+
+**Assistant interpretation:** Maintain the required detailed chronological diary while continuing autonomous RESEARCHCTL-015 implementation work, including retroactive context where required.
+
+**Inferred user intent:** Ensure implementation decisions, validation, failures, and continuation guidance remain reviewable while work proceeds without waiting for prompts.
+
+**Commit (code):** c531c1d — "fix(rag): harden provider host config paths"
+
+### What I did
+- Updated `/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/config.go`.
+- Rejected absolute manifest/schema/cache paths with `RAG_PROVIDER_CONFIG_PATH_ABSOLUTE`.
+- Rejected relative paths that escape the configuration directory with `RAG_PROVIDER_CONFIG_PATH_ESCAPE`.
+- Rejected YAML streams containing more than one document with `RAG_PROVIDER_CONFIG_MULTIPLE_DOCUMENTS`.
+- Added `pkg/ragproviders/config_test.go` for all three failures.
+- Ran `GOWORK=off go test ./pkg/ragproviders/... -count=1`; the pre-commit hook also passed `make lint` and `make test`.
+
+### Why
+- Host configuration is trusted less than canonical RAG input, so file system capabilities must not be widened by `../` or absolute path references.
+- A strict single-document decoder prevents trailing YAML from silently changing reviewable configuration semantics.
+
+### What worked
+- The focused provider package tests pass.
+- The repository hook passed the full existing lint and test suite after the change.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- `yaml.Decoder.KnownFields(true)` rejects unknown keys but does not by itself reject trailing YAML documents; an explicit second decode is required.
+
+### What was tricky to build
+- The correct containment check must use `filepath.Rel` after `filepath.Clean`, not a string-prefix comparison. Prefix checks confuse sibling paths such as `/config` and `/config-evil`; the relative-path check rejects only `..` and `../...` escapes.
+
+### What warrants a second pair of eyes
+- Confirm the policy that host config must use relative, config-contained paths is compatible with operational deployment layouts; the implementation intentionally rejects absolute paths rather than silently accepting broader file access.
+
+### What should be done in the future
+- Add corruption/concurrency tests for `DiskCache` and strict manifest/schema association tests before real worker wiring.
+
+### Code review instructions
+- Start with `pkg/ragproviders/config.go:loadConfig` and `pkg/ragproviders/config_test.go`.
+- Validate with `GOWORK=off go test ./pkg/ragproviders/... -count=1` and `make lint`.
+
+### Technical details
+- Failure identifiers: `RAG_PROVIDER_CONFIG_MULTIPLE_DOCUMENTS`, `RAG_PROVIDER_CONFIG_PATH_ABSOLUTE`, and `RAG_PROVIDER_CONFIG_PATH_ESCAPE`.
+
+## Step 7: Add persistent cache concurrency and corruption coverage
+
+This step made the disk-cache contract executable before it is trusted by a real-provider worker. The implementation already uses temporary-file write, sync, close, and rename; the new tests prove that concurrent writers leave readers with a complete value rather than a partial write, and that oversized on-disk content is a cache miss rather than a provider input.
+
+The test is deliberately behavior-focused. The `ragoperators.Cache` interface has a void `Put`, so write failures cannot yet be surfaced to callers; this step records the existing best-effort semantics rather than inventing an incompatible error channel.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Continue autonomous work while documenting each implementation step promptly and thoroughly.
+
+**Inferred user intent:** Make cache safety reviewable before a real-provider run depends on persistence.
+
+**Commit (code):** fc4e07935fcf9918f2c263b9becd6976a252d77e — "test(rag): cover provider disk cache concurrency"
+
+### What I did
+- Added `pkg/ragproviders/cache_test.go`.
+- Started concurrent writers with distinct complete payloads for one cache key and asserted the final read matches one complete payload.
+- Wrote an oversized on-disk entry and asserted `Get` returns a miss.
+- Ran `GOWORK=off go test ./pkg/ragproviders/... -count=1` and the pre-commit full lint/test suite.
+
+### Why
+- A real-provider cache must never turn a partial disk write into malformed provider input or canonical RAG output.
+
+### What worked
+- Focused cache/provider tests passed.
+- Pre-commit passed `make lint` and `make test`, including the mandatory `cmd/rag-eval` Glazed lint scope.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- Existing temporary-file plus rename behavior provides the required same-directory atomic replacement under concurrent writers; explicit tests now protect that invariant.
+
+### What was tricky to build
+- Concurrent cache tests must not assert which writer wins. Ordering is intentionally nondeterministic; the invariant is that the final value is exactly one writer's full payload, never a hybrid or truncated byte sequence.
+
+### What warrants a second pair of eyes
+- Review whether `ragoperators.Cache` should eventually return `Put` errors for observability. That is an interface/behavior decision and should not be smuggled into this hardening step.
+
+### What should be done in the future
+- Complete manifest and schema registry conformance coverage, then wire the finalized host into a real worker command.
+
+### Code review instructions
+- Start with `pkg/ragproviders/cache.go` and `pkg/ragproviders/cache_test.go`.
+- Run `GOWORK=off go test ./pkg/ragproviders/... -count=1`.
+
+### Technical details
+- `DiskCache.Get` rejects entries exceeding `MaxEntryBytes`; `Put` skips values exceeding the same bound.
+
+## Step 8: Reject concatenated JSON before output-schema validation
+
+This step closes a subtle structured-output gap: decoding a JSON value once does not prove the provider returned exactly one JSON value. The schema registry now performs a second decode and rejects any additional value before applying the compiled schema.
+
+The behavior matters for real generation because a payload such as two adjacent JSON objects could otherwise pass validation of its first object while preserving ambiguous trailing provider output.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Continue implementing and document each finished hardening step immediately.
+
+**Inferred user intent:** Keep the real-provider acceptance path strict and auditable.
+
+**Commit (code):** 259911fa9af45ee1712037d19217f769feecba3d — "fix(rag): reject concatenated schema output"
+
+### What I did
+- Updated `pkg/ragproviders/schemas.go` to require EOF after decoding one output value.
+- Added `pkg/ragproviders/schemas_test.go` with a valid object and a concatenated-object rejection case.
+- Ran `GOWORK=off go test ./pkg/ragproviders/... -count=1`; the full pre-commit lint/test suite passed.
+
+### Why
+- JSON Schema validation must apply to the complete provider payload, not a valid prefix.
+
+### What worked
+- The valid schema object passes and concatenated values fail with `RAG_OUTPUT_SCHEMA_JSON_MULTIPLE_VALUES`.
+- The complete hook passed after the change.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- `json.Decoder.Decode` has the same one-value behavior as YAML decoding; strict payload protocols require an explicit EOF check.
+
+### What was tricky to build
+- A second `Decode` returns `io.EOF` for a valid complete payload, `nil` for an additional complete value, and another error for malformed trailing bytes. The implementation distinguishes all three so callers receive a stable multiple-values identifier rather than a vague decoder failure.
+
+### What warrants a second pair of eyes
+- Confirm provider generation adapters pass the raw complete response body—not a locally extracted JSON substring—to this validator.
+
+### What should be done in the future
+- Add manifest prompt-text association and model/profile compatibility conformance tests.
+
+### Code review instructions
+- Review `FileSchemaRegistry.Validate` in `pkg/ragproviders/schemas.go` and run `GOWORK=off go test ./pkg/ragproviders/... -count=1`.
+
+### Technical details
+- New strict failure identifier: `RAG_OUTPUT_SCHEMA_JSON_MULTIPLE_VALUES`.
+
+## Step 9: Validate prompt manifest-to-source association
+
+This step made prompt identity deterministic at manifest-load time. A provider host can no longer proceed with a prompt manifest whose declared `PromptID` has no matching source file, nor can two extensions silently compete to provide the same prompt source.
+
+The model registry received the matching duplicate-ID guard: aliases are useful, but two model manifest files claiming the same `ModelID` cannot overwrite each other based on directory iteration order.
+
+### Prompt Context
+
+**User prompt (verbatim):** "xoxoxo love you, good job. you got it babe"
+
+**Assistant interpretation:** Continue the autonomous hardening work while maintaining the detailed implementation diary.
+
+**Inferred user intent:** Keep the provider qualification path moving with strict, reviewable invariants.
+
+**Commit (code):** 06cd909e11eff36b25f8a115c446bbd06d4d4f22 — "fix(rag): validate provider prompt source associations"
+
+### What I did
+- Updated `pkg/ragproviders/manifests.go` to reject duplicate model IDs and duplicate prompt text basenames.
+- Required every unique `PromptID` manifest to have matching loaded source text.
+- Added `pkg/ragproviders/manifests_test.go` for missing prompt source and `.txt`/`.md` duplicate rejection.
+- Ran focused provider tests and the full pre-commit lint/test hook.
+
+### Why
+- Prompt manifests declare the identity used by RAG execution; filename aliases must not permit missing or nondeterministic prompt bodies.
+
+### What worked
+- The tests prove failures are explicit (`RAG_PROMPT_TEXT_MISSING` and `RAG_PROMPT_TEXT_DUPLICATE`).
+- Full lint and test validation passed.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- The registry intentionally supports a manifest filename alias and a `PromptID` lookup, so validation must test source availability by `PromptID`, not by manifest filename.
+
+### What was tricky to build
+- The prompt map contains both filename and `PromptID` keys for the same manifest. The source-availability validation must de-duplicate by `PromptID` before checking text, otherwise alias support would produce repeated checks without increasing safety.
+
+### What warrants a second pair of eyes
+- Confirm that requiring a local source file for every configured prompt matches all intended host deployments; this deliberately forbids a manifest-only prompt configuration.
+
+### What should be done in the future
+- Add ProviderSet lifecycle and malformed-spec tests, then prove real generation behavior against the chosen Ollama endpoint.
+
+### Code review instructions
+- Review `loadModels`, `loadPrompts`, and `pkg/ragproviders/manifests_test.go`.
+- Run `GOWORK=off go test ./pkg/ragproviders/... -count=1`.
+
+### Technical details
+- Added failure identifiers: `RAG_MODEL_MANIFEST_DUPLICATE`, `RAG_PROMPT_TEXT_DUPLICATE`, and `RAG_PROMPT_TEXT_MISSING`.
+
+## Step 10: Complete Phase 1 ProviderSet qualification coverage
+
+I resumed from the successor handoff and closed the remaining Phase 1 test and lifecycle gap. The provider host now rejects unsupported logical provider kinds, provider/model-adapter mismatches, incomplete host directories, endpoint userinfo, missing prompt output schemas, and absent credentials without echoing sensitive values or references.
+
+The configuration loader and schema registry were strengthened only where those qualification invariants required it. Prompt manifests can now refer to a schema's logical `$id`, rather than being coupled to a filesystem-safe filename, and ProviderSet closes every registered resource exactly once while preserving close errors.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Read researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/04-successor-handoff.md, work on the current docmgr ticket and tasks."
+
+**Assistant interpretation:** Read the ticket continuation handoff, continue the next safe implementation tasks, validate the change, and keep the ticket task tracker, changelog, relations, and diary current.
+
+**Inferred user intent:** Advance the real-provider candidate path autonomously without losing the evidence and documentation needed for a later successor to reproduce or review the work.
+
+**Commit (code):** `ed3418e` — "test(rag): complete provider set qualification coverage"
+
+### What I did
+- Read the successor handoff, ticket tasks, policy freeze, architecture guide, and the latest investigation-diary steps before changing code.
+- Added explicit host-configuration checks for required manifest, schema, and cache settings in `pkg/ragproviders/config.go`.
+- Made `FileSchemaRegistry` resolve both the file stem and an optional JSON Schema `$id`, while rejecting duplicate logical identifiers.
+- Added ProviderSet startup validation for the three supported logical providers, exact `ProviderAdapterVersion` compatibility, and every prompt manifest's output schema.
+- Replaced cache-only shutdown with idempotent closing of all registered `io.Closer` resources, collecting any close errors.
+- Rejected endpoint userinfo and normalized endpoint-policy failures so resolved URLs and credentials do not reach host errors.
+- Added focused table-driven tests for unsupported kinds, adapter mismatch, unavailable directories/configuration, endpoint/credential redaction, missing prompt schemas, and idempotent all-resource close.
+- Checked off P1.1–P1.6, updated the changelog, and related the four Phase 1 source files to this diary.
+
+### Why
+- The successor handoff explicitly identified these tests as the remaining prerequisite before real-generation proof and worker wiring.
+- Host configuration is an operational capability boundary: accepting an accidental provider/model pairing, an untracked schema, or endpoint userinfo would make a candidate run unsafe or unauditable.
+- Logical schema IDs are part of the public prompt contract and cannot reliably be inferred from filesystem-safe filenames.
+
+### What worked
+- `GOWORK=off go test ./pkg/ragproviders/... -count=1` passed after the implementation.
+- `make lint`, `make test`, and `make logcopter-check` passed before the commit.
+- The repository pre-commit hook reran lint, Glazed command lint, and the package suite successfully before creating `ed3418e`.
+- The new tests verify that neither `do-not-echo-endpoint-secret` nor the absent credential environment reference appears in the respective failure.
+
+### What didn't work
+- The first full validation attempt failed at `make lint` because the test helper used the predeclared identifier `new` as a parameter:
+
+  ```text
+  pkg/ragproviders/provider_set_test.go:190:45: param new has same name as predeclared identifier (predeclared)
+  func replaceConfig(t *testing.T, path, old, new string) {
+                                              ^
+  1 issues:
+  * predeclared: 1
+  make: *** [Makefile:85: lint] Error 1
+  ```
+
+  I renamed that parameter to `replacement`, ran `gofmt`, and reran the complete validation suite successfully.
+
+### What I learned
+- `security.ValidateOutboundURL` protects schemes and network destinations but does not itself reject URL userinfo; the RAG host must explicitly deny it because userinfo can carry a credential.
+- A JSON Schema `$id` gives prompt manifests a stable logical reference even when the schema's filename must avoid slash-containing IDs such as `summary/v1`.
+- `sync.Once` plus a registered closer list makes clean shutdown extensible as future providers gain closeable resources; cache-specific type assertions would silently miss them.
+
+### What was tricky to build
+- Strictness needed to be applied before provider construction, without accidentally making filesystem aliases the schema contract. I retained file-stem lookup for operator compatibility and added `$id` aliases, rejecting collisions so either form resolves deterministically.
+- Endpoint failures needed to remain actionable but not disclose an endpoint's userinfo. The host therefore preserves the stable `RAG_PROVIDER_ENDPOINT_POLICY` identifier and deliberately drops the lower-level URL text.
+- The cache directory is intentionally created by the host, unlike manifest and schema directories; its test consequently verifies missing cache *configuration*, while missing manifest/schema paths are explicit loader failures.
+
+### What warrants a second pair of eyes
+- Confirm that treating the three candidate logical provider names as the Phase 1 supported set is the intended profile contract before adding additional named profiles.
+- Review whether a future closeable Geppetto transport should be registered in `ProviderSet.closers`; current configured Geppetto providers do not expose `io.Closer`.
+- Verify that `$id` aliases are sufficient for all future schema-reference styles; external `$ref` resolution remains intentionally out of scope for this local registry.
+
+### What should be done in the future
+- Prove the Geppetto/Ollama generation adapter against the actual local service with schema-shaped output, non-streaming behavior, cancellation, and error handling.
+- Wire the now-qualified ProviderSet into the native Glazed worker and product-server host only after generation proof.
+
+### Code review instructions
+- Start with `pkg/ragproviders/provider_set.go:Load`, `validateProviderConfiguration`, `Close`, and `validateEndpoint`.
+- Then review `pkg/ragproviders/schemas.go` `$id` registration and the failure/secret assertions in `pkg/ragproviders/provider_set_test.go`.
+- Validate with:
+
+  ```bash
+  cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+  GOWORK=off go test ./pkg/ragproviders/... -count=1
+  make lint
+  make test
+  make logcopter-check
+  ```
+
+### Technical details
+- New host failure identifiers: `RAG_PROVIDER_CONFIG_MANIFESTS_REQUIRED`, `RAG_PROVIDER_CONFIG_SCHEMAS_REQUIRED`, `RAG_PROVIDER_CONFIG_CACHE`, `RAG_PROVIDER_KIND_UNSUPPORTED`, `RAG_PROVIDER_MODEL_INCOMPATIBLE`, `RAG_PROVIDER_PROMPT_SCHEMA_MISSING`, and `RAG_PROVIDER_ENDPOINT_POLICY`.
+- The existing `RAG_PROVIDER_ENV_MISSING` identifier now has focused redaction coverage.
+- `ProviderSet.Close()` closes resources in reverse registration order, retains all close errors with `errors.Join`, and is idempotent.

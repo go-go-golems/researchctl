@@ -11,12 +11,12 @@
 - [x] P0.3 Probe the available reranking service and freeze its exact request and response protocol <!-- t:motw -->
 - [x] P0.4 Choose the first embedding, generation, and reranking adapters and record the decision <!-- t:6yhc -->
 - [x] P0.5 Freeze prompt templates, output schemas, sampling, tokenization, truncation, and pricing policy <!-- t:sbg2 -->
-- [ ] P1.1 Add strict rag-provider-host-config/v1 decoding and path resolution <!-- t:o9jh -->
-- [ ] P1.2 Add exact file-backed model and prompt manifest registries <!-- t:i9af -->
-- [ ] P1.3 Add the non-fixture JSON Schema registry and validator <!-- t:gakp -->
-- [ ] P1.4 Add endpoint allow policy, credential references, and provider error redaction <!-- t:vhec -->
-- [ ] P1.5 Add the persistent content-addressed provider cache with atomic concurrent writes <!-- t:8p25 -->
-- [ ] P1.6 Add ProviderSet construction, requirement checks, lifecycle, and close tests <!-- t:mt37 -->
+- [x] P1.1 Add strict rag-provider-host-config/v1 decoding and path resolution <!-- t:o9jh -->
+- [x] P1.2 Add exact file-backed model and prompt manifest registries <!-- t:i9af -->
+- [x] P1.3 Add the non-fixture JSON Schema registry and validator <!-- t:gakp -->
+- [x] P1.4 Add endpoint allow policy, credential references, and provider error redaction <!-- t:vhec -->
+- [x] P1.5 Add the persistent content-addressed provider cache with atomic concurrent writes <!-- t:8p25 -->
+- [x] P1.6 Add ProviderSet construction, requirement checks, lifecycle, and close tests <!-- t:mt37 -->
 - [ ] P2.1 Implement the Geppetto-to-ragoperators embedding adapter <!-- t:96wh -->
 - [ ] P2.2 Add embedding conformance tests for order, count, dimensions, finite values, cancellation, and usage <!-- t:hy72 -->
 - [ ] P2.3 Execute and record a bounded real embedding operator probe <!-- t:c5cj -->
