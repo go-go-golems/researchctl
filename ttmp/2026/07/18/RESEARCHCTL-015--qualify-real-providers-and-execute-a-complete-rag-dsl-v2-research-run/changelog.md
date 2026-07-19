@@ -239,3 +239,6 @@ P4.3: connected to Mac host mimimi-2.local, verified remote llama.cpp /v1/rerank
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/rank.go — Complete RerankingTrace emitted by live operator probe
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker.go — Real provider adapter
+## 2026-07-19
+
+Ticket closed

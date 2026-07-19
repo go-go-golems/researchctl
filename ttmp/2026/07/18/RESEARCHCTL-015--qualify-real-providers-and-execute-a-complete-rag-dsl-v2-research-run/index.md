@@ -1,7 +1,7 @@
 ---
 Title: Qualify real providers and execute a complete RAG DSL v2 research run
 Ticket: RESEARCHCTL-015
-Status: active
+Status: complete
 Topics:
     - architecture
     - experiments
@@ -14,10 +14,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: Implement and qualify one complete RAG DSL v2 candidate run using real generation, embeddings, reranking, schemas, exact manifests, persistent cache, source citations, measured usage and cost, and the normal researchctl worker lifecycle with no fixture fallback.
-LastUpdated: 2026-07-18T18:00:00-04:00
+LastUpdated: 2026-07-19T11:14:28.409508897-04:00
 WhatFor: Track the transition from RESEARCHCTL-014's deterministic fixture profile to one exact, audited, end-to-end real-provider v2 execution profile.
 WhenToUse: Use for all design, implementation, review, testing, and run evidence related to the first complete real-provider RAG DSL v2 study.
 ---
+
 
 # Qualify real providers and execute a complete RAG DSL v2 research run
 
