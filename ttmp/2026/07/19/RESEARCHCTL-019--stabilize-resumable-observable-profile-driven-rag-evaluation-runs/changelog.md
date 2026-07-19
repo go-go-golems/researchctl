@@ -66,3 +66,8 @@ Implemented durable structured progress, prepared corpus persistence, and query 
 
 Captured canonical TTC subset construction and first one-document real-provider run evidence. Run run_01KXYBYXVDS7CH8VACNSWWBW6C completed with grounded answer, reranking, durable progress, and 2517ms query latency; run run_01KXYBZR5Q0AG5H69RWMDFFP1G emitted resumed checkpoint state and completed in 0.12s. Matrix remains incomplete; RESEARCHCTL-016 remains blocked.
 
+
+## 2026-07-19
+
+Built exact canonical ten-document/ten-query TTC subset using a deterministic catalog-envelope coverage selector. Fresh one-document cold/warm passed in 10.79s/0.10s. The earlier 9-query ten-document cold/warm passed in 233.61s/0.89s; its 12s interrupt produced two query checkpoints and the resumed attempt completed in 80.61s. The exact ten-query primary-GLM cold attempt failed at 59.24s during preparation with RAG_STRUCTURED_OUTPUT_INVALID, a genuine provider output contract failure; no retry or fallback was used. RESEARCHCTL-016 remains blocked.
+
