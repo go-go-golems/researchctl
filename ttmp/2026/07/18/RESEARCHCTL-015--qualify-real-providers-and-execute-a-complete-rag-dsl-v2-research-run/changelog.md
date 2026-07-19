@@ -148,3 +148,12 @@ P6.1: added real-provider v2 candidate study/product JS, host config example, pu
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2 — Candidate study, product, manifests, prompts, schemas, and non-secret host configuration
+
+## 2026-07-18
+
+P6.2: ran bounded real-provider preview through researchctl with one large chunk and audited the complete query trace: all 23 operators succeeded, six retrieval channels, seven collapses, one hydrated result, usage 2,185 input and 181 output tokens, and no fabricated provider cost.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2/preview.js — Bounded preview study exercising the full retrieval trace with real generation and embeddings
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/05-bounded-preview-evidence.md — Successful researchctl preview export and trace evidence

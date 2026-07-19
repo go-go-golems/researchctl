@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T08:20:00-04:00
+LastUpdated: 2026-07-19T08:55:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1291,3 +1291,79 @@ Fixtures remain available only as an explicit profile for local/test use. The pr
 ### Technical details
 - P5.1–P5.6 are complete.
 - Fixtures are available only through `--provider-profile fixtures`; real ProviderSet construction requires `--provider-profile real --provider-config <path>`.
+
+## Step 20: Run and audit the bounded real-provider preview
+
+I resumed Phase 6 by resolving the TTC catalog against the repository's `data/rag-eval.db`, then executed a bounded real-provider preview through the actual researchctl process boundary. The full catalog was too large for a diagnostic preview on the available local Ollama runner, so I created a one-record preview artifact and a dedicated one-large-chunk `preview.js`; this retained every retrieval stage while bounding generation calls.
+
+The successful run used real streamed qwen3 generation and real nomic-embed-text embeddings, emitted a complete query trace, and preserved unknown provider cost. The preview is diagnostic candidate evidence only; it does not validate the full 200-record candidate run or the reranker/product answer path.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Continue"
+
+**Assistant interpretation:** Continue RESEARCHCTL-015 from the P6.1 artifact baseline, resolve the catalog input blocker, execute the next real-provider preview, and document the result and failures.
+
+**Inferred user intent:** Move from prepared artifacts to observable real-provider execution while keeping the run bounded and scientifically labeled.
+
+**Commit (code):** `55a7711` — "fix(rag): propagate prompt schema to synthetic questions"
+
+### What I did
+- Confirmed `data/rag-eval.db` contains the selected corpus snapshot and `candidate:ttc-expansion-v1` evaluation dataset.
+- Built local `rag-worker` and `researchctl` binaries for the process-boundary run.
+- Created an operational host config under `/tmp`, copied public manifests/schemas there, and set endpoint environment references without modifying canonical study inputs.
+- Ran the full-corpus preview and recorded its timeout after `1,807` chunks made serial real generation impractical.
+- Diagnosed the first full-corpus failure: `agentsViewRuns` produced zero units for document-style TTC records, causing vector retrieval to resolve an empty embedding model manifest. Changed the real candidate pipeline to `units.identity`.
+- Created `preview.js` with one-large-chunk chunking and generated a one-record preview corpus/evaluation artifact under `/tmp`.
+- Diagnosed the bounded-preview failure: synthetic-question generation passed an empty output schema to the adapter and failed with `RAG_OUTPUT_SCHEMA_MISSING`.
+- Fixed `representationOperator` to default an empty node output schema to the prompt manifest's output schema; added a regression assertion and committed `55a7711`.
+- Rebuilt the worker and reran the preview successfully through researchctl.
+- Added `reference/05-bounded-preview-evidence.md` with reproduction command, run identities, trace audit, usage, artifacts, and limitations.
+- Checked off P6.2.
+
+### Why
+- Catalog resolution is part of immutable input custody, so the preview had to use the actual TTC resolver rather than bypassing it with arbitrary corpus text.
+- A bounded preview must exercise real generation, embeddings, indexing, retrieval, collapse, fusion, hydration, traces, and researchctl custody without consuming hours on thousands of serial LLM requests.
+
+### What worked
+- Study validation passed with `--ttc-database data/rag-eval.db` and reported one valid cell.
+- Successful run: `run_01KXW2B8JQAGZR5B5EVF66S4PE`, attempt `attempt_01KXW2B8JRHK1JERXMT7XAA0K0`.
+- All 23 operators succeeded: unitization, chunking, raw/summary/question representations, merge, embedding, indexing, six retrieval channels, seven collapses, fusion, final collapse, and source hydration.
+- Researchctl verified 11 artifacts and 23 operator events.
+- Trace usage was `2,185` input tokens and `181` output tokens; `providerCost` was absent as required for unknown local cost.
+- Six channels, seven collapses, one final result, complete timings, and query traces were present.
+
+### What didn't work
+- The first catalog-backed preview failed with `RAG_MODEL_MANIFEST_MISSING` after `agentsViewRuns` emitted zero units; this was fixed by using `units.identity` for the document corpus.
+- The three-record preview exceeded the 15-minute attempt timeout after creating 30 chunks; this was fixed by using one record and `maxRunes: 100000` in the dedicated preview study.
+- The first one-chunk preview failed with `RAG_OUTPUT_SCHEMA_MISSING` for synthetic questions; this was fixed by propagating `promptManifest.OutputSchema` into the generation request.
+- The requested Mac-hosted reranker was unavailable at `127.0.0.1:18012` during this run. The reranker was configured and capability-validated but not exercised by the study-only preview.
+
+### What I learned
+- The available local Ollama runner is sufficiently slow for large serial structured-generation materialization; preview sizing must be an explicit operational control.
+- Prompt manifests are the correct source of output schema identity for synthetic-question operators because their DSL config currently has no separate schema field.
+- A successful study preview does not prove the complete product pipeline: reranking and grounded answer generation still require a bounded product or candidate run with the reranker service available.
+
+### What was tricky to build
+- The preview needed to preserve canonical input custody while reducing workload. I generated a real manifest envelope from the TTC catalog's first source record and staged it through the normal input resolver; no provider or compiler shortcut was added.
+- The first failure appeared as a downstream model-manifest error even though the root cause was empty upstream data. The trace artifact counts made the zero-unit condition visible and prevented treating the failure as a provider identity problem.
+
+### What warrants a second pair of eyes
+- Review whether the candidate study should expose a supported bounded-corpus profile instead of relying on an external preview artifact generator.
+- Review the full candidate workload estimate before launching P6.3; 200 units and 1,807 chunks will require a faster/Mac-hosted generation path or a deliberate bounded candidate selection.
+- Review reranker availability and exact endpoint identity before claiming complete retrieval-plus-answer execution.
+
+### What should be done in the future
+- Implement or document the exact prompt renderer contract (P3.2) and embedding/reranker conformance gaps (P2/P4).
+- Obtain the Mac-hosted reranker service or configure the selected real reranker endpoint, then run the product path.
+- Prepare P6.3 with an explicit bounded candidate dataset and an operational time budget.
+
+### Code review instructions
+- Review `experiments/real-provider-v2/base.js`, `preview.js`, and `pkg/ragoperators/represent.go`.
+- Read `reference/05-bounded-preview-evidence.md` for the exact successful run identity and trace audit.
+- Reproduce the preview with the recorded command and inspect the exported trace's operator statuses, channel/collapse counts, usage, and absent cost map.
+
+### Technical details
+- P6.2 is complete; the successful preview was candidate-labeled and not a benchmark claim.
+- Successful total query time was `39,903 ms`; summary generation was cached on the rerun and synthetic-question generation completed through the real streamed adapter.
+- Local service used: Ollama `0.6.6`; Mac-hosted reranker endpoint was unavailable during this attempt.
