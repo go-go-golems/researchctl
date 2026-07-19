@@ -39,6 +39,10 @@ topics:
       description: CodeQL static-analysis configuration, models, and findings
     - slug: security
       description: Application security boundaries, scanning, and remediation
+    - slug: rag
+      description: Retrieval-augmented generation evaluation and pipelines
+    - slug: evaluation
+      description: Quality evaluation, metrics, and benchmarking
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
