@@ -191,7 +191,10 @@ func validateTopology(result *ValidationResult, run *RunSpec) {
 
 func validateWorkload(result *ValidationResult, run *RunSpec) {
 	required(result, "workload.type", run.Workload.Type, "workload type is required")
-	if run.Workload.Type != "trace" && run.Workload.Count <= 0 {
+	// closed_loop derives its request count from clients * requestsPerClient
+	// (or an explicit "requests" config key) in the workload factory, so a
+	// non-positive Count is valid for that type.
+	if run.Workload.Type != "trace" && run.Workload.Type != "closed_loop" && run.Workload.Count <= 0 {
 		result.add("invalid_count", "workload.count", "workload count must be positive")
 	}
 	if run.Workload.InterarrivalNS < 0 {

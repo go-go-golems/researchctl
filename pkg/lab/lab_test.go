@@ -146,6 +146,99 @@ func TestStageImportedArtifactsSurvivesSourceRemoval(t *testing.T) {
 	}
 }
 
+func TestStageImportedArtifactsRejectsConflictingContent(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: staging must not
+	// overwrite an existing staged artifact with different content. After an
+	// initial stage, corrupt the source file so its digest no longer matches the
+	// export's recorded digest; re-staging must fail rather than silently
+	// leaving a mismatched file.
+	exportData, err := os.ReadFile(filepath.Join(contractFixtureDir, "run-export.codesign.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	export, err := DecodeRunExport(bytes.NewReader(exportData))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceBundle := t.TempDir()
+	if err := copyFixtureArtifacts(t, contractFixtureDir, sourceBundle); err != nil {
+		t.Fatal(err)
+	}
+	targetRoot := filepath.Join(t.TempDir(), "artifacts")
+	if _, err := StageImportedArtifacts(targetRoot, sourceBundle, *export); err != nil {
+		t.Fatalf("initial stage: %v", err)
+	}
+	// Corrupt the staged destination file so its content differs from the
+	// source. Re-staging must detect the mismatch and reject.
+	var artifactURI string
+	for _, attempt := range export.Attempts {
+		for _, artifact := range attempt.Artifacts {
+			if artifact.URI != "" {
+				artifactURI = artifact.URI
+				break
+			}
+		}
+		if artifactURI != "" {
+			break
+		}
+	}
+	if artifactURI == "" {
+		t.Fatal("expected at least one artifact in the export")
+	}
+	stagedPath, err := ResolveArtifactPath(targetRoot, artifactURI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(stagedPath, []byte("corrupted content that changes the digest"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := StageImportedArtifacts(targetRoot, sourceBundle, *export); err == nil {
+		t.Fatal("expected a content conflict on re-stage, but staging succeeded")
+	}
+}
+
+func TestStageArtifactTreeRejectsConflictingManifest(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: staging an artifact
+	// tree must not overwrite an existing manifest with a different one, which
+	// would point at stale members. Build a minimal tree, stage it, then attempt
+	// to stage a different manifest at the same URI.
+	sourceBundle := t.TempDir()
+	treeDir := filepath.Join(sourceBundle, "tree")
+	if err := os.MkdirAll(treeDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	memberData := []byte("member content")
+	if err := os.WriteFile(filepath.Join(treeDir, "member.txt"), memberData, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manifest := ArtifactTree{SchemaVersion: ArtifactTreeSchemaVersion, Entries: []TreeEntry{{Path: "member.txt", Kind: "file", Digest: DigestBytes(memberData), SizeBytes: int64(len(memberData))}}}
+	manifestJSON, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifestURI := "tree/manifest.json"
+	manifestSrc := filepath.Join(sourceBundle, filepath.FromSlash(manifestURI))
+	if err := os.WriteFile(manifestSrc, manifestJSON, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	targetRoot := filepath.Join(t.TempDir(), "artifacts")
+	if err := stageArtifactTree(targetRoot, sourceBundle, manifestSrc, manifestURI); err != nil {
+		t.Fatalf("initial tree stage: %v", err)
+	}
+	// Build a different manifest (different member digest) and stage again.
+	different := ArtifactTree{SchemaVersion: ArtifactTreeSchemaVersion, Entries: []TreeEntry{{Path: "member.txt", Kind: "file", Digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000", SizeBytes: int64(len(memberData))}}}
+	differentJSON, err := json.Marshal(different)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifestSrc, differentJSON, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := stageArtifactTree(targetRoot, sourceBundle, manifestSrc, manifestURI); err == nil {
+		t.Fatal("expected a manifest conflict, but staging succeeded")
+	}
+}
+
 func copyFixtureArtifacts(t *testing.T, source, target string) error {
 	t.Helper()
 	return filepath.WalkDir(source, func(path string, entry fs.DirEntry, walkErr error) error {

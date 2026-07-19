@@ -56,7 +56,20 @@ func (d *simpleDevice) CanRun(task registry.Task) bool {
 func (d *simpleDevice) Estimate(task registry.Task, state registry.State) registry.Estimate {
 	ds := state.DeviceStates[d.id]
 	start := state.NowNS
-	if ds != nil && ds.BusyUntilNS > start {
+	if d.lanes > 1 {
+		// Multi-lane device: pick the earliest-available lane.
+		if ds != nil && len(ds.LanesBusyUntil) >= d.lanes {
+			start = ds.LanesBusyUntil[0]
+			for _, busy := range ds.LanesBusyUntil[:d.lanes] {
+				if busy < start {
+					start = busy
+				}
+			}
+			if start < state.NowNS {
+				start = state.NowNS
+			}
+		}
+	} else if ds != nil && ds.BusyUntilNS > start {
 		start = ds.BusyUntilNS
 	}
 	duration := d.setupNS + int64(math.Ceil(task.ComputeUnits/d.speed))
@@ -72,7 +85,26 @@ func (d *simpleDevice) Run(task registry.Task, state *registry.State) (registry.
 	}
 	estimate := d.Estimate(task, *state)
 	ds := state.DeviceStates[d.id]
-	ds.BusyUntilNS = estimate.FinishNS
+	if d.lanes > 1 {
+		// Ensure the per-lane slice is sized, then mark the chosen lane busy.
+		if len(ds.LanesBusyUntil) < d.lanes {
+			padded := make([]int64, d.lanes)
+			copy(padded, ds.LanesBusyUntil)
+			ds.LanesBusyUntil = padded
+		}
+		// Find the earliest-available lane (matching Estimate's choice).
+		chosen := 0
+		chosenStart := ds.LanesBusyUntil[0]
+		for i, busy := range ds.LanesBusyUntil[:d.lanes] {
+			if busy < chosenStart {
+				chosenStart = busy
+				chosen = i
+			}
+		}
+		ds.LanesBusyUntil[chosen] = estimate.FinishNS
+	} else {
+		ds.BusyUntilNS = estimate.FinishNS
+	}
 	ds.TasksCompleted++
 	return registry.TaskResult{TaskID: task.ID, DeviceID: d.id, StartNS: estimate.StartNS, FinishNS: estimate.FinishNS}, nil
 }

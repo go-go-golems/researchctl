@@ -82,6 +82,18 @@ func (s *Store) PlanImport(ctx context.Context, projectID, experimentID string, 
 		plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("run ID %q already exists without matching import identity", export.Run.ID))
 		return plan, nil
 	}
+	// Detect a replicate-index collision: a different run for the same
+	// specification and replicate_index would violate UNIQUE(specification_id,
+	// replicate_index) on insert. Surface this as a plan conflict so --dry-run
+	// reports it and the non-dry-run path fails before staging artifacts.
+	var replicateCount int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM lab_runs WHERE specification_id=? AND replicate_index=?`, export.Specification.ID, export.Run.ReplicateIndex).Scan(&replicateCount); err != nil {
+		return plan, err
+	}
+	if replicateCount != 0 {
+		plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("specification %s replicate %d already has a run", export.Specification.ID, export.Run.ReplicateIndex))
+		return plan, nil
+	}
 	var storedCanonical string
 	err = s.db.QueryRowContext(ctx, `SELECT canonical_identity_json FROM lab_specifications WHERE id=?`, export.Specification.ID).Scan(&storedCanonical)
 	if err == nil {

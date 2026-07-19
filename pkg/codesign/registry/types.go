@@ -29,6 +29,11 @@ type DeviceState struct {
 	QueueDepth     int   `json:"queueDepth" yaml:"queueDepth"`
 	BusyUntilNS    int64 `json:"busyUntilNs" yaml:"busyUntilNs"`
 	TasksCompleted int   `json:"tasksCompleted" yaml:"tasksCompleted"`
+	// LanesBusyUntil tracks per-lane availability for multi-lane devices. When
+	// non-empty, index i is the time until which lane i is busy; the device is
+	// available when at least one lane is free. For single-lane devices this
+	// stays nil and BusyUntilNS is used instead.
+	LanesBusyUntil []int64 `json:"lanesBusyUntil,omitempty" yaml:"lanesBusyUntil,omitempty"`
 }
 
 type State struct {

@@ -66,3 +66,43 @@ func TestCanRunSupportedDevices(t *testing.T) {
 		t.Fatalf("device should not run unsupported task")
 	}
 }
+
+func TestSimpleDeviceLanesRunInParallel(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: a simple_device
+	// configured with lanes > 1 must run overlapping requests in parallel
+	// rather than serializing them on a single BusyUntilNS value.
+	device, err := devices.NewSimpleDevice(codesignspec.DeviceSpec{ID: "cpu0", Type: devices.TypeSimpleDevice, Config: codesignspec.JsonObject{"speed": 1, "lanes": 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := registry.State{NowNS: 0, DeviceStates: map[string]*registry.DeviceState{"cpu0": {}}}
+	task := registry.Task{ID: "task", ComputeUnits: 10, SupportedDevices: []string{"cpu0"}}
+	// First request occupies lane 0 from 0 to 10.
+	res1, err := device.Run(task, &state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res1.StartNS != 0 || res1.FinishNS != 10 {
+		t.Fatalf("bad first run: %#v", res1)
+	}
+	// Second request at the same time must run on lane 1 in parallel (start 0,
+	// finish 10), not wait until the first lane is free (which would be start 10).
+	res2, err := device.Run(task, &state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res2.StartNS != 0 || res2.FinishNS != 10 {
+		t.Fatalf("multi-lane device serialized overlapping requests: %#v", res2)
+	}
+	// A third request must wait until a lane frees (start 10, finish 20).
+	res3, err := device.Run(task, &state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res3.StartNS != 10 || res3.FinishNS != 20 {
+		t.Fatalf("third request did not wait for a free lane: %#v", res3)
+	}
+	if state.DeviceStates["cpu0"].TasksCompleted != 3 {
+		t.Fatalf("expected 3 completed tasks, got %d", state.DeviceStates["cpu0"].TasksCompleted)
+	}
+}

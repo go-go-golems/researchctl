@@ -87,6 +87,33 @@ func TestCodesignBuilderRunCanonicalFixture(t *testing.T) {
 	}
 }
 
+func TestCodesignClosedLoopDerivesRequestCountFromClients(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: closedLoop must
+	// derive the request count from clients * requestsPerClient, not retain the
+	// workload builder's default Count of 1.
+	rt := newRuntime(t)
+	out := evalJSON[struct {
+		EventCount int `json:"eventCount"`
+	}](t, rt, "codesign.closedLoop", `
+		const codesign = require("codesign");
+		const run = codesign.runSpec("closed-loop request count")
+		  .experiment("EXP-001")
+		  .backend("cpu-sim")
+		  .topology(t => t.cpu("cpu0", { speed: 1 }))
+		  .workload(w => w.closedLoop({ clients: 2, requestsPerClient: 2, thinkNs: 0 }).stage("infer", { computeUnits: 10, supportedDevices: ["cpu0"] }))
+		  .policy("first_available")
+		  .metrics(m => m.requestCount("requests"));
+		const result = codesign.run(run, { runId: "closed-loop-run" });
+		return { eventCount: result.events.length };
+	`)
+	// 2 clients * 2 requestsPerClient = 4 requests. Each request produces a
+	// start + complete event, so 4 requests yield 8 events (plus any terminal
+	// summary events). Assert at least 4 requests were simulated.
+	if out.EventCount < 8 {
+		t.Fatalf("closedLoop ignored client settings: expected >=8 events for 4 requests, got %d", out.EventCount)
+	}
+}
+
 func TestCodesignFragmentsAndToSpec(t *testing.T) {
 	rt := newRuntime(t)
 	out := evalJSON[struct {

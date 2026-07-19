@@ -257,6 +257,10 @@ func (m *moduleRuntime) workloadBuilder() *workloadBuilderState {
 		}
 		state.workload.Type = "closed_loop"
 		state.workload.Config = config
+		// Clear the builder's default Count (1) so NewClosedLoop derives the
+		// request count from clients * requestsPerClient (or an explicit
+		// "requests" config key) instead of emitting a single request.
+		state.workload.Count = 0
 		return state.obj, nil
 	})
 	set("type", func(kind string, configValue goja.Value) (*goja.Object, error) {

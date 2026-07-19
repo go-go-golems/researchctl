@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-go-golems/researchctl/pkg/lab"
@@ -91,23 +92,62 @@ func TestExplicitMigrationsAndReadOnlyOpen(t *testing.T) {
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}
+	// Read-only open must NOT use immutable=1: a live database may have
+	// uncheckpointed WAL state from a concurrent writer, and immutable mode would
+	// ignore it. Observing the WAL may create -shm/-wal sidecar files, which is
+	// expected and correct; the query_only pragma above already proves no writes
+	// are performed. We only assert the database file itself is unchanged.
 	after, err := os.ReadDir(filepath.Dir(path))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(before) != len(after) {
-		t.Fatalf("read-only open created a sidecar: before=%v after=%v", before, after)
+	seen := map[string]bool{}
+	for _, entry := range after {
+		seen[entry.Name()] = true
 	}
-	for index := range before {
-		if before[index].Name() != after[index].Name() {
-			t.Fatalf("read-only open changed directory entries: before=%v after=%v", before, after)
-		}
+	if !seen[filepath.Base(path)] {
+		t.Fatalf("read-only open removed the database file: before=%v after=%v", before, after)
 	}
 	if _, err := Migrate(ctx, path, "PRJ-OTHER", true); err == nil {
 		t.Fatal("expected project ownership mismatch")
 	}
 }
 
+func TestReadOnlyStoreObservesUncheckpointedWAL(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: a read-only store
+	// must observe uncheckpointed WAL state written by a concurrent writer,
+	// rather than using immutable=1 which ignores the WAL. We write a row with a
+	// writer (without checkpointing), then open a read-only store and confirm the
+	// row is visible.
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "state", "lab.sqlite")
+	if _, err := Migrate(ctx, path, "PRJ-MINIMAL", false); err != nil {
+		t.Fatal(err)
+	}
+	writer, err := Open(ctx, path, ModeReadWrite)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Insert a metadata row that exists only in the WAL until checkpoint.
+	if _, err := writer.db.ExecContext(ctx, `INSERT INTO lab_metadata(key,value) VALUES('wal-visibility-probe','present')`); err != nil {
+		t.Fatal(err)
+	}
+	// Do NOT checkpoint or close the writer; the row lives in the WAL.
+	defer func() { _ = writer.Close() }()
+
+	reader, err := Open(ctx, path, ModeReadOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = reader.Close() }()
+	var value string
+	if err := reader.db.QueryRowContext(ctx, `SELECT value FROM lab_metadata WHERE key='wal-visibility-probe'`).Scan(&value); err != nil {
+		t.Fatalf("read-only store did not observe uncheckpointed WAL state: %v", err)
+	}
+	if value != "present" {
+		t.Fatalf("unexpected metadata value: %s", value)
+	}
+}
 func TestFixtureImportIsAtomicImmutableAndIdempotent(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "lab.sqlite")
@@ -234,5 +274,78 @@ func TestFixtureImportIsAtomicImmutableAndIdempotent(t *testing.T) {
 	}
 	if _, err := store.db.ExecContext(ctx, `DELETE FROM lab_runs WHERE id=?`, runExport.Run.ID); err == nil {
 		t.Fatal("expected immutable delete trigger")
+	}
+}
+
+func TestPlanImportDetectsReplicateIndexConflict(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: PlanImport must
+	// detect that the target laboratory already has a different run for the same
+	// specification and replicate_index, surfacing it as a plan conflict instead
+	// of letting the subsequent INSERT violate UNIQUE(specification_id,
+	// replicate_index).
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "lab.sqlite")
+	store, _, err := Init(ctx, path, "PRJ-MINIMAL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = store.Close() }()
+	exportData, err := os.ReadFile(filepath.Join(phase0Fixtures, "run-export.codesign.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	runExport, err := lab.DecodeRunExport(bytes.NewReader(exportData))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checks, err := lab.VerifyRunExportArtifacts(phase0Fixtures, *runExport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest, _, err := lab.RunExportDigest(*runExport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Import(ctx, "PRJ-MINIMAL", "EXP-001", *runExport, digest, checks); err != nil {
+		t.Fatal(err)
+	}
+	// A second export with a fresh run ID but the SAME specification and
+	// replicate_index must be reported as a conflict at plan time.
+	cloned, err := json.Marshal(runExport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var colliding lab.RunExport
+	if err := json.Unmarshal(cloned, &colliding); err != nil {
+		t.Fatal(err)
+	}
+	colliding.Source.ExternalRunID = "replicate-collision-probe"
+	colliding.Run.ID = "run_01K0B000000000000000000001"
+	colliding.Attempts[0].ID = "attempt_01K0B000000000000000000001"
+	colliding.Attempts[1].ID = "attempt_01K0B000000000000000000002"
+	colliding.RunSummary.SelectedAttemptID = &colliding.Attempts[1].ID
+	collidingChecks, err := lab.VerifyRunExportArtifacts(phase0Fixtures, colliding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	collidingDigest, _, err := lab.RunExportDigest(colliding)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := store.PlanImport(ctx, "PRJ-MINIMAL", "EXP-001", colliding, collidingDigest, collidingChecks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Conflicts) == 0 {
+		t.Fatalf("expected a replicate-index conflict, got conflict-free plan: %#v", plan)
+	}
+	found := false
+	for _, c := range plan.Conflicts {
+		if strings.Contains(c, "replicate") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected a replicate-index conflict message, got: %#v", plan.Conflicts)
 	}
 }

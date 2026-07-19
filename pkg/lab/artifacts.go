@@ -207,7 +207,16 @@ func stageArtifactTree(artifactRoot, baseDir, manifestSrc, uri string) error {
 	if err := decodeStrict(bytes.NewReader(manifestData), &tree); err != nil {
 		return fmt.Errorf("decode tree manifest: %w", err)
 	}
-	if err := os.WriteFile(manifestDest, manifestData, 0o600); err != nil { // #nosec G703 -- manifestDest is sandboxed under artifactRoot by PrepareArtifactPath
+	// If a manifest already exists at the destination, it must be byte-identical
+	// to the source manifest; otherwise a different tree would point at stale
+	// members. Reject the conflict rather than overwriting.
+	if existing, readErr := os.ReadFile(manifestDest); readErr == nil {
+		if !bytes.Equal(existing, manifestData) {
+			return fmt.Errorf("artifact tree manifest %q already exists with different content", uri)
+		}
+	} else if !os.IsNotExist(readErr) {
+		return fmt.Errorf("read existing tree manifest: %w", readErr)
+	} else if err := os.WriteFile(manifestDest, manifestData, 0o600); err != nil { // #nosec G703 -- manifestDest is sandboxed under artifactRoot by PrepareArtifactPath
 		return fmt.Errorf("write tree manifest: %w", err)
 	}
 	treeDir := path.Dir(uri)
@@ -225,6 +234,15 @@ func stageArtifactTree(artifactRoot, baseDir, manifestSrc, uri string) error {
 			return fmt.Errorf("prepare tree member %q: %w", entry.Path, err)
 		}
 		if _, err := os.Stat(memberDest); err == nil {
+			// An existing member must match the source by digest; otherwise the
+			// staged tree would mix a new manifest with old member contents.
+			existing, readErr := os.ReadFile(memberDest)
+			if readErr != nil {
+				return fmt.Errorf("read existing tree member %q: %w", entry.Path, readErr)
+			}
+			if DigestBytes(existing) != entry.Digest {
+				return fmt.Errorf("artifact tree member %q already exists with different content", entry.Path)
+			}
 			continue
 		} else if !os.IsNotExist(err) {
 			return err

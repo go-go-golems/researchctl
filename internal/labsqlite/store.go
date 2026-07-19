@@ -232,7 +232,12 @@ func sqliteDSN(path string, readOnly bool) string {
 	uri := (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String()
 	query := "?_foreign_keys=on&_busy_timeout=5000"
 	if readOnly {
-		return uri + query + "&mode=ro&immutable=1&_query_only=on"
+		// mode=ro + query_only prevents writes, but immutable=1 must NOT be used:
+		// it tells SQLite the database never changes, so a read-only store ignores
+		// uncheckpointed WAL state from a concurrent writer and can return stale
+		// data or fail on schema objects that exist only in the WAL. Keep mode=ro
+		// so the live database (including its WAL) is observed.
+		return uri + query + "&mode=ro&_query_only=on"
 	}
 	return uri + query + "&_journal_mode=WAL&_synchronous=NORMAL&_txlock=immediate"
 }
