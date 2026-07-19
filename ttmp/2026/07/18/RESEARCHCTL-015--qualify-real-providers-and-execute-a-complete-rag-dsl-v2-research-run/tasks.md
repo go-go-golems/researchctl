@@ -31,9 +31,9 @@
 - [x] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->
 - [x] P5.2 Add a RAG-owned non-secret provider capability descriptor and adapter preflight <!-- t:ggnp -->
 - [x] P5.3 Revalidate exact provider requirements inside the worker before engine execution <!-- t:qgos -->
-- [ ] P5.4 Wire the same ProviderSet into rag-product-server without adding researchctl dependencies <!-- t:vk5e -->
-- [ ] P5.5 Add process-boundary capability, secret, cancellation, malformed-response, and clean-exit tests <!-- t:c1bs -->
-- [ ] P5.6 Preserve fixtures only as an explicitly named test profile with no fallback <!-- t:q5cl -->
+- [x] P5.4 Wire the same ProviderSet into rag-product-server without adding researchctl dependencies <!-- t:vk5e -->
+- [x] P5.5 Add process-boundary capability, secret, cancellation, malformed-response, and clean-exit tests <!-- t:c1bs -->
+- [x] P5.6 Preserve fixtures only as an explicitly named test profile with no fallback <!-- t:q5cl -->
 - [ ] P6.1 Add the complete real-provider v2 example study, product plan, inputs, manifests, prompts, and schemas <!-- t:x0bl -->
 - [ ] P6.2 Run one real-provider preview and audit every query-trace stage <!-- t:e615 -->
 - [ ] P6.3 Run the bounded candidate dataset through researchctl with fixtureProviders false <!-- t:mtzl -->

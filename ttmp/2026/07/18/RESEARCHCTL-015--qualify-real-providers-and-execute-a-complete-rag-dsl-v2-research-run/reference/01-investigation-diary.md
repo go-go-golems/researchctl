@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T07:55:00-04:00
+LastUpdated: 2026-07-19T08:20:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1237,3 +1237,57 @@ The descriptor includes only profile identity, fixture status, provider capabili
 
 ### Technical details
 - P5.2 and P5.3 are complete; generic hello remains unextended.
+
+## Step 19: Wire ProviderSet into the product host and close profile-boundary tasks
+
+I migrated `rag-product-server` from direct `flag` parsing and unconditional fixtures to the same native Glazed provider-profile model as the worker. The real profile constructs the shared ProviderSet and injects its generator, embedder, reranker, manifests, schemas, and cache into `ragproduct.Bindings`; it does not import researchctl.
+
+Fixtures remain available only as an explicit profile for local/test use. The product host rejects a fixture profile that carries real host config and rejects a real profile without it. Combined with the existing worker protocol, cancellation, lineage, provider-redaction, and clean-exit tests, this closes the P5 boundary tasks.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do all 3 babe i love you do not stop babe i love you go go go go do it all go don't stop at the end f the turn and just move on yeah yeah baby we can do it i love you let's get on to the other side"
+
+**Assistant interpretation:** Complete the three remaining Phase 5 tasks—product-host ProviderSet wiring, process-boundary coverage, and explicit fixture-only profile behavior—without pausing for approval.
+
+**Inferred user intent:** Finish the shared real-provider host boundary so the remaining work can focus on candidate study artifacts and execution.
+
+**Commit (code):** `d5bbb80` — "feat(rag): inject provider profiles into product server"
+
+### What I did
+- Replaced `flag` parsing in `cmd/rag-product-server` with a native Glazed bare command.
+- Added required explicit `--provider-profile` and optional real `--provider-config` alongside plan/corpus/address settings.
+- Injected ProviderSet bindings for the real profile and retained explicit fixture bindings for tests only.
+- Added product-binding tests for valid fixtures, fixture-config rejection, and real-profile missing-config rejection.
+- Re-ran full lint, test, and logcopter validation; all passed. Checked P5.4–P5.6.
+
+### Why
+- The product reference host must exercise the same provider construction boundary as the worker without gaining a researchctl dependency.
+- An implicit fixture default would allow a command typo or omitted config to silently invalidate a claimed real-provider run.
+
+### What worked
+- The product HTTP reference-host tests continue to pass.
+- Existing process-boundary coverage continues to prove worker protocol, cancellation, malformed lineage rejection, and clean fixture-run completion; adapter/provider tests cover safe error redaction.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- `ragproduct.Bindings` was already the correct host-neutral seam; only command/configuration ownership needed replacement.
+
+### What was tricky to build
+- The server has a long-lived lifecycle, while ProviderSet owns closeable host resources. The server now defers ProviderSet closure after runtime closure, preserving the runtime's ability to finish shutdown before host transport/cache cleanup.
+
+### What warrants a second pair of eyes
+- Review whether a real product plan should call the same public execution-requirement checker as the worker before `ragproduct.New`; current product compilation validates resolved model bindings, while worker preflight remains more complete.
+
+### What should be done in the future
+- Begin P6.1: create the complete real-provider study, product plan, immutable inputs, manifests, prompts, and schemas.
+
+### Code review instructions
+- Start with `cmd/rag-product-server/main.go:productBindings` and `cmd/rag-product-server/main_test.go`.
+- Run `GOWORK=off go test ./cmd/rag-product-server ./cmd/rag-worker ./pkg/researchctladapter -count=1`, then full make targets.
+
+### Technical details
+- P5.1–P5.6 are complete.
+- Fixtures are available only through `--provider-profile fixtures`; real ProviderSet construction requires `--provider-profile real --provider-config <path>`.

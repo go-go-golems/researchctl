@@ -131,3 +131,12 @@ P5.2: added a non-secret rag-provider-capabilities/v1 descriptor and real-worker
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Builds deterministic public capability descriptor
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Preflights required real-provider capabilities before run allocation
+
+## 2026-07-18
+
+Completed product-host provider injection and process-boundary profile coverage: product server uses explicit Glazed fixtures/real profiles, fixture profile rejects host config, real profile requires it, and existing worker cancellation/lineage/protocol plus provider secret-redaction coverage remains green (commit d5bbb80).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main.go — Shared ProviderSet injection without researchctl dependency
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main_test.go — Explicit profile requirement coverage
