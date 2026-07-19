@@ -185,3 +185,13 @@ Maximum live-test policy:
 - ten-document tests: four minutes;
 - GLM provider concurrency: at most three;
 - no full 148-query study until cold/warm/interrupted/resumed evidence is accepted.
+
+## Step 5: First canonical one-document real-provider evidence
+
+Built canonical one- and ten-document TTC envelopes from artifacts resolved by the TTC catalog, rather than handwritten records or judgments. The one-document artifact has corpus digest `sha256:45ee440ab13dd881e4a9e0627bbb3f9eda0cd31d1e41fae9dfc49e9e406609f1`, one judged query (`ttc-expand-001`), and evaluation digest `sha256:482bc5eac4473259b6192777db486c2bbb358a0014d68bf51e8b330abbc9adf6`. The ten-document artifact has nine eligible judged queries.
+
+The first successful one-document execution is laboratory run `run_01KXYBYXVDS7CH8VACNSWWBW6C`. It used the exact profiled GLM configuration with generator concurrency three, returned grounded citations, reranked source evidence, and recorded progress events. Its measured query latency was 2517 ms (answer generation 2242 ms), with MRR/Hit@5/NDCG@5/Recall@5 all 1 for the deliberately bounded one-document case. Provider cost remains `{}` rather than a false zero because the provider did not report cost.
+
+A subsequent execution, `run_01KXYBZR5Q0AG5H69RWMDFFP1G`, completed in 0.12 seconds and emitted `rag.query.progress/v1` state `resumed`; it reused the query checkpoint without provider work. This demonstrates the checkpoint path, but it is **not yet the required clean cold/warm/interrupted/resumed matrix**. The initial cold preparation was contaminated by earlier controlled runner-schema failures while validating the new event type. Keep RESEARCHCTL-016 blocked until a fresh-host matrix and ten-document evidence are captured.
+
+During the run, researchctl rejected the versioned RAG event names because two generic validation layers allowed no `/`. Commit `2336e97` changes both lab export and SQLite observation validation to accept namespaced versioned event types such as `rag.query.progress/v1`, with focused tests. This is necessary for progress events to be durable laboratory observations rather than stderr logs.

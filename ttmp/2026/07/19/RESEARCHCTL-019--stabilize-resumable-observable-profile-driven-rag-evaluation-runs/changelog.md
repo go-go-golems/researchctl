@@ -61,3 +61,8 @@ Implemented durable structured progress, prepared corpus persistence, and query 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared_store.go — Durable prepared corpus store and index rebuild
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go — Structured phase progress events
 
+
+## 2026-07-19
+
+Captured canonical TTC subset construction and first one-document real-provider run evidence. Run run_01KXYBYXVDS7CH8VACNSWWBW6C completed with grounded answer, reranking, durable progress, and 2517ms query latency; run run_01KXYBZR5Q0AG5H69RWMDFFP1G emitted resumed checkpoint state and completed in 0.12s. Matrix remains incomplete; RESEARCHCTL-016 remains blocked.
+
