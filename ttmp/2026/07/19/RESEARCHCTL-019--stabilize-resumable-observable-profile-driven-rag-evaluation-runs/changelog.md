@@ -86,3 +86,8 @@ Uploaded updated RESEARCHCTL-019 stabilization evidence bundle to reMarkable: /a
 
 Implemented researchctl lab runs follow RUN_ID: an NDJSON reader for newly persisted immutable laboratory events, including durable RAG progress. It supports reconnection/polling and handles event sequences independently per attempt; command test and live follow against a resumed run passed.
 
+
+## 2026-07-19
+
+Attempted researchctl GOWORK=off go test ./... validation. Core packages, command tests, lab, processrunner, and SQLite packages passed, but repository-wide traversal is blocked by pre-existing RESEARCHCTL-016 user-work scripts importing rag/geppetto modules not declared by researchctl. No user script or dependency was changed. Task 40 remains open.
+
