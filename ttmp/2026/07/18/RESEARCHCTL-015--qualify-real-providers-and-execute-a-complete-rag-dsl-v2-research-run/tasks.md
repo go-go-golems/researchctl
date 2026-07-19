@@ -29,7 +29,7 @@
 - [ ] P4.2 Add RAG/Geppetto reranker conformance tests for complete chunk-ID mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->
 - [ ] P4.3 Execute and record a real reranker operator probe with complete RerankingTrace <!-- t:q1aa -->
 - [x] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->
-- [ ] P5.2 Add a RAG-owned non-secret provider capability descriptor and adapter preflight <!-- t:ggnp -->
+- [x] P5.2 Add a RAG-owned non-secret provider capability descriptor and adapter preflight <!-- t:ggnp -->
 - [x] P5.3 Revalidate exact provider requirements inside the worker before engine execution <!-- t:qgos -->
 - [ ] P5.4 Wire the same ProviderSet into rag-product-server without adding researchctl dependencies <!-- t:vk5e -->
 - [ ] P5.5 Add process-boundary capability, secret, cancellation, malformed-response, and clean-exit tests <!-- t:c1bs -->

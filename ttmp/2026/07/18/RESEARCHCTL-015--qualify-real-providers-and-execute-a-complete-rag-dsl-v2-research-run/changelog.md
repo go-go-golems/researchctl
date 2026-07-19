@@ -122,3 +122,12 @@ P5.3: real worker now revalidates provider-backed execution requirements after l
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Enforces ProviderSet requirements before engine execution
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Checks model, prompt, schema, cache, dimensions, and reranker policy requirements
+
+## 2026-07-18
+
+P5.2: added a non-secret rag-provider-capabilities/v1 descriptor and real-worker adapter preflight via rag-worker --capabilities (commit ef21c45).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Builds deterministic public capability descriptor
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Preflights required real-provider capabilities before run allocation

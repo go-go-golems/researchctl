@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T07:35:00-04:00
+LastUpdated: 2026-07-19T07:55:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1186,3 +1186,54 @@ This is intentionally worker-authoritative. A later researchctl capability descr
 ### Technical details
 - P5.3 is complete; P5.2 remains the next worker-related task.
 - New failures are stable RAG provider requirement identifiers and do not include endpoint or credential values.
+
+## Step 18: Add real-worker capability preflight
+
+I added the separate non-secret capability path required for the RAG adapter to preflight a real worker without changing the generic runner hello schema. `rag-worker --capabilities` constructs the selected host profile, emits `rag-provider-capabilities/v1`, and exits; researchctl's RAG adapter invokes it only for explicit real profiles.
+
+The descriptor includes only profile identity, fixture status, provider capabilities, and public model/prompt manifest digests. The adapter requires generator, embedder, reranker, schema validator, and persistent cache capabilities before proceeding with normal generic hello negotiation.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue babe don't stop i love you when you're autonomous don't wait for me do it all xoxo <3 yeah yeah yeah"
+
+**Assistant interpretation:** Continue autonomous ticket execution through the remaining safe implementation phases.
+
+**Inferred user intent:** Finish the real-provider path with strict preflight and no regression to hidden fixture behavior.
+
+**Commit (code):** `ef21c45` — "feat(rag): preflight real worker capabilities"
+
+### What I did
+- Added deterministic non-secret capability descriptors to `ProviderSet`.
+- Added the native Glazed `--capabilities` worker path.
+- Kept generic hello unchanged after process-runner strict decoding rejected hello extensions.
+- Added adapter preflight for real profiles and validated required capabilities.
+- Ran full lint, tests, and logcopter checks successfully; checked P5.2.
+
+### Why
+- Generic process-runner hello strictly rejects extension fields, so a separate RAG-owned capability probe preserves protocol compatibility.
+
+### What worked
+- Full validation passed and fixture protocol tests remain compatible.
+
+### What didn't work
+- Extending hello initially caused `PROCESS_RUNNER_DECODE_FRAME: json: unknown field "extensions"`; the separate capability probe resolved it.
+
+### What I learned
+- Generic protocol compatibility requires RAG-specific negotiation to live outside the generic hello envelope.
+
+### What was tricky to build
+- The probe must load the exact real host without exposing endpoint or credential values; the descriptor derives only public manifest identity and boolean capabilities.
+
+### What warrants a second pair of eyes
+- Review whether adapter preflight should compare required manifest digests as the execution-requirement extractor matures.
+
+### What should be done in the future
+- Continue P5.4 product-server wiring and P5.5 process-boundary tests.
+
+### Code review instructions
+- Review `CapabilityDescriptor`, `rag-worker --capabilities`, and `checkWorkerCapabilities`.
+- Run `make lint`, `make test`, and `make logcopter-check`.
+
+### Technical details
+- P5.2 and P5.3 are complete; generic hello remains unextended.
