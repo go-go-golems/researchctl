@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T10:20:00-04:00
+LastUpdated: 2026-07-19T10:30:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1570,3 +1570,53 @@ The repository hook passed after the initial test caught an escaping mistake in 
 ### Technical details
 - P3.2 is complete.
 - Code commit: `6560b48d81a5bf78d17fca1c981057d07666f4f1`.
+
+## Step 24: Run post-candidate race and generated-log validation
+
+I ran the provider, adapter, worker, and product-host race suites after the candidate/report work, then checked generated logcopter metadata. These checks passed and provide additional concurrency and generated-code confidence, but they do not close the entire P7 acceptance task because vulnerability, fuzz, and final acceptance commands remain outstanding.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue validation after the candidate execution and keep the remaining acceptance boundary explicit.
+
+**Inferred user intent:** Ensure the newly exercised provider/process boundaries are race-clean without claiming more validation than was run.
+
+**Commit (code):** N/A — validation only.
+
+### What I did
+- Ran `GOWORK=off go test -race ./pkg/ragproviders/... ./pkg/researchctladapter ./cmd/rag-worker ./cmd/rag-product-server -count=1`.
+- Ran `make logcopter-check`.
+- Preserved P7.1 open because the complete security/vulnerability/fuzz/module-isolation acceptance matrix was not run.
+
+### Why
+- Provider caches, process-boundary collectors, worker lifecycle, and product bindings are the highest concurrency-sensitive surfaces changed for this ticket.
+- Generated logcopter declarations must stay synchronized after code changes.
+
+### What worked
+- All selected race packages passed.
+- `make logcopter-check` passed.
+
+### What didn't work
+- No failures occurred in the executed validation commands.
+
+### What I learned
+- The adapter, worker, and product profile paths are race-clean under their focused test suites.
+
+### What was tricky to build
+- The validation scope must distinguish a focused race pass from the ticket's broader P7.1 checklist; I left the task unchecked rather than implying fuzz/vulnerability coverage.
+
+### What warrants a second pair of eyes
+- Review the unexecuted P7.1 commands before final acceptance, especially dependency vulnerability scanning and fuzz targets.
+
+### What should be done in the future
+- Complete P7.1–P7.4 when the reranker service and final publication workflow are available.
+
+### Code review instructions
+- Re-run the recorded race command and `make logcopter-check` from the RAG repository.
+- Compare the remaining unchecked tasks before declaring the ticket complete.
+
+### Technical details
+- Focused race suite: passed for `pkg/ragproviders/...`, `pkg/researchctladapter`, `cmd/rag-worker`, and `cmd/rag-product-server`.
+- P7.1 remains open; P4.3 remains blocked by the unavailable reranker.
