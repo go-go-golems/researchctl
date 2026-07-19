@@ -37,7 +37,7 @@
 - [x] Emit throttled representation phase progress <!-- t:r019-21 -->
 - [x] Emit query start/completion events with index and count <!-- t:r019-22 -->
 - [x] Serialize concurrent progress through one worker event writer <!-- t:r019-23 -->
-- [ ] Add a researchctl event-following command or rag-eval progress wrapper <!-- t:r019-24 -->
+- [x] Add a researchctl event-following command or rag-eval progress wrapper <!-- t:r019-24 -->
 
 ## Phase 5 — Prepared corpus persistence
 

@@ -81,3 +81,8 @@ Added bounded TTC benchmark report with canonical lineage, fresh cold/warm and i
 
 Uploaded updated RESEARCHCTL-019 stabilization evidence bundle to reMarkable: /ai/2026/07/19/RESEARCHCTL-019/RESEARCHCTL-019 Stabilization Evidence Bundle.pdf. Ticket diary, benchmark report, tasks, and changelog are current; decision remains REJECT / blocked.
 
+
+## 2026-07-19
+
+Implemented researchctl lab runs follow RUN_ID: an NDJSON reader for newly persisted immutable laboratory events, including durable RAG progress. It supports reconnection/polling and handles event sequences independently per attempt; command test and live follow against a resumed run passed.
+
