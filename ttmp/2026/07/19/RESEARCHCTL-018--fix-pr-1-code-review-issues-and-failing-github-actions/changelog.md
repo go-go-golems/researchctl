@@ -58,3 +58,12 @@ Step 10: reverted paths.go to 5aa29e4 original; CodeQL go/path-injection accepte
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/paths.go — restored to original with accepted // codeql[go/path-injection] comment
 
+
+## 2026-07-19
+
+Step 12: addressed 5 new Codex review comments - WAL immutable, artifact tree preservation, closed-loop count, replicate-index conflict, simple-device lanes (commit ad8d0a0)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/internal/labsqlite/store.go — removed immutable=1 so read-only observes WAL
+

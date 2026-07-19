@@ -611,3 +611,57 @@ Clean handoff so the maintainer can review and merge.
 
 ### Technical details
 Final commit chain on the branch (newest first): `f402e2a` (docs) ← `973fc46` (paths revert) ← `0c35a22` (docs) ← `ed8e8f0`/`813ff58` (CodeQL attempts, superseded by revert) ← `e96dc40` (review fixes + gosec) ← `62388be` (gosec) ← `f377f7c` (probe tag) ← `6ec6b43` (logcopter) ← `64a20c3` (ticket).
+
+## Step 12: Address 5 new Codex review comments (round 2)
+
+After the first round of fixes, Codex posted 5 new review comments on commit
+`c163320`. I addressed all five with regression tests.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Address the new code review issues. https://github.com/go-go-golems/researchctl/pull/1"
+
+**Assistant interpretation:** Fix the 5 new Codex review comments posted on the latest PR head.
+
+**Inferred user intent:** Keep PR #1 review-clean as new feedback arrives.
+
+**Commit (code):** ad8d0a0 — "fix(review): address 5 new Codex review comments on PR #1"
+
+### What I did
+- **Fix H (P1, store.go:235)**: removed `immutable=1` from the read-only SQLite DSN. `immutable=1` tells SQLite the DB never changes, so a read-only store ignored uncheckpointed WAL state from a concurrent writer and could return stale data. Now uses `mode=ro&_query_only=on`. Updated `TestExplicitMigrationsAndReadOnlyOpen` (which asserted no sidecar files — no longer valid since observing WAL creates `-shm`/`-wal`) and added `TestReadOnlyStoreObservesUncheckpointedWAL`.
+- **Fix I (P1, artifacts.go:210)**: `stageArtifactTree` now rejects an existing manifest that differs from the source (instead of overwriting) and verifies existing members by digest (instead of blindly skipping). Added `TestStageImportedArtifactsRejectsConflictingContent` and `TestStageArtifactTreeRejectsConflictingManifest`.
+- **Fix J (P1, builders.go:259)**: `closedLoop` now clears `state.workload.Count` so `NewClosedLoop` derives `clients * requestsPerClient`; `validateWorkload` exempts `closed_loop` from the positive-count requirement. Added `TestCodesignClosedLoopDerivesRequestCountFromClients`.
+- **Fix K (P2, import.go:78)**: `PlanImport` now checks `UNIQUE(specification_id, replicate_index)` and surfaces a conflict before the INSERT fails. Added `TestPlanImportDetectsReplicateIndexConflict`.
+- **Fix L (P1, devices.go:60)**: `simpleDevice` with `lanes > 1` tracks per-lane availability via a new `DeviceState.LanesBusyUntil []int64` field and runs overlapping requests in parallel. Added `TestSimpleDeviceLanesRunInParallel`.
+
+### Why
+Each is a genuine correctness bug: stale reads, silent artifact corruption, ignored simulation config, dry-run lying about success, and serialized multi-lane devices.
+
+### What worked
+- All 5 regression tests pass; full local gate green (test/lint/gosec/logcopter).
+
+### What didn't work
+- First closed-loop attempt set `Count = 0` but `validateWorkload` rejected non-positive counts for non-trace workloads; fixed by exempting `closed_loop`.
+- First lanes implementation had an `ineffassign` lint error (unused `chosenStart` clamping); removed the dead assignment.
+
+### What I learned
+- The closed-loop count derivation depends on validation allowing `Count <= 0` for derived-count workload types.
+- `DeviceState` is JSON-serialized, so the new `LanesBusyUntil` field uses `omitempty` to avoid changing single-lane device output.
+
+### What was tricky to build
+- The lanes fix required coordinating `Estimate` (read-only, picks earliest lane) and `Run` (mutates the chosen lane) to make the same lane choice, plus sizing the `LanesBusyUntil` slice lazily.
+- The tree-conflict test: the export fixture has no tree artifact, so I tested the regular-file conflict via `StageImportedArtifacts` and the tree-manifest conflict via a direct `stageArtifactTree` unit test with a hand-built tree.
+
+### What warrants a second pair of eyes
+- The `LanesBusyUntil` slice is sized lazily in `Run`; confirm the simulator always calls `Run` (not just `Estimate`) before reading lane state.
+- The read-only sidecar behavior change: confirm no downstream code depends on read-only opens not creating `-wal`/`-shm`.
+
+### What should be done in the future
+- Consider checkpointing the WAL on writer close to minimize sidecar files.
+
+### Code review instructions
+- `git show ad8d0a0` — 11 files (5 fixes + 5 tests + validation).
+- Validate: `go test ./internal/labsqlite/... ./pkg/lab/... ./pkg/codesign/... ./pkg/gojamodules/codesign/...`.
+
+### Technical details
+New `DeviceState.LanesBusyUntil []int64` field (omitempty). `validateWorkload` now allows `closed_loop` to have `Count <= 0`. `sqliteDSN` read-only branch: `mode=ro&_query_only=on` (no `immutable=1`).
