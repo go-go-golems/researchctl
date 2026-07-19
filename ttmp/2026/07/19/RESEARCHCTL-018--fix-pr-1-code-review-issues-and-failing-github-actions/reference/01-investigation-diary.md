@@ -11,33 +11,84 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Chronological diary of fixing PR #1 failing CI checks and open Codex review comments."
 LastUpdated: 2026-07-19T13:31:38.554190893-04:00
-WhatFor: ""
-WhenToUse: ""
+WhatFor: "Recording the step-by-step investigation and fixes for PR #1 CI/review remediation."
+WhenToUse: "When resuming work on RESEARCHCTL-018."
 ---
 
 # Investigation diary
 
 ## Goal
 
-<!-- What is the purpose of this reference document? -->
+Fix every failing GitHub Actions check on PR #1 (`task/benchmark-cpu-inference`
+→ `main`, go-go-golems/researchctl) and resolve every open Codex code-review
+comment, so the PR can merge green. Keep a detailed diary and commit at
+appropriate intervals.
 
-## Context
+## Step 1: Triage PR #1 failures and open review comments
 
-<!-- Provide background context needed to use this reference -->
+I gathered the PR's status-check rollup, the failing-job logs, and all pull-request
+review comments via `gh`. The PR head is `5aa29e4` (local `task/benchmark-cpu-inference`
+is one docs commit ahead at `cff08be`). I reproduced every failure locally.
 
-## Quick Reference
+### Prompt Context
 
-<!-- Provide copy/paste-ready content, API contracts, or quick-look tables -->
+**User prompt (verbatim):** "Address the code review issues and the failing github actions in https://github.com/go-go-golems/researchctl/pull/1 , in researchctl/. Create a new docmgr ticket for it and keep a detailed diary asy ou work, committing at appropriate intervals"
 
-## Usage Examples
+**Assistant interpretation:** Fix the failing CI checks and the open code-review comments on PR #1 of the researchctl repo, working in the `researchctl/` directory. Create a docmgr ticket and maintain a diary, committing as I go.
 
-<!-- Show how to use this reference in practice -->
+**Inferred user intent:** Get PR #1 to a mergeable, all-green state with all review feedback addressed, documented in a proper ticket with a diary.
 
-## Related
+### What I did
+- Inspected both `researchctl` checkouts (workspace + `~/code/wesen/...`); used the workspace one which is on `task/benchmark-cpu-inference`.
+- `gh pr view 1` to get status check rollup, reviews, and comments.
+- Pulled logs for each failing job: test (logcopter-check), lint (golangci-lint typecheck), Go Vulnerability Check, GoSec, CodeQL.
+- Listed all PR review comments; identified the 3 unaddressed Codex comments on commit `5aa29e4`.
+- Created docmgr ticket RESEARCHCTL-018 with design doc + diary.
 
-<!-- Link to related documents or resources -->
+### Why
+A precise root-cause map is needed before touching code: several checks share one root cause (the stray probe script), and the review comments need file-anchored context.
+
+### What worked
+- `gh api .../actions/jobs/<id>/logs` gave full failure text for every job.
+- Local reproduction matched CI exactly for gosec (`G115/G703/G201/G302`) and the logcopter/lint/govulncheck root causes.
+
+### What didn't work
+- `gh run view --log-failed` returned empty for several runs; had to fall back to `gh api .../actions/jobs/<id>/logs`.
+- `gh pr view 1 --repo ...` initially errored on Projects-classic deprecation; switched to `--json`.
+
+### What I learned
+- 5 checks fail but only ~3 root causes: (1) stray ttmp probe script importing a non-module package, (2) 3 untracked generated logcopter.go files, (3) genuine gosec/CodeQL findings + 3 review issues.
+- The probe script `01-live-reranker-probe.go` is an ad-hoc RESEARCHCTL-015 artifact; it should not be in the `./...` build graph.
+
+### What was tricky to build
+- Distinguishing "failing check" from "CodeQL annotation wesen already responded to". The 4 CodeQL path-injection annotations on `load.go`/`spec/types.go`/`paths.go:64`/`workbench.go:430` were already answered; only `paths.go:59` shows up as a failing CodeQL *check*. The Codex comments split into 3 already-fixed (on `363b2ee`) and 3 open (on `5aa29e4`).
+- The `write` tool resolves paths relative to the harness cwd (`benchmark-cpu-inference/`), not the `researchctl/` subdir I `cd` into for bash; my first design-doc and Step-1 diary writes landed in the wrong tree and had to be relocated. Subsequent diary appends used `cd researchctl && cat >>` so they were correct.
+
+### What warrants a second pair of eyes
+- The decision to use a `//go:build manual` tag rather than deleting the probe script (preserves investigation record; confirm that's desired).
+- The `#nosec` approach for G115/G703/G201 (correct code, pattern-matched tooling).
+
+### What should be done in the future
+- Consider a follow-up to make `safeIDSegment` injective so ID-to-path collisions are impossible by construction (out of scope here).
+
+### Code review instructions
+- Start at `ttmp/2026/07/19/RESEARCHCTL-018--.../design-doc/01-pr-1-code-review-and-ci-remediation-plan.md` for the full plan.
+- Validate triage: `gh pr view 1 --repo go-go-golems/researchctl --json statusCheckRollup` should still show the 5 failures pre-fix.
+
+### Technical details
+Failing checks on `5aa29e4`:
+- test → `logcopter-check`: `generated file is not current: pkg/codesign/labrunner/logcopter.go`
+- lint → typecheck ×3 on `01-live-reranker-probe.go` (`ragcontract`/`ragoperators`/`ragproviders`)
+- Go Vulnerability Check → same probe breaks `govulncheck ./...`
+- GoSec → probe SSA error + G115 (artifacts.go:330), G703 (input.go:28), G201×2 (migrations.go:198-199), G302 (runner.go:267)
+- CodeQL → 1 high: path-injection `pkg/workbench/server/paths.go:59`
+
+Open Codex comments on `5aa29e4`:
+- P1 `import_run.go:46` copy imported artifacts into laboratory custody
+- P1 `slug.go:43` reject colliding generated paths
+- P2 `export.go:22` reject unsupported export formats
 
 ## Step 2: Fix B — commit missing generated logcopter.go files
 
