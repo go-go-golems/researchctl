@@ -1,0 +1,728 @@
+{
+  "schemaVersion": "rag-product-plan/v2",
+  "pipeline": {
+    "schemaVersion": "rag-pipeline-ir/v2",
+    "inputs": [
+      {
+        "id": "corpus",
+        "kind": "corpus",
+        "bindingMode": "artifact",
+        "artifactRole": "corpus",
+        "manifestSchema": "rag-corpus-snapshot-manifest/v2"
+      },
+      {
+        "id": "query",
+        "kind": "query",
+        "bindingMode": "request"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "n-6761d69ad948a76579b7",
+        "operator": {
+          "kind": "units.identity",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "corpus",
+            "from": {
+              "nodeId": "corpus",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {}
+      },
+      {
+        "id": "n-fd386498c3f8afc6170a",
+        "operator": {
+          "kind": "chunks.recursive",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "units",
+            "from": {
+              "nodeId": "n-6761d69ad948a76579b7",
+              "port": "units"
+            }
+          }
+        ],
+        "config": {
+          "atomic": null,
+          "levels": [
+            "runes"
+          ],
+          "overlap": 0,
+          "size": 1200,
+          "unicodePolicy": "utf8-boundary"
+        }
+      },
+      {
+        "id": "n-7d0f421bd27525549571",
+        "operator": {
+          "kind": "representations.structured-summary",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "chunks",
+            "from": {
+              "nodeId": "n-fd386498c3f8afc6170a",
+              "port": "chunks"
+            }
+          }
+        ],
+        "config": {
+          "decoding": null,
+          "model": "generator-primary",
+          "name": "summary",
+          "outputSchema": "transcript-rag-summary/v1",
+          "prompt": "ttc-summary-v1",
+          "seedPolicy": null
+        },
+        "order": 1
+      },
+      {
+        "id": "n-ba5a79e9b300963957fc",
+        "operator": {
+          "kind": "representations.synthetic-questions",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "chunks",
+            "from": {
+              "nodeId": "n-fd386498c3f8afc6170a",
+              "port": "chunks"
+            }
+          },
+          {
+            "port": "source",
+            "from": {
+              "nodeId": "n-7d0f421bd27525549571",
+              "port": "representations"
+            }
+          }
+        ],
+        "config": {
+          "count": 4,
+          "from": "summary",
+          "model": "generator-primary",
+          "name": "question",
+          "prompt": "ttc-questions-v1"
+        },
+        "order": 2
+      },
+      {
+        "id": "n-d0732568dfb84fc5927c",
+        "operator": {
+          "kind": "representations.raw",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "chunks",
+            "from": {
+              "nodeId": "n-fd386498c3f8afc6170a",
+              "port": "chunks"
+            }
+          }
+        ],
+        "config": {
+          "name": "raw"
+        }
+      },
+      {
+        "id": "n-296eea059aa2f5e27d29",
+        "operator": {
+          "kind": "representations.merge",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "set.001",
+            "from": {
+              "nodeId": "n-d0732568dfb84fc5927c",
+              "port": "representations"
+            }
+          },
+          {
+            "port": "set.002",
+            "from": {
+              "nodeId": "n-7d0f421bd27525549571",
+              "port": "representations"
+            }
+          },
+          {
+            "port": "set.003",
+            "from": {
+              "nodeId": "n-ba5a79e9b300963957fc",
+              "port": "representations"
+            }
+          }
+        ],
+        "config": {},
+        "order": 3
+      },
+      {
+        "id": "n-39aab30f09fa783909a2",
+        "operator": {
+          "kind": "embed.model",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "representations",
+            "from": {
+              "nodeId": "n-296eea059aa2f5e27d29",
+              "port": "representations"
+            }
+          }
+        ],
+        "config": {
+          "batchSize": 16,
+          "dimensions": 768,
+          "distance": "cosine",
+          "model": "embedding-primary",
+          "normalize": "l2"
+        }
+      },
+      {
+        "id": "n-0ca81048f8ec331a4e92",
+        "operator": {
+          "kind": "index.bleve-multi",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "embeddings",
+            "from": {
+              "nodeId": "n-39aab30f09fa783909a2",
+              "port": "embeddings"
+            }
+          },
+          {
+            "port": "representations.all",
+            "from": {
+              "nodeId": "n-296eea059aa2f5e27d29",
+              "port": "representations"
+            }
+          }
+        ],
+        "config": {
+          "lexical": true,
+          "vector": {
+            "distance": "cosine",
+            "optimizeFor": "recall"
+          }
+        }
+      },
+      {
+        "id": "n-0f5b0537c7a9a0393adf",
+        "operator": {
+          "kind": "retrieve.vector",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "index",
+            "from": {
+              "nodeId": "n-0ca81048f8ec331a4e92",
+              "port": "index"
+            }
+          },
+          {
+            "port": "query",
+            "from": {
+              "nodeId": "query",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {
+          "filter": {},
+          "index": "representations",
+          "representation": "question",
+          "topK": 20
+        },
+        "order": 5
+      },
+      {
+        "id": "n-1e69a8dfb7a2d8fced95",
+        "operator": {
+          "kind": "collapse.parent",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "hits",
+            "from": {
+              "nodeId": "n-0f5b0537c7a9a0393adf",
+              "port": "hits"
+            }
+          }
+        ],
+        "config": {
+          "representative": "scoreThenRepresentationId",
+          "scope": "unit"
+        },
+        "order": 5
+      },
+      {
+        "id": "n-27fd10791df3ed431cce",
+        "operator": {
+          "kind": "retrieve.bm25",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "index",
+            "from": {
+              "nodeId": "n-0ca81048f8ec331a4e92",
+              "port": "index"
+            }
+          },
+          {
+            "port": "query",
+            "from": {
+              "nodeId": "query",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {
+          "filter": {},
+          "index": "representations",
+          "representation": "question",
+          "topK": 20
+        },
+        "order": 4
+      },
+      {
+        "id": "n-617420a2d20a933d7a1b",
+        "operator": {
+          "kind": "retrieve.vector",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "index",
+            "from": {
+              "nodeId": "n-0ca81048f8ec331a4e92",
+              "port": "index"
+            }
+          },
+          {
+            "port": "query",
+            "from": {
+              "nodeId": "query",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {
+          "filter": {},
+          "index": "representations",
+          "representation": "raw",
+          "topK": 20
+        },
+        "order": 1
+      },
+      {
+        "id": "n-5aef575ba4f2d4c96989",
+        "operator": {
+          "kind": "collapse.parent",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "hits",
+            "from": {
+              "nodeId": "n-617420a2d20a933d7a1b",
+              "port": "hits"
+            }
+          }
+        ],
+        "config": {
+          "representative": "scoreThenRepresentationId",
+          "scope": "unit"
+        },
+        "order": 1
+      },
+      {
+        "id": "n-7635089bdf39aead2df4",
+        "operator": {
+          "kind": "retrieve.bm25",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "index",
+            "from": {
+              "nodeId": "n-0ca81048f8ec331a4e92",
+              "port": "index"
+            }
+          },
+          {
+            "port": "query",
+            "from": {
+              "nodeId": "query",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {
+          "filter": {},
+          "index": "representations",
+          "representation": "raw",
+          "topK": 20
+        }
+      },
+      {
+        "id": "n-8486662d8c8e8b06032c",
+        "operator": {
+          "kind": "collapse.parent",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "hits",
+            "from": {
+              "nodeId": "n-7635089bdf39aead2df4",
+              "port": "hits"
+            }
+          }
+        ],
+        "config": {
+          "representative": "scoreThenRepresentationId",
+          "scope": "unit"
+        }
+      },
+      {
+        "id": "n-99d7813e3afac78ab216",
+        "operator": {
+          "kind": "retrieve.bm25",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "index",
+            "from": {
+              "nodeId": "n-0ca81048f8ec331a4e92",
+              "port": "index"
+            }
+          },
+          {
+            "port": "query",
+            "from": {
+              "nodeId": "query",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {
+          "filter": {},
+          "index": "representations",
+          "representation": "summary",
+          "topK": 20
+        },
+        "order": 2
+      },
+      {
+        "id": "n-40a5ec8fa555be5a2f3b",
+        "operator": {
+          "kind": "collapse.parent",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "hits",
+            "from": {
+              "nodeId": "n-99d7813e3afac78ab216",
+              "port": "hits"
+            }
+          }
+        ],
+        "config": {
+          "representative": "scoreThenRepresentationId",
+          "scope": "unit"
+        },
+        "order": 2
+      },
+      {
+        "id": "n-ac870784bd6a1de1abbb",
+        "operator": {
+          "kind": "retrieve.vector",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "index",
+            "from": {
+              "nodeId": "n-0ca81048f8ec331a4e92",
+              "port": "index"
+            }
+          },
+          {
+            "port": "query",
+            "from": {
+              "nodeId": "query",
+              "port": "out"
+            }
+          }
+        ],
+        "config": {
+          "filter": {},
+          "index": "representations",
+          "representation": "summary",
+          "topK": 20
+        },
+        "order": 3
+      },
+      {
+        "id": "n-cfb2e27cc97df7b04312",
+        "operator": {
+          "kind": "collapse.parent",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "hits",
+            "from": {
+              "nodeId": "n-27fd10791df3ed431cce",
+              "port": "hits"
+            }
+          }
+        ],
+        "config": {
+          "representative": "scoreThenRepresentationId",
+          "scope": "unit"
+        },
+        "order": 4
+      },
+      {
+        "id": "n-d8717d20a6df2467c5a4",
+        "operator": {
+          "kind": "collapse.parent",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "hits",
+            "from": {
+              "nodeId": "n-ac870784bd6a1de1abbb",
+              "port": "hits"
+            }
+          }
+        ],
+        "config": {
+          "representative": "scoreThenRepresentationId",
+          "scope": "unit"
+        },
+        "order": 3
+      },
+      {
+        "id": "n-40cc37b54199df6eed30",
+        "operator": {
+          "kind": "fusion.weighted-rrf",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "channel.question.lexical",
+            "from": {
+              "nodeId": "n-cfb2e27cc97df7b04312",
+              "port": "parents"
+            }
+          },
+          {
+            "port": "channel.question.vector",
+            "from": {
+              "nodeId": "n-1e69a8dfb7a2d8fced95",
+              "port": "parents"
+            }
+          },
+          {
+            "port": "channel.raw.lexical",
+            "from": {
+              "nodeId": "n-8486662d8c8e8b06032c",
+              "port": "parents"
+            }
+          },
+          {
+            "port": "channel.raw.vector",
+            "from": {
+              "nodeId": "n-5aef575ba4f2d4c96989",
+              "port": "parents"
+            }
+          },
+          {
+            "port": "channel.summary.lexical",
+            "from": {
+              "nodeId": "n-40a5ec8fa555be5a2f3b",
+              "port": "parents"
+            }
+          },
+          {
+            "port": "channel.summary.vector",
+            "from": {
+              "nodeId": "n-d8717d20a6df2467c5a4",
+              "port": "parents"
+            }
+          }
+        ],
+        "config": {
+          "rankConstant": 60,
+          "weights": {
+            "raw.vector": 2
+          }
+        }
+      },
+      {
+        "id": "n-6ec2bcd1c9c3b8afa789",
+        "operator": {
+          "kind": "collapse.final",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "parents",
+            "from": {
+              "nodeId": "n-40cc37b54199df6eed30",
+              "port": "parents"
+            }
+          }
+        ],
+        "config": {
+          "representative": "bestFusionContributionThenId",
+          "scope": "unit"
+        }
+      },
+      {
+        "id": "n-e9a71871a5f02ed925b7",
+        "operator": {
+          "kind": "hydrate.source-evidence",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "chunks",
+            "from": {
+              "nodeId": "n-fd386498c3f8afc6170a",
+              "port": "chunks"
+            }
+          },
+          {
+            "port": "parents",
+            "from": {
+              "nodeId": "n-6ec2bcd1c9c3b8afa789",
+              "port": "parents"
+            }
+          }
+        ],
+        "config": {
+          "allSupportingChunks": false,
+          "policy": "bestContributionThenId",
+          "results": 5
+        }
+      },
+      {
+        "id": "n-0830c1481baab5624b9c",
+        "operator": {
+          "kind": "rerank.cross-encoder",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "evidence",
+            "from": {
+              "nodeId": "n-e9a71871a5f02ed925b7",
+              "port": "evidence"
+            }
+          }
+        ],
+        "config": {
+          "candidateCount": 20,
+          "inputTemplate": "",
+          "model": "reranker-primary",
+          "results": 5,
+          "timeoutMilliseconds": 0,
+          "tokenization": "",
+          "truncation": ""
+        }
+      },
+      {
+        "id": "n-9ff07b9b7c8ba21b149d",
+        "operator": {
+          "kind": "generate.answer",
+          "version": "v1"
+        },
+        "inputs": [
+          {
+            "port": "evidence",
+            "from": {
+              "nodeId": "n-0830c1481baab5624b9c",
+              "port": "evidence"
+            }
+          }
+        ],
+        "config": {
+          "citations": "required",
+          "contextBudgetTokens": 6000,
+          "model": "generator-primary",
+          "prompt": "ttc-grounded-answer-v1"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "name": "result",
+        "kind": "answer",
+        "from": {
+          "nodeId": "n-9ff07b9b7c8ba21b149d",
+          "port": "answer"
+        }
+      }
+    ]
+  },
+  "bindings": [
+    {
+      "slotId": "corpus",
+      "role": "corpus",
+      "kind": "manifest-envelope",
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schemaVersion": "rag-corpus-snapshot-manifest/v2"
+    }
+  ],
+  "citations": {
+    "mode": "source",
+    "requireSourceText": true
+  },
+  "request": {
+    "fields": [
+      {
+        "maxLength": 4096,
+        "name": "query",
+        "required": true,
+        "type": "string"
+      }
+    ]
+  },
+  "response": {
+    "answerFormat": "markdown",
+    "citationMode": "source",
+    "includeTraceId": true
+  },
+  "runtime": {
+    "timeoutMilliseconds": 60000,
+    "maxResults": 5,
+    "maxConcurrent": 1,
+    "tracePolicy": "authoritative",
+    "failurePolicy": "fail"
+  },
+  "display": {
+    "name": "ttc-real-provider-assistant"
+  }
+}

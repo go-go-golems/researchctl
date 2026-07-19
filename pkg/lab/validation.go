@@ -16,10 +16,14 @@ var (
 	domainPattern        = regexp.MustCompile(`^[a-z][a-z0-9-]{1,63}$`)
 	domainVersionPattern = regexp.MustCompile(`^[a-z][a-z0-9-]{1,63}/v[1-9][0-9]*$`)
 	namePattern          = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,127}$`)
-	traceKindPattern     = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
-	rolePattern          = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,63}$`)
-	runIDPattern         = regexp.MustCompile(`^run_[0-9A-HJKMNP-TV-Z]{26}$`)
-	attemptIDPattern     = regexp.MustCompile(`^attempt_[0-9A-HJKMNP-TV-Z]{26}$`)
+	// Event types are versioned, namespaced contracts such as
+	// "rag.query.progress/v1". Unlike names of metrics and artifacts they may
+	// therefore contain a slash before the version component.
+	eventTypePattern = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
+	traceKindPattern = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
+	rolePattern      = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,63}$`)
+	runIDPattern     = regexp.MustCompile(`^run_[0-9A-HJKMNP-TV-Z]{26}$`)
+	attemptIDPattern = regexp.MustCompile(`^attempt_[0-9A-HJKMNP-TV-Z]{26}$`)
 )
 
 var terminalStatuses = map[string]bool{
@@ -169,7 +173,7 @@ func ValidateRunExport(export RunExport) error {
 			if event.Sequence != int64(eventIndex+1) {
 				return fmt.Errorf("%s.events[%d].sequence: expected %d, got %d", path, eventIndex, eventIndex+1, event.Sequence)
 			}
-			if !namePattern.MatchString(event.Type) {
+			if !eventTypePattern.MatchString(event.Type) {
 				return fmt.Errorf("%s.events[%d].type: invalid event type", path, eventIndex)
 			}
 			if err := validateTimestamp(event.RecordedAt, fmt.Sprintf("%s.events[%d].recordedAt", path, eventIndex)); err != nil {

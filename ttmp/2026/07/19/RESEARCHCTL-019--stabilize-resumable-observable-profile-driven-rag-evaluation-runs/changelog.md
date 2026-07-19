@@ -19,3 +19,45 @@ Created evidence-backed stabilization design and investigation diary covering pr
 
 Validated frontmatter and docmgr doctor; dry-run rendered and uploaded design guide plus diary to reMarkable at /ai/2026/07/19/RESEARCHCTL-019.
 
+
+## 2026-07-19
+
+Phase 0 contained accidental study input corruption: saved the overwritten product-plan JSON as sanitized ticket evidence, restored inputs.json catalog bindings and generator manifest formatting, and confirmed no RAG worker/study process was active. Phase 1 repaired the representation usage race with bounded worker-pool aggregation; focused and race tests now pass.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2/inputs.json — Restored catalog input bindings
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go — Bounded worker pool and coordinator-only usage aggregation
+
+
+## 2026-07-19
+
+Repaired b06d8d6 concurrency in place: representation generation now uses a fixed three-worker pool, produces deterministic ordered output, cancels on first failure, and aggregates provider usage only after workers finish. Added maximum-in-flight and cancellation tests; `go test -race ./pkg/ragoperators -count=1` passes.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/operators_test.go — Concurrency bound and cancellation tests
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go — Fixed worker-pool implementation
+
+
+## 2026-07-19
+
+Completed profile and cache identity foundations: one default Pinocchio registry chain per ProviderSet; exact profile/manifest model checks; redacted effective-settings fingerprints; provider-level concurrency gates; canonical immutable model/prompt manifest digest validation; generation cache v2 envelope including model, prompt, schema, and effective settings. Live Geppetto profile smokes succeeded for gpt-5-nano-low via OpenAI Responses and Umans Flash.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go — Generation cache v2 identity and envelope
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/manifests.go — Canonical model and prompt digest verification
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Shared profile resolution, identity validation, and descriptors
+
+
+## 2026-07-19
+
+Implemented durable structured progress, prepared corpus persistence, and query checkpoints in RAG commit b9db3f3. Representation events are throttled and redacted; query start/completed/resumed events are durable through researchctl. Prepared bundles persist units/chunks/representations/embeddings and rebuild in-memory Bleve indexes without provider calls; query checkpoints atomically persist/reuse traces, metrics, artifacts, and answers. Focused unit/race tests, full tests, lint, and vet pass.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/checkpoints.go — Atomic query checkpoint store
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared_store.go — Durable prepared corpus store and index rebuild
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/represent.go — Structured phase progress events
+

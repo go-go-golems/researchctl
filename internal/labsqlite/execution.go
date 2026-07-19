@@ -15,7 +15,10 @@ import (
 	"github.com/go-go-golems/researchctl/pkg/lab"
 )
 
-var observationNamePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,127}$`)
+var (
+	observationNamePattern  = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,127}$`)
+	observationEventPattern = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
+)
 var traceKindPattern = regexp.MustCompile(`^[a-z][a-z0-9._/-]{1,127}$`)
 var observationRolePattern = regexp.MustCompile(`^[a-z][a-z0-9._-]{1,63}$`)
 
@@ -257,7 +260,7 @@ type observationSink struct {
 }
 
 func (s *observationSink) AppendEvent(ctx context.Context, input lab.EventInput) (lab.EventRecord, error) {
-	if !observationNamePattern.MatchString(input.Type) {
+	if !observationEventPattern.MatchString(input.Type) {
 		return lab.EventRecord{}, fmt.Errorf("invalid event type %q", input.Type)
 	}
 	if input.ProducerSequence != nil && *input.ProducerSequence < 1 {
