@@ -40,3 +40,12 @@ Steps 5-8 (Fixes D/G/F/E): CodeQL suppression, export format validation, duplica
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/artifacts.go — added StageImportedArtifacts to copy verified artifacts into laboratory custody
 
+
+## 2026-07-19
+
+Step 9 (Fix D revisited): CodeQL go/path-injection - use CodeQL-recognized abs+prefix containment pattern (commits 813ff58, ed8e8f0); // codeql[] suppression comments are no-ops on default CodeQL action
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/paths.go — resolveWorkspacePath now uses hasWorkspacePrefix abs+prefix containment check
+

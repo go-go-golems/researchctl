@@ -10,4 +10,4 @@
 - [x] Fix F: detect duplicate planned paths in BuildPlan + regression test <!-- t:6xd6 -->
 - [x] Fix E: stage imported artifacts into laboratory custody + drop manual copyTree <!-- t:2tgl -->
 - [ ] Run full local gate and push <!-- t:r0i6 -->
-- [ ] Reply to 3 open Codex review comments with fixing commits <!-- t:ofwy -->
+- [x] Reply to 3 open Codex review comments with fixing commits <!-- t:ofwy -->

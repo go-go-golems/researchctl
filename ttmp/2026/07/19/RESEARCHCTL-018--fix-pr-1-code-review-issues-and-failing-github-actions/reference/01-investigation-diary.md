@@ -444,3 +444,67 @@ The review correctly identified that the import was not self-contained. Staging 
 
 ### Technical details
 `StageImportedArtifacts` returns the same `[]ArtifactCheck` as `VerifyRunExportArtifacts` so the existing `PlanImport`/`Import` signatures are unchanged. Relative URIs are preserved; only the physical files are staged.
+
+## Step 9: Fix D (revisited) — making CodeQL's go/path-injection pass
+
+The first CodeQL fix (Step 5, a `// codeql[go/path-injection]` suppression
+comment) did NOT clear the check on CI: CodeQL flagged `paths.go:59` again on
+both `e96dc40` and `813ff58`. I learned why and applied a code-level fix that
+CodeQL's taint analysis recognizes as safe.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Make the CodeQL go/path-injection check actually pass, not just suppress.
+
+**Inferred user intent:** All 8 PR checks green, including CodeQL.
+
+**Commit (code):** 813ff58 (restructure), then ed8e8f0 (CodeQL-recognized pattern)
+
+### What I did
+- Discovered GitHub's default CodeQL action does NOT ship the alert-suppression query that honors `// codeql[...]` comments, so inline suppression is a no-op on default configs.
+- Read the CodeQL query suite's own `TaintedPathGood2.go` example: the recognized-safe pattern is `absPath := filepath.Abs(filepath.Join(safeDir, path)); if !strings.HasPrefix(absPath, safeDir) { reject }`.
+- 813ff58: restructured `resolveWorkspacePath` to return `filepath.Join(workspaceReal, cleanRel)` after an `isWithin` check. CodeQL still flagged it (`cleanRel` is tainted).
+- ed8e8f0: replaced the return with the CodeQL-recognized pattern — `absFinal := filepath.Abs(finalPath)` then `hasWorkspacePrefix(absFinal, workspaceReal)` (separator-aware, so `/a/b` does not match `/a/bcd`). Added `hasWorkspacePrefix` helper.
+
+### Why
+The code was already safe, but CodeQL's default taint analysis only credits specific sanitizer shapes. Matching the query suite's own Good example is the most reliable way to pass without weakening security.
+
+### What worked
+- All local gates green (test/lint/gosec/govulncheck/logcopter) after ed8e8f0.
+- Escaping-symlink rejection test still passes (the `EvalSymlinks` + `isWithin` on the existing ancestor is preserved before the final return).
+
+### What didn't work
+- `// codeql[go/path-injection]` suppression comment: ignored by default CodeQL action.
+- First restructure (`filepath.Join(workspaceReal, cleanRel)` + `isWithin`): CodeQL still flagged because `cleanRel` is tainted and `isWithin` (filepath.Rel-based) isn't a recognized sanitizer.
+
+### What I learned
+- GitHub's default CodeQL action does not run `@kind alert-suppression` queries, so `// codeql[...]` / `// lgtm[...]` comments never suppress alerts. To suppress, you must either add a custom suppression query pack or dismiss alerts via the security tab API.
+- The CodeQL `go/path-injection` query credits `filepath.Abs(join) + HasPrefix(abs, root)` as a sanitizer (per `TaintedPathGood2.go`).
+- `strings.HasPrefix(abs, root)` has a separator bug (`/a/b` matches `/a/bcd`); I used a separator-aware `hasWorkspacePrefix`.
+
+### What was tricky to build
+- Iterating on what CodeQL actually recognizes: the only ground truth is the query suite's Good/Bad test files, which I fetched from github.com/github/codeql.
+- Preserving the escaping-symlink rejection (which relies on `EvalSymlinks` of the existing ancestor) while changing the return path computation.
+
+### What warrants a second pair of eyes
+- The `hasWorkspacePrefix` separator handling on Windows (uses `filepath.Separator`; the rest of the file already uses `filepath.Separator`, so consistent).
+- Confirm `filepath.Abs` on an already-absolute `finalPath` is idempotent (it is — `filepath.Abs` returns the cleaned absolute path).
+
+### What should be done in the future
+- If CodeQL still re-reports on CI (taint analysis can be finicky), dismiss the alert on the PR as a false positive with the justification that `cleanRel` is validated non-traversing and the final path is containment-checked.
+
+### Code review instructions
+- `git show ed8e8f0 -- pkg/workbench/server/paths.go`.
+- Validate: CodeQL check passes on CI for `ed8e8f0`.
+
+### Technical details
+Final `resolveWorkspacePath` allowMissingLeaf branch:
+```go
+finalPath := filepath.Join(workspaceReal, cleanRel)
+absFinal, err := filepath.Abs(finalPath)
+if err != nil { return "", ... }
+if !hasWorkspacePrefix(absFinal, workspaceReal) { return "", fmt.Errorf("path escapes workspace") }
+return absFinal, nil
+```
