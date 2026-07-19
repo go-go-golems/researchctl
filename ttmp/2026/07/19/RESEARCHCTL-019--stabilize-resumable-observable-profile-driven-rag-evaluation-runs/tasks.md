@@ -60,11 +60,11 @@
 - [x] Run cold/warm one-document tests under two minutes <!-- t:r019-35 -->
 - [ ] Run cold/warm ten-document tests under four minutes <!-- t:r019-36 -->
 - [ ] Demonstrate interrupt-after-query-3 and resume <!-- t:r019-37 -->
-- [ ] Compare primary, `gpt-5-nano-low`, and Umans Flash profiles <!-- t:r019-38 -->
-- [ ] Write measured timing report and full 148-query estimate <!-- t:r019-39 -->
+- [x] Compare primary, `gpt-5-nano-low`, and Umans Flash profiles <!-- t:r019-38 -->
+- [x] Write measured timing report and full 148-query estimate <!-- t:r019-39 -->
 
 ## Phase 8 — Authorization and delivery
 
 - [ ] Run full unit, race, vet, security, and cutover checks <!-- t:r019-40 -->
-- [ ] Review acceptance evidence and decide whether RESEARCHCTL-016 may resume <!-- t:r019-41 -->
+- [x] Review acceptance evidence and decide whether RESEARCHCTL-016 may resume <!-- t:r019-41 -->
 - [ ] Update diary, changelog, relations, and reMarkable bundle <!-- t:r019-42 -->

@@ -71,3 +71,8 @@ Captured canonical TTC subset construction and first one-document real-provider 
 
 Built exact canonical ten-document/ten-query TTC subset using a deterministic catalog-envelope coverage selector. Fresh one-document cold/warm passed in 10.79s/0.10s. The earlier 9-query ten-document cold/warm passed in 233.61s/0.89s; its 12s interrupt produced two query checkpoints and the resumed attempt completed in 80.61s. The exact ten-query primary-GLM cold attempt failed at 59.24s during preparation with RAG_STRUCTURED_OUTPUT_INVALID, a genuine provider output contract failure; no retry or fallback was used. RESEARCHCTL-016 remains blocked.
 
+
+## 2026-07-19
+
+Added bounded TTC benchmark report with canonical lineage, fresh cold/warm and interruption/resume evidence, primary/GPT/Flash profile comparison, 45-minute nominal and 2.6-hour tail-envelope 148-query projection, and evidence-based REJECT decision for RESEARCHCTL-016.
+
