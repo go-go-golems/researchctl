@@ -115,7 +115,7 @@ Inspect `pkg/ragproviders/geppetto/generation.go` against Geppetto’s actual Ol
 - `geppetto/pkg/steps/ai/ollama/engine.go`
 - `geppetto/pkg/inference/engine/factory/*`
 
-The current adapter was initially constructed against an OpenAI-compatible `/v1` assumption. Verify schema-shaped output, temperature zero, non-streaming, cancellation, and error handling with a local integration test. Do not accept a manual curl result as adapter proof.
+The current adapter was initially constructed against an OpenAI-compatible `/v1` assumption. Verify schema-shaped output, temperature zero, internally consumed streaming, cancellation, final usage/finish reason, and error handling with a local integration test. Do not accept a manual curl result as adapter proof.
 
 ### 3. Wire ProviderSet into the execution host
 

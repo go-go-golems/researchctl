@@ -68,3 +68,12 @@ Generation-adapter qualification found a blocking Geppetto behavior: the OpenAI-
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/steps/ai/openai/engine_openai.go — Forces stream=true regardless of configured Chat.Stream
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Adapter requires a non-streaming provider request
+
+## 2026-07-18
+
+Policy change: removed the non-streaming transport requirement. Generation may consume a provider stream internally and must return one complete schema-validated result with final usage, finish reason, and cancellation/error handling.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/03-initial-provider-policy.md — Revised generation transport policy
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Current synchronous RAG facade consumes Geppetto streaming output

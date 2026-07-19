@@ -26,7 +26,7 @@ RelatedFiles:
       Note: Logical JSON Schema identifier resolution for prompt manifests
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T05:40:00-04:00
+LastUpdated: 2026-07-19T05:55:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -785,3 +785,53 @@ The adapter cannot currently satisfy the frozen non-streaming requirement: altho
 - Observed local service version: Ollama `0.6.6`.
 - The manual endpoint probe used `model: qwen3:8b`, `temperature: 0`, `stream: false`, and a strict JSON Schema response format; it returned `finish_reason: stop` and usage `prompt_tokens: 16`, `completion_tokens: 10`.
 - No P3 task was checked and no code commit was created for this blocked qualification step.
+
+## Step 12: Remove the non-streaming transport policy
+
+The user clarified that streamed provider transport is acceptable for this RAG setup. I removed only the requirement that the provider HTTP request be non-streaming; RAG continues to receive one complete `GenerationResult`, so operators, cache entries, schema validation, traces, and canonical output remain batch-shaped.
+
+This resolves the policy conflict identified in Step 11 without weakening the remaining generation qualification requirements. The adapter must still assemble the complete output before validation, retain final usage and finish reason, honor cancellation, reject malformed or partial responses, run at temperature zero, and use no fallback or retry.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, let's just skip the streaming requirement. let's keep the rest unless we hit problems"
+
+**Assistant interpretation:** Remove only the non-streaming provider-transport constraint and leave all other candidate-profile policies intact.
+
+**Inferred user intent:** Unblock the existing Geppetto-backed generator path without broadening scope or relaxing reproducibility, correctness, or safety rules unnecessarily.
+
+### What I did
+- Updated the frozen candidate generator policy to permit a provider stream internally consumed into one complete RAG result.
+- Added the corresponding transport invariant: no partial stream data is exposed to RAG; final usage, finish reason, cancellation, and provider-error semantics remain mandatory.
+- Updated the successor handoff's generation-proof checklist from “non-streaming” to “internally consumed streaming” with final telemetry checks.
+- Preserved the earlier Step 11 finding as historical evidence rather than rewriting it; the source behavior is no longer a blocker under the revised policy.
+
+### Why
+- Geppetto's OpenAI-compatible engine is intentionally stream-based, while the RAG adapter already presents a synchronous complete-result interface.
+- Requiring a non-streaming HTTP request added integration work without improving the RAG-side semantic or scientific contract.
+
+### What worked
+- The policy change aligns the ticket with the existing adapter/Geppetto boundary and makes the real adapter integration test the next actionable task.
+
+### What didn't work
+- No implementation command failed in this documentation-only step.
+
+### What I learned
+- Provider transport streaming and RAG output streaming are separate concerns. The former can be internal implementation detail when complete-result assembly is explicit and tested.
+
+### What was tricky to build
+- The previous blocker must remain visible for auditability while no longer directing future work. I retained the original investigation entry and added this chronological policy decision rather than editing historical evidence.
+
+### What warrants a second pair of eyes
+- Review the eventual adapter integration test to ensure it proves the final assembled JSON, not merely that some SSE chunks arrived.
+
+### What should be done in the future
+- Add and run the real Geppetto/Ollama adapter integration test for complete structured output, temperature zero, cancellation, final usage/finish reason, and safe provider errors.
+
+### Code review instructions
+- Review `reference/03-initial-provider-policy.md` under “Candidate identity” and “Text and request policy.”
+- Confirm the successor handoff no longer requires a non-streaming HTTP request, but still requires complete-result behavior and telemetry.
+
+### Technical details
+- The policy continues to prohibit retries and fallbacks.
+- No P3 task is checked by this policy revision; passing adapter proof remains required.

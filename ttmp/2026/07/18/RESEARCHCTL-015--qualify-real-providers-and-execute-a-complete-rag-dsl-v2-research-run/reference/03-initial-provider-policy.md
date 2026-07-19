@@ -17,7 +17,7 @@ RelatedFiles:
       Note: Provider request and usage contracts constrained by this policy
 ExternalSources: []
 Summary: Initial exact policy for the RESEARCHCTL-015 candidate provider profile before host configuration and adapters.
-LastUpdated: 2026-07-18T19:30:00-04:00
+LastUpdated: 2026-07-19T05:55:00-04:00
 WhatFor: Bind the initial real-provider study to explicit model, prompt, schema, sampling, truncation, tokenization, and cost rules.
 WhenToUse: Use when creating Phase 1 manifests, provider configuration, and live conformance tests.
 ---
@@ -30,7 +30,7 @@ WhenToUse: Use when creating Phase 1 manifests, provider configuration, and live
 | Logical reference | Model bytes | Adapter | Policy |
 | --- | --- | --- | --- |
 | `embedding-primary` | Ollama `nomic-embed-text:latest`, `sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f` | Geppetto embeddings | 768 dimensions; L2 normalization in RAG; provider tokenization recorded as `ollama-nomic-embed-text/v1` |
-| `generator-primary` | Ollama `qwen3:8b`, `sha256:e4b5fd7f8af048d3c02e0357274238a9e93da51936665599ccb957aa42bfe173` | Geppetto inference | temperature `0`; one non-streaming response; no retries or fallback |
+| `generator-primary` | Ollama `qwen3:8b`, `sha256:e4b5fd7f8af048d3c02e0357274238a9e93da51936665599ccb957aa42bfe173` | Geppetto inference | temperature `0`; streamed transport is consumed into one complete result before RAG observes it; no retries or fallback |
 | `reranker-primary` | BGE blob `sha256:10a8e2b5ae9647ca14aa1454be765aa2114a4a179c93fe91a31e7bde4a9c44cd` | Geppetto llama.cpp rerank | all hydrated candidates scored; source-evidence text only; no provider truncation |
 
 ## Prompt and schema policy
@@ -46,6 +46,7 @@ WhenToUse: Use when creating Phase 1 manifests, provider configuration, and live
 - The initial profile uses `truncation: none` and `tokenization: manifest-exact/v1` for every selected model. Any context-limit policy change requires a new manifest and candidate identity.
 - RAG owns exact source-evidence construction. The reranker receives only source text and requests `TopN == candidateCount`; final result limiting happens after complete score validation.
 - Network endpoints, tunnels, credential values, and HTTP clients are host-only inputs. JavaScript and canonical execution contain none.
+- Provider streaming is an adapter transport detail, not a RAG streaming interface. The adapter must return only a complete response; it must reject partial or malformed output and preserve final usage, finish reason, cancellation, and provider-error behavior.
 
 ## Telemetry and pricing policy
 
