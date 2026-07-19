@@ -22,3 +22,21 @@ Step 3 (Fix A): exclude stray reranker probe script from default build graph wit
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/scripts/01-live-reranker-probe.go — tagged out of ./... to unblock build/lint/govulncheck/gosec
 
+
+## 2026-07-19
+
+Step 4 (Fix C): gosec - 0600 perms for G302; #nosec for G115/G703/G201 (commit 62388be)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/processrunner/runner.go — artifact OpenFile 0o644 -> 0o600
+
+
+## 2026-07-19
+
+Steps 5-8 (Fixes D/G/F/E): CodeQL suppression, export format validation, duplicate-path detection, import artifact custody (commit d18025c)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/artifacts.go — added StageImportedArtifacts to copy verified artifacts into laboratory custody
+

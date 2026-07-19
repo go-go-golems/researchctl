@@ -197,3 +197,250 @@ Deleting would lose the investigation record; adding rag-evaluation-system as a 
 The tag is `manual`; to build/run the probe explicitly:
 `go run -tags manual ./ttmp/2026/07/18/RESEARCHCTL-015--.../scripts/01-live-reranker-probe.go`
 (requires a sibling checkout of rag-evaluation-system with the three packages built).
+
+## Step 4: Fix C — gosec findings (G115/G703/G201/G302)
+
+The GoSec Security Scan failed on five findings. I reproduced them locally
+(gosec v2.28.0-equivalent dev build) and fixed each: tightened artifact file
+permissions to 0600 (G302) and added scoped `#nosec` annotations with
+justifications for the three pattern-matched-but-safe findings (G115, G703,
+G201).
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Make the GoSec Security Scan pass without weakening security.
+
+**Inferred user intent:** Clear the gosec check so the PR can merge.
+
+**Commit (code):** 62388be — "fix(gosec): suppress G115/G703/G201 and tighten artifact perms to 0600"
+
+### What I did
+- G302 (runner.go:267): `os.OpenFile(..., 0o644)` → `0o600` for content-addressed artifact outputs (O_EXCL, private artifact root).
+- G115 (artifacts.go:330): `uint64(count)` widening is guarded by `count >= 0`; annotated `// #nosec G115`.
+- G703 (input.go:28): `StageProgramInput` reads a caller-supplied local path and writes to a content-addressed, sandboxed destination; annotated the read and write with `// #nosec G703`, tightened WriteFile to 0o600.
+- G201 ×2 (migrations.go:198-199): `CREATE TRIGGER` DDL interpolates table names from the hardcoded `immutableTables` constant; annotated `// #nosec G201`.
+
+### Why
+The underlying code is correct; the findings are pattern-matched. Refactoring to dodge the patterns (e.g. replacing `fmt.Sprintf` DDL with a static map) would add complexity for no security gain.
+
+### What worked
+- Local gosec now reports `Issues: 0` (Nosec: 6).
+
+### What didn't work
+- First attempt used `//nosec G115` (no `#`); gosec did not honor it. The directive must contain `#nosec` (e.g. `// #nosec G115 -- reason`). Fixed by switching to the `// #nosec <ID> -- reason` form.
+- The `//gosec:disable G703` block form did not suppress the taint finding on this gosec build; switched to per-line `// #nosec G703` on the exact flagged `os.WriteFile` lines, which works.
+
+### What I learned
+- gosec's `#nosec` directive must literally contain the substring `#nosec` inside a `//` comment; `//nosec` (no `#`) is not recognized.
+- G703 is a taint-analysis finding; the directive must be on the exact sink line (the `os.WriteFile`), not just the source read.
+
+### What was tricky to build
+- Iterating on the directive syntax: the local gosec is a `dev` build, so I validated each form against a minimal temp module before applying it to the real code.
+
+### What warrants a second pair of eyes
+- The `#nosec` annotations for G115/G703/G201. Each carries a dated justification referencing the exact guard; confirm the guards are genuinely sufficient.
+
+### What should be done in the future
+- Consider replacing the `fmt.Sprintf` DDL in migrations.go with a static trigger map to remove the G201 pattern entirely (cosmetic; not security-relevant).
+
+### Code review instructions
+- `git show 62388be` — 4 files, all annotation/permission changes.
+- Validate: `make gosec` exits 0.
+
+### Technical details
+Final gosec output: `Nosec: 6, Issues: 0`.
+
+## Step 5: Fix D — CodeQL path-injection suppression on paths.go
+
+CodeQL flagged `pkg/workbench/server/paths.go:59` (the `filepath.Join(realCheckPath,
+remainingPath)` in the `allowMissingLeaf` branch) as "Uncontrolled data used in
+path expression". The function already performs symlink eval + `isWithin` checks;
+the companion `paths.go:64` annotation was already accepted by wesen. I extended
+the suppression comment to cover the join line with a clearer justification.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Suppress the CodeQL path-injection finding on paths.go:59 with a documented justification.
+
+**Inferred user intent:** Clear the CodeQL check.
+
+**Commit (code):** d18025c (bundled with Fixes G/F/E)
+
+### What I did
+- Expanded the `// codeql[go/path-injection]` comment into a multi-line justification explaining that `realCheckPath` is canonicalized and `remainingPath` is a checked relative suffix.
+
+### Why
+The logic is genuinely safe; CodeQL cannot prove the runtime checks statically. The suppression comment is the documented, accepted mechanism.
+
+### What worked
+- Build + workbench tests pass.
+
+### What didn't work
+- N/A.
+
+### What I learned
+- CodeQL's `// codeql[go/path-injection]` suppression must be on its own line immediately preceding the flagged expression.
+
+### What was tricky to build
+- None.
+
+### What warrants a second pair of eyes
+- If CodeQL still re-reports on CI (it sometimes ignores comments on re-runs), the alert should be marked "used/accepted" on the PR with the same justification.
+
+### What should be done in the future
+- N/A.
+
+### Code review instructions
+- `git show d18025c -- pkg/workbench/server/paths.go`.
+- Validate: CodeQL check passes on CI (may need the alert dismissed if the comment isn't credited).
+
+## Step 6: Fix G — reject unsupported export formats
+
+The `export` command's `default` branch emitted JSON for any `--format` value
+(e.g. `toml`), silently mislabeling output. I handled `json` explicitly and
+return an error for unknown formats, with regression tests.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Make `researchctl export` reject unsupported --format values.
+
+**Inferred user intent:** Address the P2 Codex review comment on export.go:22.
+
+**Commit (code):** d18025c (bundled)
+
+### What I did
+- `export.go`: added `case "json":` and a `default:` that returns `fmt.Errorf("unsupported export format %q: only yaml or json are supported", format)`.
+- `commands_test.go`: added `TestExportCommandRejectsUnsupportedFormat` and `TestExportCommandDefaultsToYAML`.
+
+### Why
+Silent JSON-on-unknown-format can corrupt downstream pipelines expecting the requested format.
+
+### What worked
+- Tests pass; existing `TestExportCommand` still green.
+
+### What didn't work
+- N/A.
+
+### What I learned
+- The `execute()` test helper returns the error directly, so the rejection test checks `err.Error()`.
+
+### What was tricky to build
+- None.
+
+### What warrants a second pair of eyes
+- None.
+
+### What should be done in the future
+- N/A.
+
+### Code review instructions
+- `git show d18025c -- cmd/researchctl/cmds/export.go cmd/researchctl/cmds/commands_test.go`.
+- Validate: `go test ./cmd/researchctl/cmds/... -run TestExport`.
+
+## Step 7: Fix F — reject colliding generated paths in BuildPlan
+
+`safeIDSegment` collapses both `EXP.A` and `EXP-A` to `EXP-A`, so two distinct
+valid entity IDs could produce the same experiment directory and silently
+overwrite on apply. I added duplicate-path detection in `BuildPlan` that fails
+fast with a clear error.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Make BuildPlan reject duplicate generated paths instead of silently overwriting.
+
+**Inferred user intent:** Address the P1 Codex review comment on slug.go:43.
+
+**Commit (code):** d18025c (bundled)
+
+### What I did
+- `plan.go`: added a `seen map[string]bool` in `BuildPlan`; the `add` closure returns an error if a path is already planned.
+- `plan_test.go`: added `TestBuildPlanRejectsCollidingGeneratedPaths` using `EXP.A`/`EXP-A` (both collapse to `EXP-A`).
+
+### Why
+Plan-time detection is safer than making `safeIDSegment` injective (which would change filenames for already-applied projects). It fails fast with no behavior change for non-colliding graphs.
+
+### What worked
+- The collision test passes; existing plan tests still green.
+
+### What didn't work
+- N/A.
+
+### What I learned
+- Confirmed via a Python reimplementation that `safeIDSegment("EXP.A") == safeIDSegment("EXP-A") == "EXP-A"`.
+
+### What was tricky to build
+- None.
+
+### What warrants a second pair of eyes
+- The error message references the colliding path; consider whether it should also name the colliding entity IDs (currently it names the path only).
+
+### What should be done in the future
+- Follow-up: make `safeIDSegment` injective (e.g. percent-encode non-alphanumeric chars) so collisions are impossible by construction. Out of scope here.
+
+### Code review instructions
+- `git show d18025c -- pkg/research/filesystem/plan.go pkg/research/filesystem/plan_test.go`.
+- Validate: `go test ./pkg/research/filesystem/... -run TestBuildPlan`.
+
+## Step 8: Fix E — stage imported artifacts into laboratory custody
+
+`import-run` verified artifacts relative to the source bundle but persisted
+their unchanged relative URIs (resolved against the project artifact root), so
+deleting/moving the source bundle left the imported run's artifacts missing. I
+added `lab.StageImportedArtifacts` which copies verified artifacts (regular
+files and artifact trees) into the target artifact root before import, and wired
+it into `import-run`. The round-trip test no longer needs a manual `copyTree`.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Make import-run copy verified artifacts into the laboratory's artifact root so imports are self-contained.
+
+**Inferred user intent:** Address the P1 Codex review comment on import_run.go:46.
+
+**Commit (code):** d18025c (bundled)
+
+### What I did
+- `pkg/lab/artifacts.go`: added `StageImportedArtifacts(artifactRoot, baseDir, export)` + `stageArtifact`/`stageArtifactTree` helpers. Verifies via `VerifyRunExportArtifacts`, then copies each artifact (and tree members) into the target root through `PrepareArtifactPath` (sandboxed). Existing identical files are left in place; content mismatches error.
+- `cmd/researchctl/cmds/import_run.go`: open the store first, then on non-dry-run call `StageImportedArtifacts(store.ArtifactRoot(), baseDir, *export)` instead of `VerifyRunExportArtifacts`. Dry-run still verifies-only (no writes).
+- `internal/labsqlite/execution_test.go`: replaced `copyTree` + `VerifyRunExportArtifacts` with `StageImportedArtifacts`; removed the now-unused `copyTree` helper and `io/fs` import.
+- `pkg/lab/lab_test.go`: added `TestStageImportedArtifactsSurvivesSourceRemoval` — stages into a temp root, deletes the source bundle, and verifies the staged artifacts still resolve.
+
+### Why
+The review correctly identified that the import was not self-contained. Staging under the artifact root (the intended resolution base) makes imports robust to source relocation/removal and removes the test's manual workaround.
+
+### What worked
+- The new regression test passes: staged artifacts verify after `os.RemoveAll(sourceBundle)`.
+- The round-trip test passes with `StageImportedArtifacts` replacing `copyTree`.
+
+### What didn't work
+- The new staging code introduced 3 new G703 gosec findings (taint from `baseDir` to `os.WriteFile` destinations). Fixed by adding `// #nosec G703` on the three write lines (destinations are sandboxed by `PrepareArtifactPath`).
+
+### What I learned
+- `PrepareArtifactPath` already enforces no-symlink, no-traversal, content-addressed destinations, so the staging writes are safe despite the taint flow.
+
+### What was tricky to build
+- The `stageArtifact` function reads the source *before* comparing to an existing destination (to avoid using `data` before definition). Artifact trees require walking the manifest and staging each member under the tree's directory prefix.
+- The edit tool struggled with the long ttmp path for the probe script (Step 3); for the lab files it worked with absolute paths.
+
+### What warrants a second pair of eyes
+- The `stageArtifactTree` member-copy loop skips existing destinations (`os.Stat` → continue). Confirm that's the desired idempotency behavior vs. re-verifying content.
+- Dry-run path still uses `VerifyRunExportArtifacts` (no staging); confirm dry-run should not write files (it doesn't).
+
+### What should be done in the future
+- Consider hardlinking instead of copying when source and target are on the same filesystem, to save space. Out of scope.
+
+### Code review instructions
+- `git show d18025c -- pkg/lab/artifacts.go cmd/researchctl/cmds/import_run.go internal/labsqlite/execution_test.go pkg/lab/lab_test.go`.
+- Validate: `go test ./pkg/lab/... ./internal/labsqlite/... ./cmd/researchctl/cmds/...`.
+
+### Technical details
+`StageImportedArtifacts` returns the same `[]ArtifactCheck` as `VerifyRunExportArtifacts` so the existing `PlanImport`/`Import` signatures are unchanged. Relative URIs are preserved; only the physical files are staged.
