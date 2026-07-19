@@ -216,3 +216,11 @@ P7.3: ran retired-runtime cutover test and explicit profile acceptance checks; r
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main.go — Required explicit provider profile
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Required explicit provider profile
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/cutover_test.go — Retired runtime absence assertions
+## 2026-07-18
+
+P7.1: completed declared-scope acceptance gates after adding justified security annotations for validated artifact-root and explicit subprocess boundaries; full tests, race, vet, fuzz, lint, gosec, govulncheck, logcopter, and GOWORK=off isolation passed. Govulncheck reports one uncalled vulnerability in a required module for owner review.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go — Validated artifact-root boundary
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Explicit subprocess boundary

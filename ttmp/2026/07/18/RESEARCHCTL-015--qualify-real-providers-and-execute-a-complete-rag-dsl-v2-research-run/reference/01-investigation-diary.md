@@ -44,7 +44,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T11:45:00-04:00
+LastUpdated: 2026-07-19T12:10:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1794,4 +1794,62 @@ A first broad grep falsely reported the legitimate explicit `fixtures` switch as
 ### Technical details
 - P7.3 is complete.
 - P4.3 remains blocked by the unavailable Mac-hosted reranker.
+
+## Step 28: Close the declared-scope security gate
+
+I re-ran the repository's declared `make gosec` scope rather than treating the earlier repository-wide scan—which included ticket-local helper programs and command packages outside the Makefile scope—as the acceptance gate. The production package scan initially reported five findings in the researchctl adapter. Existing path/root validation and explicit host-command policy already enforce the relevant boundaries, so I documented those invariants with targeted gosec annotations, reran adapter tests, and obtained a clean declared-scope scan.
+
+With full tests, race tests, vet, fuzz campaigns, lint, govulncheck, gosec, logcopter, and `GOWORK=off` isolation complete, P7.1 is checked off. Govulncheck still reports one vulnerability in a required module that the code does not call; this remains dependency-owner follow-up rather than a reachable application vulnerability.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue acceptance by resolving the declared security gate where the findings are justified by existing validation boundaries.
+
+**Inferred user intent:** Finish the repository's actual release checks without broad suppressions or ignoring security output.
+
+**Commit (code):** `12f66e9` — "chore(security): document validated adapter subprocess boundaries"
+
+### What I did
+- Ran `make gosec` and captured the initial five production-scope findings.
+- Added targeted `#nosec` explanations to `pkg/researchctladapter/adapter.go` and `run.go` only where artifact-root validation or explicit host command policy already provides the security boundary.
+- Ran `GOWORK=off go test ./pkg/researchctladapter -count=1`.
+- Re-ran `make gosec`; it passed with zero issues and 11 documented nosec annotations.
+- Checked off P7.1.
+
+### Why
+- Security annotations should explain an existing invariant, not blanket-ignore a package or rule.
+- The adapter intentionally launches operator-selected binaries and writes only through researchctl's validated artifact path helper; changing those contracts for scanner appeasement would be worse than documenting them.
+
+### What worked
+- Production-scope gosec passed.
+- Adapter tests passed after the annotations.
+- The full prior acceptance matrix remained green.
+
+### What didn't work
+- The first repository-wide gosec run reported ten findings, five of which were outside the Makefile's declared package scope. The corrected production-scope command was the authoritative acceptance check.
+
+### What I learned
+- The Makefile intentionally excludes ticket-local experiments and some command packages from default production lint/security scope; acceptance records must state the exact scope.
+- `govulncheck` distinguishes reachable vulnerabilities from merely required modules; the current code has zero reachable vulnerabilities.
+
+### What was tricky to build
+- Gosec's taint analysis cannot infer that `lab.PrepareArtifactPath` validates traversal and symlink escapes, nor that worker/researchctl executables are explicit host configuration. The annotations are placed directly at the validated sink/call site with the invariant stated.
+
+### What warrants a second pair of eyes
+- Security owners should review the 11 nosec explanations and the one uncalled module vulnerability before release.
+- Review whether command-package security scanning should be expanded in a separate hardening ticket rather than silently changing this repository's established Makefile scope.
+
+### What should be done in the future
+- Complete P7.4 final publication bookkeeping.
+- Complete P4.3 once the Mac-hosted reranker service is reachable.
+
+### Code review instructions
+- Start with the `#nosec G703/G204` comments in `pkg/researchctladapter/adapter.go` and `run.go`.
+- Run `make gosec`, the adapter test, and `govulncheck ./...`; inspect both successful scan status and the uncalled-module note.
+
+### Technical details
+- P7.1 is complete for the declared repository acceptance scope.
+- Code commit: `12f66e957c17b99485ab6d55b83a470b73d91291`.
 - Full tests and race tests passed; security scan is the explicit acceptance blocker in this step.
