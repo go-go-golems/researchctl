@@ -46,20 +46,15 @@ func resolveWorkspacePath(workspace string, requested string, allowMissingLeaf b
 	if !allowMissingLeaf {
 		return realCheckPath, nil
 	}
-
-	remainingPath, err := filepath.Rel(checkPath, candidate)
-	if err != nil || filepath.IsAbs(remainingPath) || strings.HasPrefix(remainingPath, ".."+string(filepath.Separator)) {
+	// For the allowMissingLeaf case, recompute the final path from the validated
+	// workspace root and the already-checked clean relative suffix, then confirm
+	// the result is still contained. This avoids joining a tainted suffix onto a
+	// realpath and keeps the returned path a canonical workspace descendant.
+	finalPath := filepath.Join(workspaceReal, cleanRel)
+	if !isWithin(workspaceReal, finalPath) {
 		return "", fmt.Errorf("path escapes workspace")
 	}
-	if remainingPath == "." {
-		return realCheckPath, nil
-	}
-	// codeql[go/path-injection] -- realCheckPath is the canonical realpath of a
-	// workspace descendant (enforced by the EvalSymlinks + isWithin checks
-	// above), and remainingPath is a non-absolute, non-traversing relative
-	// suffix computed from a workspace-rooted candidate after those checks.
-	// Joining them cannot escape the workspace root.
-	return filepath.Join(realCheckPath, remainingPath), nil
+	return finalPath, nil
 }
 
 func nearestExistingAncestor(path string) string {
