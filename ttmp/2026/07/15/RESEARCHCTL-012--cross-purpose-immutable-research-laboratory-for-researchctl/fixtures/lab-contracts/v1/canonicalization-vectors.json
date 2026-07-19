@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "researchctl-canonicalization-vectors/v1",
+  "vectors": [
+    {
+      "name": "object-key-order",
+      "input": {"z": 1, "a": {"b": true, "a": "x"}},
+      "canonical": "{\"a\":{\"a\":\"x\",\"b\":true},\"z\":1}"
+    },
+    {
+      "name": "array-order-preserved",
+      "input": {"values": [3, 1, 2]},
+      "canonical": "{\"values\":[3,1,2]}"
+    },
+    {
+      "name": "ecmascript-number-spelling",
+      "input": {"fraction": 0.125, "negativeZero": 0, "whole": 1000},
+      "canonical": "{\"fraction\":0.125,\"negativeZero\":0,\"whole\":1000}"
+    },
+    {
+      "name": "utf16-key-order-and-unescaped-unicode",
+      "input": {"é": "café", "z": "last"},
+      "canonical": "{\"z\":\"last\",\"é\":\"café\"}"
+    }
+  ],
+  "rejectionVectors": [
+    {
+      "name": "integer-outside-interoperable-range",
+      "rawJson": "{\"value\":9007199254740992}",
+      "errorContains": "integer outside interoperable IEEE-754 range"
+    },
+    {
+      "name": "non-nfc-string",
+      "rawJson": "{\"value\":\"e\\u0301\"}",
+      "errorContains": "not NFC-normalized"
+    },
+    {
+      "name": "unpaired-surrogate",
+      "rawJson": "{\"value\":\"\\ud800\"}",
+      "errorContains": "unpaired surrogate"
+    }
+  ]
+}

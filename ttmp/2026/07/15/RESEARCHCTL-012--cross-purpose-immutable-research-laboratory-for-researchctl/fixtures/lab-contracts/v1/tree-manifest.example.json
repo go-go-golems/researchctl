@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "researchctl-artifact-tree/v1",
+  "entries": [
+    {
+      "path": "index.json",
+      "kind": "file",
+      "digest": "sha256:7372942fc68b3a5ec6167c0534fdb631ff1ae7e4d1fa213f5a7388d77a412220",
+      "sizeBytes": 120,
+      "mediaType": "application/json"
+    },
+    {
+      "path": "summary.txt",
+      "kind": "file",
+      "digest": "sha256:6663323cfd1f4d4065dc844c8c2d73a8f26623a3f84ea47e6a716a99d53a4544",
+      "sizeBytes": 72,
+      "mediaType": "text/plain"
+    }
+  ]
+}

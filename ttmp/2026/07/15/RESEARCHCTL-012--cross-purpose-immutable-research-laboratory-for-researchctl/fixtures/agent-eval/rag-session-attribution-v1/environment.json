@@ -1,0 +1,27 @@
+{
+  "captured_at": "2026-07-15T13:49:32.594Z",
+  "worker_host": "pi",
+  "worker_session_format": "jsonl-v3",
+  "provider": "umans",
+  "model": "umans-glm-5.2",
+  "thinking": "high",
+  "tools": ["read", "bash", "write"],
+  "context_files_enabled": false,
+  "automatic_skills_enabled": false,
+  "automatic_extensions_enabled": false,
+  "explicit_provider_extension": "/home/manuel/.pi/agent/npm/node_modules/pi-provider-umans/index.ts",
+  "explicit_skill": "inputs/skill-snapshot.tar::go-minitrace-transcript-analysis/SKILL.md",
+  "skill_revision": "064f187",
+  "worker_working_directory": "/tmp/pi-subagent-rag-session-eval",
+  "worker_session_directory": "/tmp/pi-subagent-rag-session-eval/sessions",
+  "worker_duration_seconds": 510,
+  "worker_turn_count": 33,
+  "worker_tool_call_count": 48,
+  "worker_tool_failure_count": 1,
+  "streaming_event_capture": {
+    "enabled_in_original_run": true,
+    "original_size_bytes": 60328815,
+    "included_in_fixture": false,
+    "reason": "The native Pi session contains the behavior required for offline evaluation; streaming message deltas added disproportionate storage without changing the findings."
+  }
+}

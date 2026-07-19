@@ -1,0 +1,28 @@
+schemaVersion: 1
+kind: CodesignRun
+name: invalid workload
+experimentId: EXP-BAD
+backend: cpu-sim
+topology:
+  devices:
+    - id: cpu0
+      type: simple_device
+    - id: cpu0
+      type: simple_device
+workload:
+  type: fixed
+  count: -1
+  interarrivalNs: -5
+  stages:
+    - id: infer
+      computeUnits: 0
+      bytesIn: -1
+      supportedDevices: [missing0]
+    - id: infer
+      computeUnits: 1
+policy:
+  id: min_finish_time
+  type: min_finish_time
+metrics:
+  - id: ""
+    type: ""

@@ -1,0 +1,62 @@
+[
+  {
+    "runId": "run_01KXPTFFR6KYN9R9VFARJG1KXX",
+    "specificationId": "sha256:be1f9c6f4f140dddc8c25411b8d83afcf3e3f534938138f592294e9a5b711fd6",
+    "displayName": "ttc-native-weighted-rrf",
+    "domain": "rag-retrieval",
+    "replicateIndex": 2,
+    "status": "succeeded",
+    "createdAt": "2026-07-17T01:18:57.798828582Z",
+    "attemptCount": 1
+  },
+  {
+    "runId": "run_01KXPTBYJFSBGMF25BAPZX5V1E",
+    "specificationId": "sha256:be1f9c6f4f140dddc8c25411b8d83afcf3e3f534938138f592294e9a5b711fd6",
+    "displayName": "ttc-native-weighted-rrf",
+    "domain": "rag-retrieval",
+    "replicateIndex": 1,
+    "status": "succeeded",
+    "createdAt": "2026-07-17T01:17:01.903234066Z",
+    "attemptCount": 1
+  },
+  {
+    "runId": "run_01KXPTB8P5747Z7PZ30BSQPNKD",
+    "specificationId": "sha256:2c0d2ce0f4cfa14f2f1f22a18c301556369584cacfa77c3b50d6cbf5d15f8e35",
+    "displayName": "ttc-native-weighted-rrf",
+    "domain": "rag-retrieval",
+    "replicateIndex": 1,
+    "status": "succeeded",
+    "createdAt": "2026-07-17T01:16:39.493453768Z",
+    "attemptCount": 1
+  },
+  {
+    "runId": "run_01KXPTB6RATYTWCRQY0FXYWMJ9",
+    "specificationId": "sha256:7a45fd62fb0ef61487125ec2def3b9ee13bc5745f889d6741ebba013f2a614c7",
+    "displayName": "ttc-native-vector",
+    "domain": "rag-retrieval",
+    "replicateIndex": 1,
+    "status": "succeeded",
+    "createdAt": "2026-07-17T01:16:37.514527212Z",
+    "attemptCount": 1
+  },
+  {
+    "runId": "run_01KXPTABRDCD1QCMYWC7PSY6HT",
+    "specificationId": "sha256:77a90ae74b633927f6f292615f7ba8b0a1726c6d649db53bc6531e4a16b6fb5d",
+    "displayName": "ttc-native-bm25",
+    "domain": "rag-retrieval",
+    "replicateIndex": 2,
+    "status": "succeeded",
+    "createdAt": "2026-07-17T01:16:09.869913747Z",
+    "attemptCount": 1
+  },
+  {
+    "runId": "run_01KXPT97WP82X45A2AHWKYGAQN",
+    "specificationId": "sha256:77a90ae74b633927f6f292615f7ba8b0a1726c6d649db53bc6531e4a16b6fb5d",
+    "displayName": "ttc-native-bm25",
+    "domain": "rag-retrieval",
+    "replicateIndex": 1,
+    "status": "failed",
+    "createdAt": "2026-07-17T01:15:33.142150682Z",
+    "attemptCount": 1
+  }
+]

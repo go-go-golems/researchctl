@@ -1,0 +1,153 @@
+{
+  "schema": "researchctl-014-normalization-probe/v1",
+  "warning": "Design probe only; not the normative v2 schema.",
+  "executionCount": 10,
+  "uniqueSpecificationCount": 10,
+  "displayMetadataExcludedFromIdentity": true,
+  "executions": [
+    {
+      "variant": "raw",
+      "collapse": "chunk",
+      "specificationId": "sha256:8799562b8fb130929e0abee45c6e6f43522e48391a31b847af80ac29320b2d9b",
+      "representationKinds": [
+        "raw"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector"
+      ]
+    },
+    {
+      "variant": "raw",
+      "collapse": "unit",
+      "specificationId": "sha256:b34fc06e725c5d19b9b5003d082c8014dc6532e4c1a62ed0617e5410052c8c13",
+      "representationKinds": [
+        "raw"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector"
+      ]
+    },
+    {
+      "variant": "summary",
+      "collapse": "chunk",
+      "specificationId": "sha256:4ead3f5057c1e4548b71000607e853d527a884a4ac9b14e86be001f8aaee945f",
+      "representationKinds": [
+        "summary"
+      ],
+      "channels": [
+        "summary.lexical",
+        "summary.vector"
+      ]
+    },
+    {
+      "variant": "summary",
+      "collapse": "unit",
+      "specificationId": "sha256:5e02b14dded3470bf77953e166043c14f3e17c11f9b8e4a430a3c428c89f2444",
+      "representationKinds": [
+        "summary"
+      ],
+      "channels": [
+        "summary.lexical",
+        "summary.vector"
+      ]
+    },
+    {
+      "variant": "rawSummary",
+      "collapse": "chunk",
+      "specificationId": "sha256:eaf7e4137a61cdd8b6dd531984a0c6c6cedd04040f8f7b9dcf5bed7bd27d7a36",
+      "representationKinds": [
+        "raw",
+        "summary"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector",
+        "summary.lexical",
+        "summary.vector"
+      ]
+    },
+    {
+      "variant": "rawSummary",
+      "collapse": "unit",
+      "specificationId": "sha256:40dc2976ca2cb4aa7ec39ecb0be6593a83309d19a6dd62debb6a890c615dc570",
+      "representationKinds": [
+        "raw",
+        "summary"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector",
+        "summary.lexical",
+        "summary.vector"
+      ]
+    },
+    {
+      "variant": "rawQuestion",
+      "collapse": "chunk",
+      "specificationId": "sha256:228dd126d6cc9293617f07902f39eb6714d05ab3a237f1f46ff4e572939e6a1f",
+      "representationKinds": [
+        "raw",
+        "question"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector",
+        "question.lexical",
+        "question.vector"
+      ]
+    },
+    {
+      "variant": "rawQuestion",
+      "collapse": "unit",
+      "specificationId": "sha256:e9fd7aeddc7942ab7a54d41a7e012f6d1ee84ff8059c7f717df3cc21eb65288f",
+      "representationKinds": [
+        "raw",
+        "question"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector",
+        "question.lexical",
+        "question.vector"
+      ]
+    },
+    {
+      "variant": "all",
+      "collapse": "chunk",
+      "specificationId": "sha256:0d2c63f535e50bb637d81e18662f22487d1257002a87a4f90433b9f985f3b0d8",
+      "representationKinds": [
+        "raw",
+        "summary",
+        "question"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector",
+        "summary.lexical",
+        "summary.vector",
+        "question.lexical",
+        "question.vector"
+      ]
+    },
+    {
+      "variant": "all",
+      "collapse": "unit",
+      "specificationId": "sha256:982f8e49c19a5a84ac988ac7c8d73516150009f48e3e93c653a354b4a03120c5",
+      "representationKinds": [
+        "raw",
+        "summary",
+        "question"
+      ],
+      "channels": [
+        "raw.lexical",
+        "raw.vector",
+        "summary.lexical",
+        "summary.vector",
+        "question.lexical",
+        "question.vector"
+      ]
+    }
+  ]
+}

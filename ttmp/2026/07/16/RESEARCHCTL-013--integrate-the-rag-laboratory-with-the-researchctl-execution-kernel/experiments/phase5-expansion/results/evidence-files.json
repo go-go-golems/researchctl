@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "researchctl-rag-expansion-evidence-files/v1",
+  "files": [
+    {
+      "path": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/artifacts/traces/ttc-expansion-v0.json",
+      "sizeBytes": 25448901,
+      "fileDigest": "sha256:24d9ab04c2b80939dca3846118fe31dac90f5833c042bdf4994d206748ac7fa4"
+    },
+    {
+      "path": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/artifacts/metrics/ttc-expansion-v0-candidate.json",
+      "sizeBytes": 1374,
+      "fileDigest": "sha256:476a45970131cc26d2396903bbb58f1e7a0219070f9ab32f4090575895e89b4e"
+    },
+    {
+      "path": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/artifacts/ttc-expansion-v0-external-run.json",
+      "sizeBytes": 9523199,
+      "fileDigest": "sha256:55e8f6f262de6dc7c302590ee7c86ce3daa04b21ffb3fd7f768dd1969ec25913"
+    },
+    {
+      "path": "/tmp/phase5-native-run.json",
+      "sizeBytes": 9928010,
+      "fileDigest": "sha256:2b0e3410506749f25a0996ed8d1f1d4354f3c9d2cecb8f4eaa6f58887b6a5995"
+    }
+  ],
+  "externalCanonicalExportDigest": "sha256:8056496af35b4fabdf15a9534cce7020cb55101f70186b24ffafcd1799024bd1",
+  "nativeCanonicalExportDigest": "sha256:db89544b653256b8266fc8df078e19c280677469a279d8bfeb6d19a5138cd90f"
+}

@@ -1,0 +1,49 @@
+schemaVersion: 1
+kind: CodesignSweep
+name: Offload speed sweep
+sweepId: offload-speed-sweep
+base:
+  schemaVersion: 1
+  kind: CodesignRun
+  name: Offload speed sweep base
+  experimentId: EXP-CODESIGN-SWEEP
+  backend: cpu-sim
+  topology:
+    devices:
+      - id: cpu0
+        type: simple_device
+        config:
+          speed: 1
+      - id: accel0
+        type: bandwidth_device
+        config:
+          speed: 10
+          bandwidthBytesPerNs: 1024
+          setupNs: 500
+  workload:
+    type: fixed
+    count: 100
+    interarrivalNs: 100
+    stages:
+      - id: infer
+        computeUnits: 10000
+        bytesIn: 0
+        bytesOut: 0
+        supportedDevices: [cpu0, accel0]
+  policy:
+    id: min_finish_time
+    type: min_finish_time
+  metrics:
+    - id: latency_p95
+      type: latency_p95
+    - id: tasks_by_device
+      type: tasks_by_device
+    - id: device_utilization
+      type: device_utilization
+axes:
+  - name: accelSpeed
+    path: topology.devices.accel0.config.speed
+    values: [5, 10, 20]
+  - name: computeUnits
+    path: workload.stages.infer.computeUnits
+    values: [5000, 10000]

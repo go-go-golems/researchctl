@@ -1,0 +1,124 @@
+# Progress Diary — rag-eval-ttc session attribution
+
+Append-only. External rationale only.
+
+## 2026-07-15 — Checkpoint 0: setup and signature definition
+
+- Goal: identify which Pi/Codex session(s) implemented the recent RAG laboratory/DSL work in
+  `/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system`.
+- Read skill `go-minitrace-transcript-analysis/SKILL.md` and `references/queries.md` fully.
+- Inspected Git history on branch `task/rag-eval-ttc`.
+- Evidence — recent commits (2026-07-14, EDT):
+  - `9056ecd` docs(ticket): record artifact validation checkpoint
+  - `3b6dc55` feat: validate RAG artifact compatibility  (adds pkg/raglab/catalog*.go)
+  - `31a3c93` feat: add typed RAG laboratory experiment builder (adds pkg/raglab/builder.go, types.go)
+  - `a2e539e` feat: expose immutable RAG laboratory (internal/api/experiment_handlers.go)
+  - `95c153e` refactor: share immutable experiment specification contract (internal/experimentspec)
+  - `2e09188` feat: add append-only experiment runs (internal/services/experimentrun)
+  - `3fe1b7a` feat: add immutable vector fusion retrieval (immutableretrieval/vector.go)
+  - `4824535` feat: add immutable BM25 artifacts (immutableretrieval/bm25.go)
+  - earliest lab-ish commit ~16:05 EDT, latest ~23:01 EDT on 2026-07-14.
+- Untracked files (still uncommitted): `pkg/raglab/laboratory.go`, `pkg/raglab/laboratory_test.go`, `pkg/gojamodules/`.
+  - `laboratory.go` defines `Laboratory`, `OpenSQLite`, `ExperimentStore`, `PersistedSpecification`, `ArtifactCatalog`.
+- Signatures (distinctive tokens/paths to correlate in transcripts):
+  - repo path: `rag-evaluation-system` / `rag-eval-ttc`
+  - branch: `task/rag-eval-ttc`
+  - packages: `pkg/raglab`, `internal/experimentspec`, `internal/services/experimentrun`, `internal/services/immutableretrieval`
+  - ticket dirs: `ttmp/2026/07/14/RAGEVAL-RAG-DSL-001--typed-fluent-javascript-rag-laboratory-module`,
+    `ttmp/2026/07/13/RAGEVAL-TTC-LAB-001--ttc-rag-laboratory-baseline-and-immutable-experiment-runs`
+  - commit hashes: a2e539e, 31a3c93, 3b6dc55, 95c153e, 2e09188, 3fe1b7a, 4824535
+  - symbols: `Laboratory`, `OpenSQLite`, `ArtifactCatalog`, `ExperimentStore`, `experimentrun.Service`
+- Time window for search: 2026-07-14 16:00 EDT → 2026-07-15 00:00 EDT (UTC: 2026-07-14 20:00 → 2026-07-15 04:00).
+  Will widen ±half day for discovery, then narrow.
+- `go-minitrace` binary present at `/home/manuel/go/bin/go-minitrace` (no `version` subcommand; will use `--help`).
+- Decision: shortlist candidate JSONL via documented `rg -l` (skill explicitly permits grep as shortlisting step),
+  then convert narrow subset with `convert pi --source-list` / staged Codex, then query with `query run`.
+- Next action: `rg -l` both `~/.pi/agent/sessions` and `~/.codex/sessions` for the distinctive tokens, restricted to
+  2026-07-13..2026-07-15.
+- Confidence: N/A (setup).
+
+## 2026-07-15 — Checkpoint 1: discovery shortlist (documented grep)
+
+- Goal: shortlist candidate JSONL across Pi + Codex stores.
+- Commands:
+  - `find ~/.pi/agent/sessions -maxdepth 1 -type d` → found workspace dir
+    `--home-manuel-workspaces-2026-07-13-rag-eval-ttc--` (EMPTY — no Pi sessions launched there).
+  - Codex first-line cwd scan for 2026-07-13..15 → 4 files with cwd
+    `/home/manuel/workspaces/2026-07-13/rag-eval-ttc`:
+      019f5e08 (2026-07-13T20:30Z), 019f622f/019f6230e/019f6230z (2026-07-14T19:52Z, within 10s).
+  - `rg -l` recent Pi files for lab tokens → 3 hits, all unrelated/incidental except
+    Pi `019f65bf` (today, cwd `~/.pi/agent/sessions`).
+- Decision: convert the 4 Codex files; classify Pi hits as non-implementers pending evidence.
+- Confidence: high that no Pi session was launched in the rag-eval-ttc workspace.
+
+## 2026-07-15 — Checkpoint 2: collapse caveat + auto-review discovery
+
+- Converted 4 Codex files together → manifest collapsed 3 rollouts sharing session id
+  `019f4805` into ONE minitrace file (skill's documented caveat). Re-converted each rollout
+  to a separate output dir to preserve them.
+- Session `019f5e08`: model `codex-auto-review`, title "The following is the Codex agent
+  history whose request action you are assessing." → it is a REVIEW session fed another
+  session's transcript. Its first user turn contains the agentsview/docmgr-ticket prompt
+  = the first user turn of `019f4805`. `019f5e08` mentions `019f4805` 318×.
+  → `019f5e08` is NOT the implementer; it audited `019f4805`.
+- Decision: hunt for the original `019f4805` source file (the reviewed history's origin).
+- Confidence: high that 019f5e08 = reviewer, not implementer.
+
+## 2026-07-15 — Checkpoint 3: found original implementer session
+
+- `rg -F 'pkg/raglab'` across ALL codex files → real source is
+  `~/.codex/sessions/2026/07/09/rollout-2026-07-09T13-56-06-019f4805-c991-70b3-ae0d-855c389d79d7.jsonl`
+  (25 MB, cwd `/home/manuel/code/wesen/2026-07-09--transcript-rag-sol2`, started 2026-07-09T17:56Z).
+  pkg/raglab=64, RAGEVAL-RAG-DSL-001=81, experimentrun=84.
+- The 3 "2026-07-14" files with id 019f4805 are Codex RESUMES of this same long-lived session
+  (Codex reuses the session id across rollouts). They contain 0 new rag-eval-ttc commits.
+- Converted original 019f4805 → analysis/codex_orig. Profile: 717 turns, 1860 tool calls,
+  started 2026-07-09T17:58Z, ended 2026-07-15T03:10Z (long multi-day, multi-repo session).
+- rag-eval-ttc tool calls: 531, spanning 2026-07-14T00:33Z → 2026-07-15T03:10Z.
+- Confidence: high that 019f4805 is the implementation session.
+
+## 2026-07-15 — Checkpoint 4: airtight commit cross-check
+
+- Query `05_rageval_commits.sql` extracted every `git commit` whose workdir is
+  `/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system`.
+- Cross-checked commit messages + order against `git log` of the repo: EXACT match for
+  45821f4, 2fcf2bc, 394e75a, c846043, 0f5a4a0, ecd8f2a, 425412e, 182e786, be83d09,
+  4824535, 3fe1b7a, 2e09188, a2e539e, 95c153e, 31a3c93, 3b6dc55, 9056ecd (17 commits).
+  Session tool-call timestamps (UTC) match commit author dates (EDT) to the minute.
+- Untracked files `pkg/raglab/laboratory.go` + `laboratory_test.go` were written by 019f4805
+  at turn 711 (2026-07-15T03:04Z) and left uncommitted because the session hit its
+  "three consecutive runtime-test issues" safeguard at turn 716 (03:10Z). Matches `git status`.
+- Combined query across all converted archives: 019f4805 is the ONLY session with rag-eval-ttc
+  git commits (38 total).
+- Confidence: very high — implementation authorship proven, not inferred from cwd/mentions.
+
+## 2026-07-15 — Checkpoint 5: ruled out other contributors
+
+- Pi `019f65bf` (2026-07-15T12:28Z, cwd ~/.pi/agent/sessions): reads repo files
+  (path refs to pkg/raglab/*.go) and quotes `git status` untracked output; 0 mentions of
+  codex session ids 019f4805/019f5e08. It is a LATER investigation/analysis session
+  (likely a prior run of this same attribution task), NOT an implementer.
+- Pi `019f65f5` (go-go-parc, today): only experimentrun=2, no raglab/rag-eval-ttc. Incidental.
+- Pi `019f3df2` (browser-js-inject-vm, 2026-07-07): old, incidental generic match.
+- No Pi session was launched in the rag-eval-ttc workspace (its session dir is empty).
+- No other Codex session wrote rag-eval-ttc raglab files.
+- Confidence: very high that 019f4805 is the sole implementation session.
+
+## Failures / caveats
+- `go-minitrace version` is not a valid subcommand (no impact; used `--help`).
+- Converting multiple Codex rollouts of the same session id into one output dir COLLAPSES
+  them to a single minitrace file reflecting only one source — worked around by per-rollout
+  output dirs. Manifest is advisory per skill warning.
+- Codex `tool_calls.operation_type` classifies exec calls as "OTHER" with empty file_path;
+  real write targets are inside `arguments_json` patch text. Queried arguments_json directly.
+- `json_extract(arguments_json,'$.workdir')` returned null (field named differently in some
+  calls); not needed — git-commit query already proved the workdir.
+- Session 019f4805 is multi-day/multi-repo; only its turns ~532–716 (2026-07-14/15) are the
+  rag-eval-ttc lab work. Earlier turns are unrelated transcript-rag/goja-text/geppetto work.
+
+## Final decision
+- IMPLEMENTER: Codex session `019f4805-c991-70b3-ae0d-855c389d79d7` (rag-eval-ttc lab work
+  in turns ~532–716, 2026-07-14T19:51Z → 2026-07-15T03:10Z UTC).
+- REVIEWER (discussed/referenced): Codex `019f5e08-100c-7bf1-93df-c003cbc25b91` (auto-review
+  of 019f4805's transcript).
+- INVESTIGATION (this task lineage): Pi `019f65bf-9627-7e26-a849-a419a1f86134` (today).

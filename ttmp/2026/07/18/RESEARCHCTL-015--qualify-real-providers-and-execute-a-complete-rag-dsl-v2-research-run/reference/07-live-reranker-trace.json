@@ -1,0 +1,107 @@
+{
+  "output": {
+    "evidence": [
+      {
+        "rank": 1,
+        "collapse": {
+          "scope": "",
+          "id": ""
+        },
+        "chunk": {
+          "record": {
+            "id": "chunk-payroll",
+            "parentUnitId": "",
+            "byteStart": 0,
+            "byteEnd": 0,
+            "logicalStart": 0,
+            "logicalEnd": 0,
+            "textDigest": "sha256:payroll",
+            "chunker": {
+              "kind": "",
+              "version": ""
+            },
+            "citation": {
+              "sourceId": ""
+            }
+          },
+          "text": "A payroll adjustment corrects wages or deductions.",
+          "ranges": null
+        },
+        "score": 0.4,
+        "rerankerScore": -4.062896251678467
+      },
+      {
+        "rank": 2,
+        "collapse": {
+          "scope": "",
+          "id": ""
+        },
+        "chunk": {
+          "record": {
+            "id": "chunk-trees",
+            "parentUnitId": "",
+            "byteStart": 0,
+            "byteEnd": 0,
+            "logicalStart": 0,
+            "logicalEnd": 0,
+            "textDigest": "sha256:trees",
+            "chunker": {
+              "kind": "",
+              "version": ""
+            },
+            "citation": {
+              "sourceId": ""
+            }
+          },
+          "text": "Cypress trees tolerate dry conditions.",
+          "ranges": null
+        },
+        "score": 0.3,
+        "rerankerScore": -11.009143829345703
+      }
+    ]
+  },
+  "reranking": {
+    "operator": {
+      "kind": "rerank.cross-encoder",
+      "version": "v1"
+    },
+    "modelManifestDigest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "inputPolicy": "source-evidence",
+    "inputTemplate": "query-document",
+    "truncation": "none",
+    "tokenization": "manifest-exact/v1",
+    "candidateCount": 2,
+    "resultsLimit": 2,
+    "timeoutMilliseconds": 0,
+    "entries": [
+      {
+        "evidence": {
+          "chunkId": "chunk-payroll",
+          "digest": "sha256:payroll",
+          "citation": {
+            "sourceId": ""
+          }
+        },
+        "beforeRank": 1,
+        "afterRank": 1,
+        "retrievalScore": 0.4,
+        "rerankerScore": -4.062896251678467
+      },
+      {
+        "evidence": {
+          "chunkId": "chunk-trees",
+          "digest": "sha256:trees",
+          "citation": {
+            "sourceId": ""
+          }
+        },
+        "beforeRank": 2,
+        "afterRank": 2,
+        "retrievalScore": 0.3,
+        "rerankerScore": -11.009143829345703
+      }
+    ],
+    "durationMilliseconds": 0
+  }
+}

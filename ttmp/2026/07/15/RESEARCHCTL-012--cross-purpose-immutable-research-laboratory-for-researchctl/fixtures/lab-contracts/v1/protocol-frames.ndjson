@@ -1,0 +1,7 @@
+{"type":"handshake","protocol_version":"v2","plugin_name":"agent-eval","capabilities":{"ops":["lab.run.v1"],"streams":["lab.observations.v1"]},"declares":{"side_effects":"process","idempotent":false}}
+{"type":"request","request_id":"req-1","op":"lab.run.v1","ctx":{"repo_root":"/workspace","cwd":"/workspace","deadline_ms":3600000,"dry_run":false},"input":{"run_id":"run_01JZ0000000000000000000000","attempt_id":"attempt_01JZ0000000000000000000002","specification_id":"sha256:d273fcce1dfa8e4481f83b021b2334b55803f797d57ede8e237c09ed86ccc653"}}
+{"type":"response","request_id":"req-1","ok":true,"output":{"stream_id":"stream-1"}}
+{"type":"event","stream_id":"stream-1","event":"lab.lifecycle","fields":{"producer_sequence":1,"payload":{"kind":"worker_started"}}}
+{"type":"event","stream_id":"stream-1","event":"lab.metric","fields":{"producer_sequence":2,"payload":{"name":"acceptance_score","valueKind":"number","value":1,"unit":"ratio"}}}
+{"type":"event","stream_id":"stream-1","event":"lab.summary","fields":{"producer_sequence":3,"payload":{"status":"succeeded"}}}
+{"type":"event","stream_id":"stream-1","event":"end","ok":true}

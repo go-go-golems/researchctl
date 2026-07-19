@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "researchctl-sqlite-policy/v1",
+  "database": ".researchctl/lab.sqlite",
+  "artifactRoot": ".researchctl/artifacts",
+  "readWritePragmas": {
+    "foreign_keys": "ON",
+    "journal_mode": "WAL",
+    "synchronous": "NORMAL",
+    "busy_timeout": 5000
+  },
+  "readOnly": {
+    "openMode": "ro",
+    "query_only": "ON",
+    "mayCreateDatabase": false,
+    "mayCreateParentDirectory": false,
+    "mayRunMigrations": false,
+    "mayCreateWalOrJournal": false
+  },
+  "metadata": {
+    "requiredKeys": ["schema_version", "project_id", "created_at", "identity_scheme"]
+  },
+  "writeTransactions": {
+    "sequenceAllocation": "BEGIN IMMEDIATE",
+    "import": "single transaction",
+    "completion": "single transaction"
+  }
+}

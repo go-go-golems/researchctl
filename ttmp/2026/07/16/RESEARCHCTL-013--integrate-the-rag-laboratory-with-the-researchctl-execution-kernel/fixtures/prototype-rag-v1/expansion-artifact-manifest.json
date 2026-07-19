@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "researchctl-rag-external-evidence-manifest/v1",
+  "artifacts": [
+    {
+      "sourcePath": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/artifacts/traces/ttc-expansion-v0.json",
+      "sizeBytes": 25448901,
+      "digest": "sha256:24d9ab04c2b80939dca3846118fe31dac90f5833c042bdf4994d206748ac7fa4"
+    },
+    {
+      "sourcePath": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/data/artifacts/metrics/ttc-expansion-v0-candidate.json",
+      "sizeBytes": 1374,
+      "digest": "sha256:476a45970131cc26d2396903bbb58f1e7a0219070f9ab32f4090575895e89b4e"
+    }
+  ]
+}

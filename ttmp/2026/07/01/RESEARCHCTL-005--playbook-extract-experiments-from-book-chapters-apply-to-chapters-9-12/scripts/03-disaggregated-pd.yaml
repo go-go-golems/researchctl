@@ -1,0 +1,57 @@
+# CodesignRun — Chapter 17 disaggregated prefill/decode goodput experiment
+#
+# Demonstrates the DistServe-style disaggregation concept: splitting prefill
+# (compute-bound) and decode (memory-bound) onto separate device pools
+# eliminates interference and raises goodput (requests meeting both TTFT and
+# TPOT SLOs). This run models the COLOCATED baseline: one shared device that
+# runs BOTH a heavy prefill stage and a light decode stage serially, so a long
+# prefill blocks decode work (interference / head-of-line blocking).
+#
+# The sweep driver compares this against a DISAGGREGATED run that uses TWO
+# devices (a fast-compute prefill device and a high-bandwidth decode device)
+# with the KV handoff modeled as a small transfer stage, so the two phases do
+# not contend for the same single-slot device.
+#
+# Per the playbook: vary ONE thing (colocated single device vs disaggregated
+# two-device), compare goodput (requests/sec meeting the latency target) and
+# p95 latency.
+schemaVersion: 1
+kind: CodesignRun
+name: disaggregated PD goodput (ch17) - colocated baseline
+experimentId: EXP-DISAGG-CH17
+backend: cpu-sim
+topology:
+  devices:
+    # One shared device does both prefill (heavy compute) and decode (light).
+    # This is the colocated/monolithic baseline that suffers interference.
+    - id: gpu0
+      type: bandwidth_device
+      config:
+        speed: 20
+        bandwidthBytesPerNs: 8
+        setupNs: 300
+workload:
+  type: fixed
+  count: 40
+  interarrivalNs: 1200   # steady request stream
+  stages:
+    # Prefill: compute-heavy, large bytesIn (long prompt).
+    - id: prefill
+      computeUnits: 12000
+      bytesIn: 4096
+      bytesOut: 2048      # KV cache produced
+      supportedDevices: [gpu0]
+    # Decode: light compute, small bytes (one token), but must wait for prefill slot.
+    - id: decode
+      computeUnits: 800
+      bytesIn: 512
+      bytesOut: 128
+      supportedDevices: [gpu0]
+policy:
+  id: fifo
+  type: first_available
+metrics:
+  - id: latency_p95
+    type: latency_p95
+  - id: request_count
+    type: request_count

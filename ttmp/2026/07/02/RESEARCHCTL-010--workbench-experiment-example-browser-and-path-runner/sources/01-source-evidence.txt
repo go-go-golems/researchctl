@@ -1,0 +1,2328 @@
+# RESEARCHCTL-010 source evidence
+# generated: 2026-07-02T21:16:03Z
+
+## Workbench backend routing
+     1	package server
+     2	
+     3	import (
+     4		"context"
+     5		"fmt"
+     6		"net/http"
+     7		"os"
+     8		"path/filepath"
+     9		"strings"
+    10	
+    11		"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
+    12		codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
+    13		"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
+    14		"github.com/go-go-golems/researchctl/pkg/research/filesystem"
+    15		"github.com/go-go-golems/researchctl/pkg/research/graph"
+    16		"github.com/go-go-golems/researchctl/pkg/research/projectio"
+    17		"github.com/go-go-golems/researchctl/pkg/research/render"
+    18		"github.com/go-go-golems/researchctl/pkg/research/spec"
+    19		"github.com/go-go-golems/researchctl/pkg/research/validate"
+    20	)
+    21	
+    22	type pathRequest struct {
+    23		Path string `json:"path"`
+    24	}
+    25	
+    26	type fileReadResponse struct {
+    27		Path    string `json:"path"`
+    28		Content string `json:"content"`
+    29	}
+    30	
+    31	type fileWriteRequest struct {
+    32		Path    string `json:"path"`
+    33		Content string `json:"content"`
+    34	}
+    35	
+    36	type fileWriteResponse struct {
+    37		Path  string `json:"path"`
+    38		Bytes int    `json:"bytes"`
+    39	}
+    40	
+    41	type projectRequest struct {
+    42		Path       string `json:"path"`
+    43		Source     string `json:"source"`
+    44		SourceKind string `json:"sourceKind"`
+    45	}
+    46	
+    47	type projectRenderRequest struct {
+    48		Path       string `json:"path"`
+    49		Source     string `json:"source"`
+    50		SourceKind string `json:"sourceKind"`
+    51		ReportID   string `json:"reportId"`
+    52	}
+    53	
+    54	type applyPlanRequest struct {
+    55		Path       string `json:"path"`
+    56		Source     string `json:"source"`
+    57		SourceKind string `json:"sourceKind"`
+    58		Out        string `json:"out"`
+    59		Force      bool   `json:"force"`
+    60	}
+    61	
+    62	type statusSummary struct {
+    63		Name     string         `json:"name"`
+    64		Counts   map[string]int `json:"counts"`
+    65		Statuses map[string]int `json:"statuses"`
+    66	}
+    67	
+    68	type renderResponse struct {
+    69		ReportID string `json:"reportId"`
+    70		Markdown string `json:"markdown"`
+    71	}
+    72	
+    73	type scaffoldRunRequest struct {
+    74		Path         string `json:"path"`
+    75		Source       string `json:"source"`
+    76		SourceKind   string `json:"sourceKind"`
+    77		ExperimentID string `json:"experimentId"`
+    78		Out          string `json:"out"`
+    79	}
+    80	
+    81	type scaffoldRunResponse struct {
+    82		Path string                `json:"path"`
+    83		Run  *codesignspec.RunSpec `json:"run"`
+    84	}
+    85	
+    86	type importManifestRequest struct {
+    87		Path         string `json:"path"`
+    88		Source       string `json:"source"`
+    89		SourceKind   string `json:"sourceKind"`
+    90		ManifestPath string `json:"manifestPath"`
+    91	}
+    92	
+    93	type eventsResponse struct {
+    94		Path   string `json:"path"`
+    95		Events any    `json:"events"`
+    96	}
+    97	
+    98	func mountWorkbench(mux *http.ServeMux, config Config) {
+    99		mux.HandleFunc("GET /api/workbench/health", func(w http.ResponseWriter, r *http.Request) {
+   100			writeJSON(w, http.StatusOK, HealthResponse{OK: true, Workspace: config.Workspace, ArtifactsDir: config.ArtifactsDir, SessionDBPath: config.SessionDBPath})
+   101		})
+   102		mux.HandleFunc("POST /api/workbench/files/read", handleFileRead(config))
+   103		mux.HandleFunc("POST /api/workbench/files/write", handleFileWrite(config))
+   104		mux.HandleFunc("POST /api/workbench/projects/validate", handleProjectValidate(config))
+   105		mux.HandleFunc("POST /api/workbench/projects/status", handleProjectStatus(config))
+   106		mux.HandleFunc("POST /api/workbench/projects/render", handleProjectRender(config))
+   107		mux.HandleFunc("POST /api/workbench/projects/apply-plan", handleProjectApplyPlan(config))
+   108		mux.HandleFunc("POST /api/workbench/experiments/scaffold-run", handleExperimentScaffoldRun(config))
+   109		mux.HandleFunc("POST /api/workbench/experiments/import-manifest-plan", handleExperimentImportManifestPlan(config))
+   110		mux.HandleFunc("GET /api/workbench/artifacts/events", handleArtifactEvents(config))
+   111	}
+   112	
+   113	func handleFileRead(config Config) http.HandlerFunc {
+   114		return func(w http.ResponseWriter, r *http.Request) {
+   115			var req pathRequest
+   116			if !decodeJSON(w, r, &req) {
+   117				return
+   118			}
+   119			path, err := resolveWorkspacePath(config.Workspace, req.Path, false)
+   120			if err != nil {
+   121				writeJSONError(w, http.StatusBadRequest, err)
+   122				return
+   123			}
+   124			content, err := os.ReadFile(path)
+   125			if err != nil {
+   126				writeJSONError(w, http.StatusInternalServerError, err)
+   127				return
+   128			}
+   129			writeJSON(w, http.StatusOK, fileReadResponse{Path: filepath.ToSlash(req.Path), Content: string(content)})
+   130		}
+
+## Workbench backend file and project handlers
+   130		}
+   131	}
+   132	
+   133	func handleFileWrite(config Config) http.HandlerFunc {
+   134		return func(w http.ResponseWriter, r *http.Request) {
+   135			var req fileWriteRequest
+   136			if !decodeJSON(w, r, &req) {
+   137				return
+   138			}
+   139			path, err := resolveWorkspacePath(config.Workspace, req.Path, true)
+   140			if err != nil {
+   141				writeJSONError(w, http.StatusBadRequest, err)
+   142				return
+   143			}
+   144			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+   145				writeJSONError(w, http.StatusInternalServerError, err)
+   146				return
+   147			}
+   148			if err := os.WriteFile(path, []byte(req.Content), 0o644); err != nil {
+   149				writeJSONError(w, http.StatusInternalServerError, err)
+   150				return
+   151			}
+   152			writeJSON(w, http.StatusOK, fileWriteResponse{Path: filepath.ToSlash(req.Path), Bytes: len(req.Content)})
+   153		}
+   154	}
+   155	
+   156	func handleProjectValidate(config Config) http.HandlerFunc {
+   157		return func(w http.ResponseWriter, r *http.Request) {
+   158			var req projectRequest
+   159			if !decodeJSON(w, r, &req) {
+   160				return
+   161			}
+   162			project, cleanup, err := loadProjectFromRequest(r.Context(), config, req)
+   163			if cleanup != nil {
+   164				defer cleanup()
+   165			}
+   166			if err != nil {
+   167				writeJSONError(w, http.StatusBadRequest, err)
+   168				return
+   169			}
+   170			writeJSON(w, http.StatusOK, validate.ValidateProject(project))
+   171		}
+   172	}
+   173	
+   174	func handleProjectStatus(config Config) http.HandlerFunc {
+   175		return func(w http.ResponseWriter, r *http.Request) {
+   176			var req projectRequest
+   177			if !decodeJSON(w, r, &req) {
+   178				return
+   179			}
+   180			project, cleanup, err := loadProjectFromRequest(r.Context(), config, req)
+   181			if cleanup != nil {
+   182				defer cleanup()
+   183			}
+   184			if err != nil {
+   185				writeJSONError(w, http.StatusBadRequest, err)
+   186				return
+   187			}
+   188			writeJSON(w, http.StatusOK, summarize(project))
+   189		}
+   190	}
+   191	
+   192	func handleProjectRender(config Config) http.HandlerFunc {
+   193		return func(w http.ResponseWriter, r *http.Request) {
+   194			var req projectRenderRequest
+   195			if !decodeJSON(w, r, &req) {
+   196				return
+   197			}
+   198			project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
+   199			if cleanup != nil {
+   200				defer cleanup()
+   201			}
+   202			if err != nil {
+   203				writeJSONError(w, http.StatusBadRequest, err)
+   204				return
+   205			}
+   206			markdown, err := render.RenderReport(project, spec.ID(req.ReportID), nil)
+   207			if err != nil {
+   208				writeJSONError(w, http.StatusBadRequest, err)
+   209				return
+   210			}
+   211			writeJSON(w, http.StatusOK, renderResponse{ReportID: req.ReportID, Markdown: markdown})
+   212		}
+   213	}
+   214	
+   215	func handleProjectApplyPlan(config Config) http.HandlerFunc {
+   216		return func(w http.ResponseWriter, r *http.Request) {
+   217			var req applyPlanRequest
+   218			if !decodeJSON(w, r, &req) {
+   219				return
+   220			}
+   221			project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
+   222			if cleanup != nil {
+   223				defer cleanup()
+   224			}
+   225			if err != nil {
+   226				writeJSONError(w, http.StatusBadRequest, err)
+   227				return
+   228			}
+   229			if validation := validate.ValidateProject(project); !validation.OK() {
+   230				writeJSON(w, http.StatusUnprocessableEntity, validation)
+   231				return
+   232			}
+   233			out := req.Out
+   234			if out == "" {
+   235				out = "."
+   236			}
+   237			outPath, err := resolveWorkspacePath(config.Workspace, out, true)
+   238			if err != nil {
+   239				writeJSONError(w, http.StatusBadRequest, err)
+   240				return
+   241			}
+   242			plan, err := filesystem.BuildPlan(project, filesystem.Options{RootDir: outPath, Force: req.Force})
+   243			if err != nil {
+   244				writeJSONError(w, http.StatusInternalServerError, err)
+   245				return
+   246			}
+   247			writeJSON(w, http.StatusOK, plan)
+   248		}
+   249	}
+   250	
+   251	func handleExperimentScaffoldRun(config Config) http.HandlerFunc {
+   252		return func(w http.ResponseWriter, r *http.Request) {
+   253			var req scaffoldRunRequest
+   254			if !decodeJSON(w, r, &req) {
+   255				return
+   256			}
+   257			project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
+   258			if cleanup != nil {
+   259				defer cleanup()
+   260			}
+   261			if err != nil {
+   262				writeJSONError(w, http.StatusBadRequest, err)
+   263				return
+   264			}
+   265			experiment, err := findExperiment(project, spec.ID(req.ExperimentID))
+   266			if err != nil {
+   267				writeJSONError(w, http.StatusBadRequest, err)
+   268				return
+   269			}
+   270			runSpec := scaffoldRunSpec(experiment)
+   271			out := req.Out
+   272			if out == "" {
+   273				out = "."
+   274			}
+   275			outPath, err := resolveWorkspacePath(config.Workspace, out, true)
+   276			if err != nil {
+   277				writeJSONError(w, http.StatusBadRequest, err)
+   278				return
+   279			}
+   280			rel := filepath.ToSlash(filepath.Join("experiments", safeSegment(string(experiment.ID)), "run.yaml"))
+   281			path := filepath.Join(outPath, filepath.FromSlash(rel))
+   282			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+   283				writeJSONError(w, http.StatusInternalServerError, err)
+   284				return
+   285			}
+   286			f, err := os.Create(path)
+   287			if err != nil {
+   288				writeJSONError(w, http.StatusInternalServerError, err)
+   289				return
+   290			}
+   291			writeErr := codesignspec.WriteRunYAML(f, runSpec)
+   292			closeErr := f.Close()
+   293			if writeErr != nil {
+   294				writeJSONError(w, http.StatusInternalServerError, writeErr)
+   295				return
+   296			}
+   297			if closeErr != nil {
+   298				writeJSONError(w, http.StatusInternalServerError, closeErr)
+   299				return
+   300			}
+   301			writeJSON(w, http.StatusOK, scaffoldRunResponse{Path: filepath.ToSlash(filepath.Join(out, rel)), Run: runSpec})
+   302		}
+   303	}
+   304	
+   305	func handleExperimentImportManifestPlan(config Config) http.HandlerFunc {
+   306		return func(w http.ResponseWriter, r *http.Request) {
+   307			var req importManifestRequest
+   308			if !decodeJSON(w, r, &req) {
+   309				return
+   310			}
+   311			project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
+   312			if cleanup != nil {
+   313				defer cleanup()
+   314			}
+   315			if err != nil {
+   316				writeJSONError(w, http.StatusBadRequest, err)
+   317				return
+   318			}
+   319			manifestPath, err := resolveWorkspacePath(config.Workspace, req.ManifestPath, false)
+   320			if err != nil {
+   321				writeJSONError(w, http.StatusBadRequest, err)
+   322				return
+   323			}
+   324			manifest, err := artifacts.ReadManifest(manifestPath)
+   325			if err != nil {
+   326				writeJSONError(w, http.StatusBadRequest, err)
+   327				return
+   328			}
+   329			plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: filepath.ToSlash(req.ManifestPath)})
+   330			if err != nil {
+   331				writeJSONError(w, http.StatusBadRequest, err)
+   332				return
+   333			}
+   334			writeJSON(w, http.StatusOK, plan)
+   335		}
+   336	}
+   337	
+   338	func handleArtifactEvents(config Config) http.HandlerFunc {
+   339		return func(w http.ResponseWriter, r *http.Request) {
+   340			requested := r.URL.Query().Get("path")
+   341			path, err := resolveWorkspacePath(config.Workspace, requested, false)
+   342			if err != nil {
+   343				writeJSONError(w, http.StatusBadRequest, err)
+   344				return
+   345			}
+   346			events, err := artifacts.ReadEventsYAML(path)
+   347			if err != nil {
+   348				writeJSONError(w, http.StatusBadRequest, err)
+   349				return
+   350			}
+   351			writeJSON(w, http.StatusOK, eventsResponse{Path: filepath.ToSlash(requested), Events: events})
+   352		}
+   353	}
+   354	
+   355	func findExperiment(project *spec.ResearchProjectSpec, id spec.ID) (*spec.ExperimentSpec, error) {
+   356		idx := graph.NewIndex(project)
+   357		node, ok := idx.Find(id)
+   358		if !ok {
+   359			return nil, fmt.Errorf("experiment %q not found", id)
+   360		}
+
+## Workbench path safety
+     1	package server
+     2	
+     3	import (
+     4		"fmt"
+     5		"os"
+     6		"path/filepath"
+     7		"strings"
+     8	)
+     9	
+    10	func resolveWorkspacePath(workspace string, requested string, allowMissingLeaf bool) (string, error) {
+    11		if strings.TrimSpace(requested) == "" {
+    12			return "", fmt.Errorf("path is required")
+    13		}
+    14		if filepath.IsAbs(requested) {
+    15			return "", fmt.Errorf("absolute paths are not allowed")
+    16		}
+    17		cleanRel := filepath.Clean(filepath.FromSlash(requested))
+    18		if cleanRel == "." {
+    19			return "", fmt.Errorf("path must name a file or directory below the workspace")
+    20		}
+    21		if cleanRel == ".." || strings.HasPrefix(cleanRel, ".."+string(filepath.Separator)) {
+    22			return "", fmt.Errorf("parent traversal is not allowed")
+    23		}
+    24	
+    25		workspaceAbs, err := filepath.Abs(workspace)
+    26		if err != nil {
+    27			return "", fmt.Errorf("resolve workspace: %w", err)
+    28		}
+    29		workspaceReal, err := filepath.EvalSymlinks(workspaceAbs)
+    30		if err != nil {
+    31			return "", fmt.Errorf("resolve workspace symlinks: %w", err)
+    32		}
+    33	
+    34		candidate := filepath.Join(workspaceReal, cleanRel)
+    35		checkPath := candidate
+    36		if allowMissingLeaf {
+    37			checkPath = nearestExistingAncestor(candidate)
+    38		}
+    39		realCheckPath, err := filepath.EvalSymlinks(checkPath)
+    40		if err != nil {
+    41			if os.IsNotExist(err) && allowMissingLeaf {
+    42				realCheckPath = workspaceReal
+    43			} else {
+    44				return "", fmt.Errorf("resolve path symlinks: %w", err)
+    45			}
+    46		}
+    47		if !isWithin(workspaceReal, realCheckPath) {
+    48			return "", fmt.Errorf("path escapes workspace")
+    49		}
+    50		if !isWithin(workspaceReal, candidate) {
+    51			return "", fmt.Errorf("path escapes workspace")
+    52		}
+    53		return candidate, nil
+    54	}
+    55	
+    56	func nearestExistingAncestor(path string) string {
+    57		current := path
+    58		for {
+    59			if _, err := os.Stat(current); err == nil {
+    60				return current
+    61			}
+    62			next := filepath.Dir(current)
+    63			if next == current {
+    64				return current
+    65			}
+    66			current = next
+    67		}
+    68	}
+    69	
+    70	func isWithin(root string, path string) bool {
+    71		rel, err := filepath.Rel(root, path)
+    72		if err != nil {
+    73			return false
+    74		}
+    75		return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+    76	}
+
+## Workbench server and REPL mount
+     1	package server
+     2	
+     3	import (
+     4		"bytes"
+     5		"context"
+     6		"encoding/json"
+     7		"fmt"
+     8		"net/http"
+     9		"os"
+    10		"path/filepath"
+    11	
+    12		"github.com/go-go-golems/go-go-goja/pkg/engine"
+    13		"github.com/go-go-golems/go-go-goja/pkg/replapi"
+    14		"github.com/go-go-golems/go-go-goja/pkg/repldb"
+    15		"github.com/go-go-golems/go-go-goja/pkg/replhttp"
+    16		_ "github.com/go-go-golems/researchctl/pkg/gojamodules/codesign"
+    17		_ "github.com/go-go-golems/researchctl/pkg/gojamodules/researchctl"
+    18		"github.com/rs/zerolog"
+    19	)
+    20	
+    21	// Config describes the local workbench server environment.
+    22	type Config struct {
+    23		Workspace     string
+    24		ArtifactsDir  string
+    25		SessionDBPath string
+    26		Logger        zerolog.Logger
+    27	}
+    28	
+    29	// Server owns the HTTP handler and long-lived resources used by the workbench.
+    30	type Server struct {
+    31		config  Config
+    32		store   *repldb.Store
+    33		handler http.Handler
+    34	}
+    35	
+    36	// HealthResponse is returned by /api/workbench/health.
+    37	type HealthResponse struct {
+    38		OK            bool   `json:"ok"`
+    39		Workspace     string `json:"workspace"`
+    40		ArtifactsDir  string `json:"artifactsDir"`
+    41		SessionDBPath string `json:"sessionDbPath"`
+    42	}
+    43	
+    44	// New creates a local researchctl workbench server.
+    45	func New(ctx context.Context, config Config) (*Server, error) {
+    46		if ctx == nil {
+    47			ctx = context.Background()
+    48		}
+    49	
+    50		resolved, err := normalizeConfig(config)
+    51		if err != nil {
+    52			return nil, err
+    53		}
+    54		if err := os.MkdirAll(resolved.ArtifactsDir, 0o755); err != nil {
+    55			return nil, fmt.Errorf("workbench: create artifacts dir: %w", err)
+    56		}
+    57	
+    58		store, err := repldb.Open(ctx, resolved.SessionDBPath)
+    59		if err != nil {
+    60			return nil, err
+    61		}
+    62		closeStoreOnError := true
+    63		defer func() {
+    64			if closeStoreOnError {
+    65				_ = store.Close()
+    66			}
+    67		}()
+    68	
+    69		factory, err := engine.NewRuntimeFactoryBuilder().
+    70			UseModuleMiddleware(engine.MiddlewareOnly("researchctl", "codesign")).
+    71			Build()
+    72		if err != nil {
+    73			return nil, err
+    74		}
+    75	
+    76		app, err := replapi.New(factory, resolved.Logger, replapi.WithStore(store))
+    77		if err != nil {
+    78			return nil, err
+    79		}
+    80		replHandler, err := replhttp.NewHandler(app)
+    81		if err != nil {
+    82			return nil, err
+    83		}
+    84	
+    85		mux := http.NewServeMux()
+    86		mountREPL(mux, withSchemaVersion(replHandler))
+    87		mountWorkbench(mux, resolved)
+    88	
+    89		closeStoreOnError = false
+    90		return &Server{config: resolved, store: store, handler: mux}, nil
+    91	}
+    92	
+    93	func normalizeConfig(config Config) (Config, error) {
+    94		workspace := config.Workspace
+    95		if workspace == "" {
+    96			workspace = "."
+    97		}
+    98		workspaceAbs, err := filepath.Abs(workspace)
+    99		if err != nil {
+   100			return Config{}, fmt.Errorf("workbench: resolve workspace: %w", err)
+   101		}
+   102	
+   103		artifacts := config.ArtifactsDir
+   104		if artifacts == "" {
+   105			artifacts = filepath.Join(workspaceAbs, "artifacts")
+   106		}
+   107		artifactsAbs, err := filepath.Abs(artifacts)
+   108		if err != nil {
+   109			return Config{}, fmt.Errorf("workbench: resolve artifacts dir: %w", err)
+   110		}
+   111	
+   112		sessionDB := config.SessionDBPath
+   113		if sessionDB == "" {
+   114			sessionDB = filepath.Join(workspaceAbs, ".researchctl", "workbench.sqlite")
+   115		}
+   116		sessionDBAbs, err := filepath.Abs(sessionDB)
+   117		if err != nil {
+   118			return Config{}, fmt.Errorf("workbench: resolve session db path: %w", err)
+   119		}
+   120	
+   121		logger := config.Logger
+   122		if logger.GetLevel() == zerolog.Disabled {
+   123			logger = zerolog.Nop()
+   124		}
+   125	
+   126		return Config{Workspace: workspaceAbs, ArtifactsDir: artifactsAbs, SessionDBPath: sessionDBAbs, Logger: logger}, nil
+   127	}
+   128	
+   129	func mountREPL(mux *http.ServeMux, replHandler http.Handler) {
+   130		mux.Handle("/api/sessions", replHandler)
+   131		mux.Handle("/api/sessions/", replHandler)
+   132	}
+   133	
+   134	type bufferedResponseWriter struct {
+   135		header      http.Header
+   136		body        bytes.Buffer
+   137		status      int
+   138		wroteHeader bool
+   139	}
+   140	
+   141	func newBufferedResponseWriter() *bufferedResponseWriter {
+   142		return &bufferedResponseWriter{header: make(http.Header)}
+   143	}
+   144	
+   145	func (w *bufferedResponseWriter) Header() http.Header { return w.header }
+   146	
+   147	func (w *bufferedResponseWriter) WriteHeader(status int) {
+   148		if w.wroteHeader {
+   149			return
+   150		}
+   151		w.status = status
+   152		w.wroteHeader = true
+   153	}
+   154	
+   155	func (w *bufferedResponseWriter) Write(p []byte) (int, error) {
+   156		if !w.wroteHeader {
+   157			w.WriteHeader(http.StatusOK)
+   158		}
+   159		return w.body.Write(p)
+   160	}
+   161	
+   162	// withSchemaVersion preserves researchctl's versioned workbench JSON contract
+   163	// around go-go-goja's generic REPL HTTP handler. Upstream replhttp returns
+   164	// plain JSON objects such as {"session": ...}; workbench clients expect the
+   165	// same payloads with a top-level schemaVersion field.
+   166	func withSchemaVersion(next http.Handler) http.Handler {
+   167		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+   168			buffered := newBufferedResponseWriter()
+   169			next.ServeHTTP(buffered, r)
+   170	
+   171			for key, values := range buffered.header {
+   172				if key == "Content-Length" {
+   173					continue
+   174				}
+   175				for _, value := range values {
+   176					w.Header().Add(key, value)
+   177				}
+   178			}
+   179	
+   180			body := addSchemaVersion(buffered.body.Bytes())
+   181			if len(body) != buffered.body.Len() || !bytes.Equal(body, buffered.body.Bytes()) {
+   182				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+   183			}
+   184	
+   185			status := buffered.status
+   186			if status == 0 {
+   187				status = http.StatusOK
+   188			}
+   189			w.WriteHeader(status)
+   190			_, _ = w.Write(body)
+   191		})
+   192	}
+   193	
+   194	func addSchemaVersion(body []byte) []byte {
+   195		trimmed := bytes.TrimSpace(body)
+   196		if len(trimmed) == 0 || trimmed[0] != '{' {
+   197			return body
+   198		}
+   199	
+   200		var object map[string]json.RawMessage
+   201		if err := json.Unmarshal(body, &object); err != nil {
+   202			return body
+   203		}
+   204		if _, ok := object["schemaVersion"]; ok {
+   205			return body
+   206		}
+   207		object["schemaVersion"] = json.RawMessage("1")
+   208		versioned, err := json.Marshal(object)
+   209		if err != nil {
+   210			return body
+   211		}
+   212		return append(versioned, '\n')
+   213	}
+   214	
+   215	// ServeHTTP implements http.Handler.
+   216	func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+   217		s.handler.ServeHTTP(w, r)
+   218	}
+   219	
+   220	// Handler returns the server's HTTP handler.
+   221	func (s *Server) Handler() http.Handler { return s.handler }
+   222	
+   223	// Config returns the normalized server config.
+   224	func (s *Server) Config() Config { return s.config }
+   225	
+   226	// Close releases server-owned resources.
+   227	func (s *Server) Close() error {
+   228		if s == nil || s.store == nil {
+   229			return nil
+   230		}
+
+## Serve command
+     1	package cmds
+     2	
+     3	import (
+     4		"context"
+     5		"fmt"
+     6		"net/http"
+     7	
+     8		"github.com/go-go-golems/researchctl/pkg/workbench/server"
+     9		"github.com/rs/zerolog/log"
+    10		"github.com/spf13/cobra"
+    11	)
+    12	
+    13	func NewServeCommand() *cobra.Command {
+    14		var addr string
+    15		var workspace string
+    16		var artifactsDir string
+    17		var sessionDBPath string
+    18	
+    19		cmd := &cobra.Command{
+    20			Use:   "serve",
+    21			Short: "Serve the local researchctl web workbench",
+    22			RunE: func(cmd *cobra.Command, args []string) error {
+    23				ctx := cmd.Context()
+    24				if ctx == nil {
+    25					ctx = context.Background()
+    26				}
+    27				workbench, err := server.New(ctx, server.Config{
+    28					Workspace:     workspace,
+    29					ArtifactsDir:  artifactsDir,
+    30					SessionDBPath: sessionDBPath,
+    31					Logger:        log.Logger,
+    32				})
+    33				if err != nil {
+    34					return err
+    35				}
+    36				defer func() { _ = workbench.Close() }()
+    37	
+    38				fmt.Fprintf(cmd.ErrOrStderr(), "researchctl workbench listening on http://%s\n", addr)
+    39				return http.ListenAndServe(addr, workbench)
+    40			},
+    41		}
+    42	
+    43		cmd.Flags().StringVar(&addr, "addr", "127.0.0.1:8080", "Address for the local workbench server")
+    44		cmd.Flags().StringVar(&workspace, "workspace", ".", "Workspace root for project files")
+    45		cmd.Flags().StringVar(&artifactsDir, "artifacts", "", "Artifact root directory (default: <workspace>/artifacts)")
+    46		cmd.Flags().StringVar(&sessionDBPath, "session-db", "", "SQLite database path for persistent REPL sessions (default: <workspace>/.researchctl/workbench.sqlite)")
+    47		return cmd
+    48	}
+
+## Existing workbench tests
+     1	package server_test
+     2	
+     3	import (
+     4		"bytes"
+     5		"context"
+     6		"encoding/json"
+     7		"net/http"
+     8		"net/http/httptest"
+     9		"os"
+    10		"path/filepath"
+    11		"strings"
+    12		"testing"
+    13	
+    14		"github.com/go-go-golems/researchctl/pkg/workbench/server"
+    15		"github.com/rs/zerolog"
+    16	)
+    17	
+    18	func newTestServer(t *testing.T) *server.Server {
+    19		t.Helper()
+    20	
+    21		workspace := t.TempDir()
+    22		workbench, err := server.New(context.Background(), server.Config{
+    23			Workspace:     workspace,
+    24			ArtifactsDir:  filepath.Join(workspace, "artifacts"),
+    25			SessionDBPath: filepath.Join(workspace, ".researchctl", "workbench.sqlite"),
+    26			Logger:        zerolog.Nop(),
+    27		})
+    28		if err != nil {
+    29			t.Fatalf("new workbench server: %v", err)
+    30		}
+    31		t.Cleanup(func() { _ = workbench.Close() })
+    32		return workbench
+    33	}
+    34	
+    35	func TestHealthReturnsNormalizedPaths(t *testing.T) {
+    36		workbench := newTestServer(t)
+    37	
+    38		rec := httptest.NewRecorder()
+    39		req := httptest.NewRequest(http.MethodGet, "/api/workbench/health", nil)
+    40		workbench.ServeHTTP(rec, req)
+    41	
+    42		if rec.Code != http.StatusOK {
+    43			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+    44		}
+    45		var payload server.HealthResponse
+    46		if err := json.NewDecoder(rec.Body).Decode(&payload); err != nil {
+    47			t.Fatalf("decode health: %v", err)
+    48		}
+    49		if !payload.OK || payload.Workspace == "" || payload.ArtifactsDir == "" || payload.SessionDBPath == "" {
+    50			t.Fatalf("incomplete health response: %#v", payload)
+    51		}
+    52		if !filepath.IsAbs(payload.Workspace) || !filepath.IsAbs(payload.ArtifactsDir) || !filepath.IsAbs(payload.SessionDBPath) {
+    53			t.Fatalf("expected absolute paths: %#v", payload)
+    54		}
+    55	}
+    56	
+    57	func TestREPLSessionUsesLocalProtobufJSONHandlerAndWorkbenchModules(t *testing.T) {
+    58		workbench := newTestServer(t)
+    59	
+    60		createRec := httptest.NewRecorder()
+    61		createReq := httptest.NewRequest(http.MethodPost, "/api/sessions", nil)
+    62		workbench.ServeHTTP(createRec, createReq)
+    63		if createRec.Code != http.StatusCreated {
+    64			t.Fatalf("create session: status %d body %s", createRec.Code, createRec.Body.String())
+    65		}
+    66	
+    67		var createPayload map[string]any
+    68		if err := json.NewDecoder(createRec.Body).Decode(&createPayload); err != nil {
+    69			t.Fatalf("decode create response: %v", err)
+    70		}
+    71		if _, ok := createPayload["schemaVersion"]; !ok {
+    72			t.Fatalf("expected protobuf JSON schemaVersion in create response, got %s", createRec.Body.String())
+    73		}
+    74		session, ok := createPayload["session"].(map[string]any)
+    75		if !ok {
+    76			t.Fatalf("expected session object, got %#v", createPayload)
+    77		}
+    78		sessionID, ok := session["id"].(string)
+    79		if !ok || sessionID == "" {
+    80			t.Fatalf("expected session id, got %#v", session)
+    81		}
+    82	
+    83		source := `const researchctl = require("researchctl"); const codesign = require("codesign"); typeof researchctl.project + ":" + typeof codesign.runSpec`
+    84		body := bytes.NewBufferString(`{"schemaVersion":1,"source":` + strconvQuote(source) + `}`)
+    85		evalRec := httptest.NewRecorder()
+    86		evalReq := httptest.NewRequest(http.MethodPost, "/api/sessions/"+sessionID+"/evaluate", body)
+    87		evalReq.Header.Set("Content-Type", "application/json")
+    88		workbench.ServeHTTP(evalRec, evalReq)
+    89		if evalRec.Code != http.StatusOK {
+    90			t.Fatalf("evaluate: status %d body %s", evalRec.Code, evalRec.Body.String())
+    91		}
+    92		if !strings.Contains(evalRec.Body.String(), `"schemaVersion"`) {
+    93			t.Fatalf("expected protobuf JSON evaluate response, got %s", evalRec.Body.String())
+    94		}
+    95		if !strings.Contains(evalRec.Body.String(), "function:function") {
+    96			t.Fatalf("expected both workbench modules to be available, got %s", evalRec.Body.String())
+    97		}
+    98	}
+    99	
+   100	func TestFileReadWriteAndUnsafePathRejection(t *testing.T) {
+   101		workbench := newTestServer(t)
+   102	
+   103		writeRec := httptest.NewRecorder()
+   104		writeReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/write", strings.NewReader(`{"path":"notes/example.txt","content":"hello"}`))
+   105		workbench.ServeHTTP(writeRec, writeReq)
+   106		if writeRec.Code != http.StatusOK {
+   107			t.Fatalf("write file: status %d body %s", writeRec.Code, writeRec.Body.String())
+   108		}
+   109		if _, err := os.Stat(filepath.Join(workbench.Config().Workspace, "notes", "example.txt")); err != nil {
+   110			t.Fatalf("expected written file: %v", err)
+   111		}
+   112	
+   113		readRec := httptest.NewRecorder()
+   114		readReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/read", strings.NewReader(`{"path":"notes/example.txt"}`))
+   115		workbench.ServeHTTP(readRec, readReq)
+   116		if readRec.Code != http.StatusOK || !strings.Contains(readRec.Body.String(), "hello") {
+   117			t.Fatalf("read file: status %d body %s", readRec.Code, readRec.Body.String())
+   118		}
+   119	
+   120		unsafeRec := httptest.NewRecorder()
+   121		unsafeReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/read", strings.NewReader(`{"path":"../outside.txt"}`))
+   122		workbench.ServeHTTP(unsafeRec, unsafeReq)
+   123		if unsafeRec.Code != http.StatusBadRequest {
+   124			t.Fatalf("expected unsafe path rejection, got %d body %s", unsafeRec.Code, unsafeRec.Body.String())
+   125		}
+   126	}
+   127	
+   128	func TestProjectEndpointsAndLoaderSafety(t *testing.T) {
+   129		workbench := newTestServer(t)
+   130		projectSource := `const { project } = require("researchctl");
+   131	module.exports = project("Workbench project")
+   132	  .goal("Keep the workbench observable", g => g.id("GOAL-1"))
+   133	  .report("Workbench report", r => r.id("RPT-1").includes("GOAL-1").block("summary"));`
+   134		projectPath := filepath.Join(workbench.Config().Workspace, "project.js")
+   135		if err := os.WriteFile(projectPath, []byte(projectSource), 0o644); err != nil {
+   136			t.Fatalf("write project fixture: %v", err)
+   137		}
+   138	
+   139		validateRec := postJSON(workbench, "/api/workbench/projects/validate", `{"path":"project.js"}`)
+   140		if validateRec.Code != http.StatusOK || (!strings.Contains(validateRec.Body.String(), `"issues":[]`) && !strings.Contains(validateRec.Body.String(), `"issues":null`)) {
+   141			t.Fatalf("validate project: status %d body %s", validateRec.Code, validateRec.Body.String())
+   142		}
+   143	
+   144		statusRec := postJSON(workbench, "/api/workbench/projects/status", `{"path":"project.js"}`)
+   145		if statusRec.Code != http.StatusOK || !strings.Contains(statusRec.Body.String(), `"goals":1`) {
+   146			t.Fatalf("status project: status %d body %s", statusRec.Code, statusRec.Body.String())
+   147		}
+   148	
+   149		renderRec := postJSON(workbench, "/api/workbench/projects/render", `{"path":"project.js","reportId":"RPT-1"}`)
+   150		if renderRec.Code != http.StatusOK || !strings.Contains(renderRec.Body.String(), "# Workbench report") {
+   151			t.Fatalf("render project: status %d body %s", renderRec.Code, renderRec.Body.String())
+   152		}
+   153	
+   154		planRec := postJSON(workbench, "/api/workbench/projects/apply-plan", `{"path":"project.js","out":"generated"}`)
+   155		if planRec.Code != http.StatusOK || !strings.Contains(planRec.Body.String(), `"path":"research/project.yaml"`) {
+   156			t.Fatalf("apply plan: status %d body %s", planRec.Code, planRec.Body.String())
+   157		}
+   158	
+   159		inlineBody := `{"source":` + strconvQuote(projectSource) + `,"sourceKind":"inline"}`
+   160		inlineRec := postJSON(workbench, "/api/workbench/projects/validate", inlineBody)
+   161		if inlineRec.Code != http.StatusOK || (!strings.Contains(inlineRec.Body.String(), `"issues":[]`) && !strings.Contains(inlineRec.Body.String(), `"issues":null`)) {
+   162			t.Fatalf("validate inline project: status %d body %s", inlineRec.Code, inlineRec.Body.String())
+   163		}
+   164	
+   165		blockedSource := `const codesign = require("codesign"); module.exports = {};`
+   166		blockedBody := `{"source":` + strconvQuote(blockedSource) + `,"sourceKind":"js"}`
+   167		blockedRec := postJSON(workbench, "/api/workbench/projects/validate", blockedBody)
+   168		if blockedRec.Code != http.StatusBadRequest || !strings.Contains(blockedRec.Body.String(), "Invalid module") {
+   169			t.Fatalf("expected codesign to be unavailable during project validation, got status %d body %s", blockedRec.Code, blockedRec.Body.String())
+   170		}
+   171	}
+   172	
+   173	func TestExperimentAndArtifactEndpoints(t *testing.T) {
+   174		workbench := newTestServer(t)
+   175		projectSource := `const { project } = require("researchctl");
+   176	module.exports = project("Experiment project")
+   177	  .hypothesis("Simulator result supports the claim", h => h.id("H-1").testedBy("EXP-1"))
+   178	  .experiment("Run the simulator", e => e.id("EXP-1").status("planned").tests("H-1").metric("latency_p95", { required: true }).metric("tasks_by_device", { required: true }));`
+   179		projectPath := filepath.Join(workbench.Config().Workspace, "experiment.project.js")
+   180		if err := os.WriteFile(projectPath, []byte(projectSource), 0o644); err != nil {
+   181			t.Fatalf("write project fixture: %v", err)
+   182		}
+   183	
+   184		scaffoldRec := postJSON(workbench, "/api/workbench/experiments/scaffold-run", `{"path":"experiment.project.js","experimentId":"EXP-1","out":"generated"}`)
+   185		if scaffoldRec.Code != http.StatusOK || !strings.Contains(scaffoldRec.Body.String(), `"experimentId":"EXP-1"`) {
+   186			t.Fatalf("scaffold run: status %d body %s", scaffoldRec.Code, scaffoldRec.Body.String())
+   187		}
+   188		if _, err := os.Stat(filepath.Join(workbench.Config().Workspace, "generated", "experiments", "EXP-1", "run.yaml")); err != nil {
+   189			t.Fatalf("expected scaffolded run: %v", err)
+   190		}
+   191	
+   192		manifestPath := filepath.Join(workbench.Config().Workspace, "artifacts", "manifest.yaml")
+   193		if err := os.MkdirAll(filepath.Dir(manifestPath), 0o755); err != nil {
+   194			t.Fatalf("mkdir manifest dir: %v", err)
+   195		}
+   196		manifest := `schemaVersion: 1
+   197	runId: run-ui
+   198	experimentId: EXP-1
+   199	backend: cpu-sim
+   200	workloadType: fixed
+   201	startedAt: "2026-07-01T00:00:00Z"
+   202	eventCount: 2
+   203	metrics:
+   204	  - id: latency_p95
+   205	    value: 10
+   206	    unit: ns
+   207	  - id: tasks_by_device
+   208	    value:
+   209	      cpu0: 1
+   210	    unit: tasks
+   211	configHash: abc
+   212	`
+   213		if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+   214			t.Fatalf("write manifest: %v", err)
+   215		}
+   216		importRec := postJSON(workbench, "/api/workbench/experiments/import-manifest-plan", `{"path":"experiment.project.js","manifestPath":"artifacts/manifest.yaml"}`)
+   217		if importRec.Code != http.StatusOK || !strings.Contains(importRec.Body.String(), `"operation":"add-evidence"`) {
+   218			t.Fatalf("import manifest plan: status %d body %s", importRec.Code, importRec.Body.String())
+   219		}
+   220	
+   221		eventsPath := filepath.Join(workbench.Config().Workspace, "artifacts", "events.yaml")
+   222		eventsYAML := `- runId: run-ui
+   223	  eventId: evt-0
+   224	  eventType: run_started
+   225	  tsNs: 0
+   226	- runId: run-ui
+   227	  eventId: evt-1
+   228	  eventType: run_finished
+   229	  tsNs: 10
+   230	`
+   231		if err := os.WriteFile(eventsPath, []byte(eventsYAML), 0o644); err != nil {
+   232			t.Fatalf("write events: %v", err)
+   233		}
+   234		eventsRec := httptest.NewRecorder()
+   235		eventsReq := httptest.NewRequest(http.MethodGet, "/api/workbench/artifacts/events?path=artifacts/events.yaml", nil)
+   236		workbench.ServeHTTP(eventsRec, eventsReq)
+   237		if eventsRec.Code != http.StatusOK || !strings.Contains(eventsRec.Body.String(), "run_finished") {
+   238			t.Fatalf("events read: status %d body %s", eventsRec.Code, eventsRec.Body.String())
+   239		}
+   240	}
+   241	
+   242	func postJSON(handler http.Handler, path string, body string) *httptest.ResponseRecorder {
+   243		rec := httptest.NewRecorder()
+   244		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+   245		req.Header.Set("Content-Type", "application/json")
+   246		handler.ServeHTTP(rec, req)
+   247		return rec
+   248	}
+   249	
+   250	func strconvQuote(s string) string {
+   251		b, err := json.Marshal(s)
+   252		if err != nil {
+   253			panic(err)
+   254		}
+   255		return string(b)
+   256	}
+
+## Frontend app state and preset UI
+     1	import { useMemo, useState } from "react";
+     2	import type { EvaluateResponse, SessionRecord, SessionSummary } from "replapi-types";
+     3	import { createSession, evaluateSource, listSessions } from "./api/replapi";
+     4	import { getHealth, getProjectStatus, validateProject, validationIsOK, type HealthResponse, type StatusSummary } from "./api/workbench";
+     5	import { parseJsonResult, statusTone, type StatusTone } from "./resultGuards";
+     6	import { Card, GraphPreview, MetricRow, StatusPill } from "./components/WorkbenchWidgets";
+     7	import { CodesignResultVisualizers } from "./components/CodesignVisualizers";
+     8	import { JsonInspector } from "./components/JsonInspector";
+     9	import { ReplNotebookPanel } from "./components/ReplNotebookPanel";
+    10	import { WorkbenchCodeEditor } from "./components/WorkbenchCodeEditor";
+    11	import { defaultProjectSource, defaultReplSource, firstPresetForTab, presetsForTab, type WorkbenchTab } from "./presets";
+    12	import "./styles/workbench.css";
+    13	
+    14	type LogLine = { level: "log" | "warn" | "error"; message: string };
+    15	
+    16	function parsedEvaluationResult(response: EvaluateResponse | undefined): unknown {
+    17	  if (!response?.cell?.execution) {
+    18	    return undefined;
+    19	  }
+    20	  return parseJsonResult(response.cell.execution.resultJson);
+    21	}
+    22	
+    23	function displayEvaluationValue(response: EvaluateResponse | undefined): unknown {
+    24	  if (!response?.cell?.execution) {
+    25	    return undefined;
+    26	  }
+    27	  const parsed = parsedEvaluationResult(response);
+    28	  if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && "result" in parsed) {
+    29	    return (parsed as Record<string, unknown>).result;
+    30	  }
+    31	  return parsed ?? response.cell.execution.error ?? response.cell.execution.result ?? null;
+    32	}
+    33	
+    34	export default function App() {
+    35	  const [activeTab, setActiveTab] = useState<WorkbenchTab>("project");
+    36	  const [projectSource, setProjectSource] = useState(defaultProjectSource);
+    37	  const [replSource, setReplSource] = useState(defaultReplSource);
+    38	  const [manifestSource, setManifestSource] = useState(firstPresetForTab("manifest").source);
+    39	  const [streamsSource, setStreamsSource] = useState(firstPresetForTab("streams").source);
+    40	  const [selectedPresets, setSelectedPresets] = useState<Record<WorkbenchTab, string>>({
+    41	    project: firstPresetForTab("project").id,
+    42	    repl: firstPresetForTab("repl").id,
+    43	    manifest: firstPresetForTab("manifest").id,
+    44	    streams: firstPresetForTab("streams").id,
+    45	  });
+    46	  const [health, setHealth] = useState<HealthResponse | undefined>();
+    47	  const [status, setStatus] = useState<StatusSummary | undefined>();
+    48	  const [lastEval, setLastEval] = useState<EvaluateResponse | undefined>();
+    49	  const [sessionId, setSessionId] = useState<string | undefined>();
+    50	  const [sessions, setSessions] = useState<SessionRecord[]>([]);
+    51	  const [busy, setBusy] = useState(false);
+    52	  const [tone, setTone] = useState<StatusTone>("idle");
+    53	  const [logs, setLogs] = useState<LogLine[]>([
+    54	    { level: "log", message: "Workbench shell loaded with legacy bench styling." },
+    55	  ]);
+    56	
+    57	  const metrics = useMemo(() => [
+    58	    { label: "Goals", value: status?.counts?.goals },
+    59	    { label: "Experiments", value: status?.counts?.experiments },
+    60	    { label: "Reports", value: status?.counts?.reports },
+    61	    { label: "REPL cells", value: lastEval?.session?.cellCount },
+    62	  ], [lastEval, status]);
+    63	  const parsedResult = useMemo(() => parsedEvaluationResult(lastEval), [lastEval]);
+    64	  const activePresets = useMemo(() => presetsForTab(activeTab), [activeTab]);
+    65	  const selectedPreset = activePresets.find((preset) => preset.id === selectedPresets[activeTab]) ?? activePresets[0];
+    66	
+    67	  function pushLog(level: LogLine["level"], message: string) {
+    68	    setLogs((current) => [...current.slice(-80), { level, message }]);
+    69	  }
+    70	
+    71	  function applySessionSummary(summary: SessionSummary | undefined) {
+    72	    if (!summary) return;
+    73	    setSessionId(summary.id);
+    74	    setSessions((current) => {
+    75	      if (current.some((record) => record.sessionId === summary.id)) {
+    76	        return current.map((record) => record.sessionId === summary.id ? { ...record, sessionId: summary.id } as SessionRecord : record);
+    77	      }
+    78	      return [...current, { sessionId: summary.id } as SessionRecord];
+    79	    });
+    80	  }
+    81	
+    82	  function setTabSource(tab: WorkbenchTab, source: string) {
+    83	    if (tab === "project") {
+    84	      setProjectSource(source);
+    85	    } else if (tab === "repl") {
+    86	      setReplSource(source);
+    87	    } else if (tab === "manifest") {
+    88	      setManifestSource(source);
+    89	    } else {
+    90	      setStreamsSource(source);
+    91	    }
+    92	  }
+    93	
+    94	  function selectPreset(id: string) {
+    95	    const preset = activePresets.find((candidate) => candidate.id === id);
+    96	    if (!preset) return;
+    97	    setSelectedPresets((current) => ({ ...current, [activeTab]: preset.id }));
+    98	    setTabSource(activeTab, preset.source);
+    99	    pushLog("log", `loaded preset: ${preset.label}`);
+   100	  }
+   101	
+   102	  async function refreshHealth() {
+   103	    setBusy(true);
+   104	    setTone("running");
+   105	    try {
+   106	      const next = await getHealth();
+   107	      setHealth(next);
+   108	      setTone("ok");
+   109	      pushLog("log", `health ok · workspace=${next.workspace}`);
+   110	    } catch (error) {
+   111	      setTone("error");
+   112	      pushLog("error", error instanceof Error ? error.message : String(error));
+   113	    } finally {
+   114	      setBusy(false);
+   115	    }
+   116	  }
+   117	
+   118	  async function runProjectValidation() {
+   119	    setBusy(true);
+   120	    setTone("running");
+   121	    try {
+   122	      const validation = await validateProject({ source: projectSource, sourceKind: "inline" });
+   123	      const nextStatus = await getProjectStatus({ source: projectSource, sourceKind: "inline" });
+   124	      setStatus(nextStatus);
+   125	      const ok = validationIsOK(validation);
+   126	      setTone(statusTone(ok ? "valid" : "invalid"));
+   127	      pushLog(ok ? "log" : "warn", ok ? "project valid" : JSON.stringify(validation.issues ?? []));
+   128	    } catch (error) {
+   129	      setTone("error");
+   130	      pushLog("error", error instanceof Error ? error.message : String(error));
+   131	    } finally {
+   132	      setBusy(false);
+   133	    }
+   134	  }
+   135	
+   136	  async function refreshSessions() {
+   137	    setBusy(true);
+   138	    setTone("running");
+   139	    try {
+   140	      const response = await listSessions();
+   141	      setSessions(response.sessions);
+   142	      setTone("ok");
+   143	      pushLog("log", `loaded ${response.sessions.length} sessions`);
+   144	    } catch (error) {
+   145	      setTone("error");
+   146	      pushLog("error", error instanceof Error ? error.message : String(error));
+   147	    } finally {
+   148	      setBusy(false);
+   149	    }
+   150	  }
+   151	
+   152	  async function runRepl() {
+   153	    setBusy(true);
+   154	    setTone("running");
+   155	    try {
+   156	      const session = sessionId ? { session: { id: sessionId } } : await createSession();
+   157	      const id = session.session?.id;
+   158	      if (!id) {
+   159	        throw new Error("REPL session response did not include an id");
+   160	      }
+   161	      setSessionId(id);
+   162	      if (!sessions.some((record) => record.sessionId === id)) {
+   163	        setSessions((current) => [...current, { sessionId: id } as SessionRecord]);
+   164	      }
+   165	      const evaluated = await evaluateSource(id, replSource);
+   166	      setLastEval(evaluated);
+   167	      const executionStatus = evaluated.cell?.execution?.status ?? "ok";
+   168	      setTone(statusTone(executionStatus));
+   169	      pushLog("log", `eval ${executionStatus} · session=${id}`);
+   170	      for (const event of evaluated.cell?.execution?.console ?? []) {
+   171	        pushLog(event.kind === "error" ? "error" : event.kind === "warn" ? "warn" : "log", event.message);
+   172	      }
+   173	    } catch (error) {
+   174	      setTone("error");
+   175	      pushLog("error", error instanceof Error ? error.message : String(error));
+   176	    } finally {
+   177	      setBusy(false);
+   178	    }
+   179	  }
+   180	
+   181	  const tabSource = activeTab === "project" ? projectSource : activeTab === "repl" ? replSource : activeTab === "manifest" ? manifestSource : streamsSource;
+   182	  const runLabel = activeTab === "repl" ? "Run REPL" : activeTab === "project" ? "Validate Graph" : "Preview Only";
+   183	
+   184	  return (
+   185	    <div className="app">
+   186	      <header className="topbar">
+   187	        <div className="brand">
+   188	          <span className="dot" />
+   189	          <span className="name">researchctl Workbench</span>
+   190	          <span className="ver">v0 · replapi graph + codesign sandbox</span>
+   191	        </div>
+   192	        <div className="topbar-right">
+   193	          <StatusPill tone={tone}>{busy ? "RUNNING" : tone.toUpperCase()}</StatusPill>
+   194	          <button className="ghost-btn" type="button" onClick={refreshHealth}>Health</button>
+   195	          <button id="run-btn" type="button" disabled={activeTab === "manifest" || activeTab === "streams"} onClick={activeTab === "repl" ? runRepl : runProjectValidation}>
+   196	            ▶ {runLabel}
+   197	          </button>
+   198	        </div>
+   199	      </header>
+   200	
+   201	      <main className="workspace">
+   202	        <section className="editor-pane">
+   203	          <div className="tabs">
+   204	            {(["project", "repl", "manifest", "streams"] as const).map((tab) => (
+   205	              <button className={`tab-btn ${activeTab === tab ? "active" : ""}`} key={tab} type="button" onClick={() => setActiveTab(tab)}>{tab}</button>
+   206	            ))}
+   207	          </div>
+   208	          <div id="preset-row">
+   209	            <span className="preset-tag">Preset</span>
+   210	            <select aria-label="Preset" value={selectedPreset?.id ?? ""} onChange={(event) => selectPreset(event.target.value)}>
+   211	              {activePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+   212	            </select>
+   213	          </div>
+   214	          {selectedPreset ? <div className="preset-description">{selectedPreset.description}</div> : null}
+   215	          <div className="session-row">
+   216	            <span className="preset-tag">Session</span>
+   217	            <select aria-label="Session" value={sessionId ?? ""} onChange={(event) => setSessionId(event.target.value || undefined)}>
+   218	              <option value="">New session on run</option>
+   219	              {sessions.map((session) => <option key={session.sessionId} value={session.sessionId}>{session.sessionId}</option>)}
+   220	            </select>
+   221	            <button className="tiny-btn" type="button" onClick={refreshSessions}>Refresh</button>
+   222	          </div>
+   223	          <div className="editor-wells">
+   224	            <div className="editor-well active">
+   225	              {activeTab === "manifest" || activeTab === "streams" ? <span className="readonly-flag">PREVIEW PRESET</span> : null}
+   226	              <WorkbenchCodeEditor
+   227	                value={tabSource}
+   228	                readOnly={activeTab === "manifest" || activeTab === "streams"}
+   229	                onChange={(value) => setTabSource(activeTab, value)}
+   230	              />
+   231	            </div>
+   232	          </div>
+   233	          <div className="console">
+   234	            <div className="console-head">Console</div>
+   235	            <div className="console-body">
+   236	              {logs.map((line, index) => <div className={`log-line log-${line.level}`} key={index}>{line.message}</div>)}
+   237	            </div>
+   238	          </div>
+   239	        </section>
+   240	
+   241	        <section className="viz-pane">
+   242	          <Card title="Workbench overview" meta={health?.workspace ?? "backend not checked"}>
+   243	            <MetricRow metrics={metrics} />
+   244	            <GraphPreview nodes={[
+   245	              { id: "G-1", lane: "goal", status: "active" },
+   246	              { id: "EXP-1", lane: "experiment", status: status ? "planned" : "draft" },
+   247	              { id: "R-1", lane: "report", status: "draft" },
+   248	            ]} />
+   249	          </Card>
+   250	
+   251	          {parsedResult ? <CodesignResultVisualizers value={parsedResult} /> : null}
+   252	
+   253	          <ReplNotebookPanel
+   254	            sessionId={sessionId}
+   255	            onUseSource={(source) => {
+   256	              setActiveTab("repl");
+   257	              setReplSource(source);
+   258	              pushLog("log", "loaded history source into REPL editor");
+   259	            }}
+   260	            onSessionUpdate={applySessionSummary}
+   261	            onLog={pushLog}
+   262	          />
+   263	
+   264	          <Card title="Runtime result" meta={sessionId ? `session ${sessionId}` : "no session"}>
+   265	            {lastEval ? <JsonInspector label="runResult" value={displayEvaluationValue(lastEval)} /> : <div className="empty-state">Run the REPL tab to render protobuf-decoded evaluation results here.</div>}
+   266	          </Card>
+   267	        </section>
+   268	      </main>
+   269	    </div>
+   270	  );
+   271	}
+
+## Frontend static presets
+     1	export type WorkbenchTab = "project" | "repl" | "manifest" | "streams";
+     2	
+     3	export type WorkbenchPreset = {
+     4	  id: string;
+     5	  tab: WorkbenchTab;
+     6	  label: string;
+     7	  description: string;
+     8	  source: string;
+     9	};
+    10	
+    11	export const defaultProjectSource = `const { project } = require("researchctl");
+    12	
+    13	module.exports = project("CPU/GPU Inference Bench")
+    14	  .goal("Map CPU/GPU scheduling tradeoffs", g => g.id("G-1"))
+    15	  .experiment("Batch-size sweep", e => e
+    16	    .id("EXP-1")
+    17	    .status("planned")
+    18	    .metric("latency_p95", { required: true })
+    19	    .metric("tasks_by_device", { required: true }))
+    20	  .report("Scheduling report", r => r
+    21	    .id("R-1")
+    22	    .includes("G-1")
+    23	    .block("summary"));`;
+    24	
+    25	export const defaultReplSource = `(() => {
+    26	  const codesign = require("codesign");
+    27	  const run = codesign.runSpec("two-device break-even")
+    28	    .experiment("EXP-001")
+    29	    .backend("cpu-sim")
+    30	    .topology(t => t.cpu("cpu0", { speed: 1 }).accelerator("accel0", { speed: 10, setupNs: 500 }))
+    31	    .workload(w => w.fixed({ count: 20, interarrivalNs: 100 }).stage("infer", { computeUnits: 10000, supportedDevices: ["cpu0", "accel0"] }))
+    32	    .policy("min_finish_time")
+    33	    .metrics(m => m.latencyP95().tasksByDevice().taskTimeByDevice().deviceUtilization());
+    34	
+    35	  const plainMetric = m => ({ id: m.id, value: m.value, unit: m.unit });
+    36	  const plainEvent = e => ({
+    37	    runId: e.runId, eventId: e.eventId, eventType: e.eventType, tsNs: e.tsNs,
+    38	    requestId: e.requestId, taskId: e.taskId, deviceId: e.deviceId, metadata: e.metadata
+    39	  });
+    40	  const plainRun = result => ({
+    41	    runId: result.runId,
+    42	    events: result.events.map(plainEvent),
+    43	    metrics: result.metrics.map(plainMetric)
+    44	  });
+    45	
+    46	  const rawRunResult = run.run({ runId: "workbench-demo" });
+    47	  const runResult = plainRun(rawRunResult);
+    48	
+    49	  const sweepResult = {
+    50	    sweepId: "speed-sweep-preview",
+    51	    cases: [5, 10, 20].map((speed, index) => ({
+    52	      caseId: "case-" + String(index + 1).padStart(3, "0"),
+    53	      runId: "preview-speed-" + speed,
+    54	      values: { accelSpeed: speed },
+    55	      metrics: [{ id: "latency_p95", value: Math.round(runResult.metrics[0].value * (10 / speed)), unit: "ns" }]
+    56	    }))
+    57	  };
+    58	  const baseline = sweepResult.cases[0].metrics[0].value;
+    59	  const comparison = {
+    60	    metricId: "latency_p95",
+    61	    baselineCase: "case-001",
+    62	    rows: sweepResult.cases.map(c => {
+    63	      const metricValue = c.metrics[0].value;
+    64	      return { caseId: c.caseId, runId: c.runId, values: c.values, metricValue, delta: metricValue - baseline, ratio: metricValue / baseline, improvement: (baseline - metricValue) / baseline };
+    65	    })
+    66	  };
+    67	
+    68	  return { runResult, sweepResult, comparison };
+    69	})();`;
+    70	
+    71	const disaggregationProjectSource = `const { project } = require("researchctl");
+    72	
+    73	module.exports = project("Disaggregated Prefill/Decode Study")
+    74	  .goal("Quantify when separating prefill and decode improves goodput", g => g.id("G-DISAGG"))
+    75	  .question("Does a dedicated decode pool reduce tail latency?", q => q.id("Q-D1").hypothesize("H-D1"))
+    76	  .hypothesis("Dedicated prefill/decode pools improve p95 latency under bursty arrivals", h => h.id("H-D1").testedBy("EXP-D1"))
+    77	  .experiment("Compare colocated versus disaggregated pools", e => e
+    78	    .id("EXP-D1")
+    79	    .status("planned")
+    80	    .tests("H-D1")
+    81	    .metric("latency_p95", { required: true })
+    82	    .metric("goodput", { required: true }))
+    83	  .report("Disaggregation decision memo", r => r
+    84	    .id("R-DISAGG")
+    85	    .includes("G-DISAGG")
+    86	    .includes("EXP-D1")
+    87	    .block("summary")
+    88	    .block("evidence"));`;
+    89	
+    90	const kvCacheProjectSource = `const { project } = require("researchctl");
+    91	
+    92	module.exports = project("KV Cache Capacity Planning")
+    93	  .goal("Choose KV-cache sizing and tiering policies for long-context inference", g => g.id("G-KV"))
+    94	  .hypothesis("GQA and tier-aware admission control avoid memory pressure without large latency regressions", h => h.id("H-KV").testedBy("EXP-KV1").testedBy("EXP-KV2"))
+    95	  .experiment("KV cache sizing sweep", e => e
+    96	    .id("EXP-KV1")
+    97	    .status("planned")
+    98	    .metric("kv_bytes", { required: true })
+    99	    .metric("accepted_requests", { required: true }))
+   100	  .experiment("Tiered KV transfer policy", e => e
+   101	    .id("EXP-KV2")
+   102	    .status("planned")
+   103	    .metric("latency_p95", { required: true })
+   104	    .metric("transfer_bytes", { required: true }))
+   105	  .report("KV cache tuning report", r => r.id("R-KV").includes("G-KV").block("summary"));`;
+   106	
+   107	const rooflineReplSource = `(() => {
+   108	  const codesign = require("codesign");
+   109	  const cases = [0.25, 1, 4, 16].map((ai, index) => {
+   110	    const bytes = 4096;
+   111	    const run = codesign.runSpec("roofline-ai-" + ai)
+   112	      .experiment("EXP-ROOFLINE")
+   113	      .backend("cpu-sim")
+   114	      .topology(t => t.gpu("gpu0", { speed: 64, setupNs: 20 }))
+   115	      .workload(w => w.fixed({ count: 8, interarrivalNs: 50 }).stage("kernel", {
+   116	        computeUnits: Math.round(bytes * ai),
+   117	        bytesIn: bytes,
+   118	        bytesOut: bytes,
+   119	        supportedDevices: ["gpu0"]
+   120	      }))
+   121	      .policy("min_finish_time")
+   122	      .metrics(m => m.latencyP95().deviceUtilization());
+   123	    const result = run.run({ runId: "roofline-" + index });
+   124	    return {
+   125	      caseId: "ai-" + ai,
+   126	      runId: result.runId,
+   127	      values: { arithmeticIntensity: ai },
+   128	      metrics: result.metrics.map(m => ({ id: m.id, value: m.value, unit: m.unit }))
+   129	    };
+   130	  });
+   131	  const baseline = cases[0].metrics.find(m => m.id === "latency_p95").value;
+   132	  return {
+   133	    sweepResult: { sweepId: "roofline-ai-sweep", cases },
+   134	    comparison: {
+   135	      metricId: "latency_p95",
+   136	      baselineCase: cases[0].caseId,
+   137	      rows: cases.map(c => {
+   138	        const value = c.metrics.find(m => m.id === "latency_p95").value;
+   139	        return { caseId: c.caseId, runId: c.runId, values: c.values, metricValue: value, delta: value - baseline, ratio: value / baseline, improvement: (baseline - value) / baseline };
+   140	      })
+   141	    }
+   142	  };
+   143	})();`;
+   144	
+   145	const disaggregationReplSource = `(() => {
+   146	  const codesign = require("codesign");
+   147	  const makeRun = (name, devices) => codesign.runSpec(name)
+   148	    .experiment("EXP-DISAGG")
+   149	    .backend("cpu-sim")
+   150	    .topology(t => devices(t))
+   151	    .workload(w => w.poisson({ count: 24, meanInterarrivalNs: 600, seed: 42 })
+   152	      .stage("prefill", { computeUnits: 16000, bytesIn: 4096, bytesOut: 8192, supportedDevices: ["prefill"] })
+   153	      .stage("decode", { computeUnits: 2500, bytesIn: 8192, bytesOut: 2048, supportedDevices: ["decode"] }))
+   154	    .policy("min_finish_time")
+   155	    .metrics(m => m.latencyP95().tasksByDevice().deviceUtilization());
+   156	
+   157	  const colocated = makeRun("colocated", t => t.bandwidthDevice("prefill", { speed: 12, bandwidthBytesPerNs: 8, setupNs: 200 }).bandwidthDevice("decode", { speed: 12, bandwidthBytesPerNs: 8, setupNs: 200 }));
+   158	  const split = makeRun("split-pd", t => t.bandwidthDevice("prefill", { speed: 28, bandwidthBytesPerNs: 8, setupNs: 200 }).bandwidthDevice("decode", { speed: 8, bandwidthBytesPerNs: 32, setupNs: 120 }));
+   159	  const runs = [colocated.run({ runId: "pd-colocated" }), split.run({ runId: "pd-split" })];
+   160	  return {
+   161	    comparison: {
+   162	      metricId: "latency_p95",
+   163	      baselineCase: "colocated",
+   164	      rows: runs.map((result, index) => {
+   165	        const metricValue = result.metrics.find(m => m.id === "latency_p95").value;
+   166	        return { caseId: index === 0 ? "colocated" : "split-pd", runId: result.runId, values: {}, metricValue, delta: index === 0 ? 0 : metricValue - runs[0].metrics.find(m => m.id === "latency_p95").value, ratio: metricValue / runs[0].metrics.find(m => m.id === "latency_p95").value };
+   167	      })
+   168	    },
+   169	    runResult: {
+   170	      runId: runs[1].runId,
+   171	      events: runs[1].events.map(e => ({ eventType: e.eventType, tsNs: e.tsNs, deviceId: e.deviceId, taskId: e.taskId, metadata: e.metadata })),
+   172	      metrics: runs[1].metrics.map(m => ({ id: m.id, value: m.value, unit: m.unit }))
+   173	    }
+   174	  };
+   175	})();`;
+   176	
+   177	const manifestPresetSource = `{
+   178	  "schemaVersion": 1,
+   179	  "runId": "workbench-demo",
+   180	  "experimentId": "EXP-1",
+   181	  "backend": "cpu-sim",
+   182	  "workloadType": "fixed",
+   183	  "startedAt": "2026-07-01T00:00:00Z",
+   184	  "eventCount": 102,
+   185	  "metrics": [
+   186	    { "id": "latency_p95", "value": 10420, "unit": "ns" },
+   187	    { "id": "tasks_by_device", "value": { "cpu0": 2, "accel0": 18 }, "unit": "tasks" }
+   188	  ],
+   189	  "artifacts": [
+   190	    { "kind": "events", "path": "artifacts/workbench-demo/events.jsonl" },
+   191	    { "kind": "manifest", "path": "artifacts/workbench-demo/run_manifest.json" }
+   192	  ],
+   193	  "configHash": "demo-config-hash"
+   194	}`;
+   195	
+   196	const streamsPresetSource = `// Artifact stream preview: lines resemble events returned by /api/workbench/artifacts/events.
+   197	{"eventType":"run_started","tsNs":0,"runId":"workbench-demo"}
+   198	{"eventType":"task_started","tsNs":100,"requestId":"req-001","taskId":"infer","deviceId":"cpu0"}
+   199	{"eventType":"task_completed","tsNs":10420,"requestId":"req-001","taskId":"infer","deviceId":"accel0"}
+   200	{"eventType":"run_completed","tsNs":11000,"runId":"workbench-demo"}`;
+   201	
+   202	export const workbenchPresets: WorkbenchPreset[] = [
+   203	  { id: "project-cpu-gpu", tab: "project", label: "CPU/GPU inference benchmark", description: "Minimal valid research graph for the default codesign run.", source: defaultProjectSource },
+   204	  { id: "project-disaggregation", tab: "project", label: "Disaggregated prefill/decode graph", description: "Goals, hypothesis, experiment, and report for split prefill/decode pools.", source: disaggregationProjectSource },
+   205	  { id: "project-kv-cache", tab: "project", label: "KV-cache tuning graph", description: "Capacity, tiering, and admission-control research graph skeleton.", source: kvCacheProjectSource },
+   206	  { id: "repl-codesign-default", tab: "repl", label: "Codesign visualizer demo", description: "Returns runResult, sweepResult, and comparison shapes for all visualizer cards.", source: defaultReplSource },
+   207	  { id: "repl-roofline", tab: "repl", label: "Roofline arithmetic-intensity sweep", description: "Builds a sweepResult/comparison bundle over synthetic AI cases.", source: rooflineReplSource },
+   208	  { id: "repl-disaggregation", tab: "repl", label: "Prefill/decode comparison", description: "Compares colocated and split prefill/decode topologies.", source: disaggregationReplSource },
+   209	  { id: "manifest-demo", tab: "manifest", label: "Codesign run manifest", description: "Example run_manifest.json shape used by import-plan workflows.", source: manifestPresetSource },
+   210	  { id: "streams-demo", tab: "streams", label: "Events JSONL stream", description: "Example artifact event stream lines for the timeline/table visualizers.", source: streamsPresetSource },
+   211	];
+   212	
+   213	export function presetsForTab(tab: WorkbenchTab): WorkbenchPreset[] {
+   214	  return workbenchPresets.filter((preset) => preset.tab === tab);
+   215	}
+   216	
+   217	export function firstPresetForTab(tab: WorkbenchTab): WorkbenchPreset {
+   218	  const preset = presetsForTab(tab)[0];
+   219	  if (!preset) {
+   220	    throw new Error(`no preset configured for tab ${tab}`);
+   221	  }
+   222	  return preset;
+   223	}
+
+## Frontend workbench API client
+     1	export type HealthResponse = {
+     2	  ok: boolean;
+     3	  workspace: string;
+     4	  artifactsDir: string;
+     5	  sessionDbPath: string;
+     6	};
+     7	
+     8	export type StatusSummary = {
+     9	  name: string;
+    10	  counts: Record<string, number>;
+    11	  statuses: Record<string, number>;
+    12	};
+    13	
+    14	export type ValidationIssue = {
+    15	  severity: "error" | "warning" | "info" | string;
+    16	  code: string;
+    17	  path: string;
+    18	  entityId?: string;
+    19	  message: string;
+    20	};
+    21	
+    22	export type ValidateResponse = {
+    23	  issues?: ValidationIssue[] | null;
+    24	};
+    25	
+    26	export function validationIsOK(validation: ValidateResponse): boolean {
+    27	  return !(validation.issues ?? []).some((issue) => issue.severity === "error");
+    28	}
+    29	
+    30	export type ProjectRequest = {
+    31	  path?: string;
+    32	  source?: string;
+    33	  sourceKind?: string;
+    34	};
+    35	
+    36	async function postJson<T>(path: string, payload: unknown): Promise<T> {
+    37	  const response = await fetch(path, {
+    38	    method: "POST",
+    39	    headers: { "Content-Type": "application/json" },
+    40	    body: JSON.stringify(payload),
+    41	  });
+    42	  const body = (await response.json()) as unknown;
+    43	  if (!response.ok) {
+    44	    throw new Error(`HTTP ${response.status}: ${JSON.stringify(body)}`);
+    45	  }
+    46	  return body as T;
+    47	}
+    48	
+    49	export async function getHealth(): Promise<HealthResponse> {
+    50	  const response = await fetch("/api/workbench/health");
+    51	  const body = (await response.json()) as unknown;
+    52	  if (!response.ok) {
+    53	    throw new Error(`HTTP ${response.status}: ${JSON.stringify(body)}`);
+    54	  }
+    55	  return body as HealthResponse;
+    56	}
+    57	
+    58	export function validateProject(request: ProjectRequest): Promise<ValidateResponse> {
+    59	  return postJson<ValidateResponse>("/api/workbench/projects/validate", request);
+    60	}
+    61	
+    62	export function getProjectStatus(request: ProjectRequest): Promise<StatusSummary> {
+    63	  return postJson<StatusSummary>("/api/workbench/projects/status", request);
+    64	}
+
+## Frontend REPL API client
+     1	import { create, fromJson, toJson, type JsonValue } from "@bufbuild/protobuf";
+     2	import {
+     3	  BindingsResponseSchema,
+     4	  CreateSessionResponseSchema,
+     5	  DocsResponseSchema,
+     6	  EvaluateRequestSchema,
+     7	  EvaluateResponseSchema,
+     8	  ExportSessionResponseSchema,
+     9	  GetSessionResponseSchema,
+    10	  HistoryResponseSchema,
+    11	  ListSessionsResponseSchema,
+    12	  RestoreSessionResponseSchema,
+    13	  type BindingsResponse,
+    14	  type CreateSessionResponse,
+    15	  type DocsResponse,
+    16	  type EvaluateResponse,
+    17	  type ExportSessionResponse,
+    18	  type GetSessionResponse,
+    19	  type HistoryResponse,
+    20	  type ListSessionsResponse,
+    21	  type RestoreSessionResponse,
+    22	} from "replapi-types";
+    23	
+    24	export class ApiError extends Error {
+    25	  constructor(
+    26	    message: string,
+    27	    readonly status: number,
+    28	    readonly body: unknown,
+    29	  ) {
+    30	    super(message);
+    31	    this.name = "ApiError";
+    32	  }
+    33	}
+    34	
+    35	async function readJson(response: Response): Promise<unknown> {
+    36	  const text = await response.text();
+    37	  if (text.length === 0) {
+    38	    return undefined;
+    39	  }
+    40	  return JSON.parse(text) as unknown;
+    41	}
+    42	
+    43	async function expectJson(response: Response): Promise<unknown> {
+    44	  const body = await readJson(response);
+    45	  if (!response.ok) {
+    46	    throw new ApiError(`HTTP ${response.status}`, response.status, body);
+    47	  }
+    48	  return body;
+    49	}
+    50	
+    51	export async function listSessions(): Promise<ListSessionsResponse> {
+    52	  const response = await fetch("/api/sessions");
+    53	  const body = await expectJson(response);
+    54	  return fromJson(ListSessionsResponseSchema, body as JsonValue);
+    55	}
+    56	
+    57	export async function createSession(): Promise<CreateSessionResponse> {
+    58	  const response = await fetch("/api/sessions", { method: "POST" });
+    59	  const body = await expectJson(response);
+    60	  return fromJson(CreateSessionResponseSchema, body as JsonValue);
+    61	}
+    62	
+    63	export async function getSession(sessionId: string): Promise<GetSessionResponse> {
+    64	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`);
+    65	  const body = await expectJson(response);
+    66	  return fromJson(GetSessionResponseSchema, body as JsonValue);
+    67	}
+    68	
+    69	export async function evaluateSource(sessionId: string, source: string): Promise<EvaluateResponse> {
+    70	  const request = create(EvaluateRequestSchema, { schemaVersion: 1, source });
+    71	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/evaluate`, {
+    72	    method: "POST",
+    73	    headers: { "Content-Type": "application/json" },
+    74	    body: JSON.stringify(toJson(EvaluateRequestSchema, request)),
+    75	  });
+    76	  const body = await expectJson(response);
+    77	  return fromJson(EvaluateResponseSchema, body as JsonValue);
+    78	}
+    79	
+    80	export async function restoreSession(sessionId: string): Promise<RestoreSessionResponse> {
+    81	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/restore`, { method: "POST" });
+    82	  const body = await expectJson(response);
+    83	  return fromJson(RestoreSessionResponseSchema, body as JsonValue);
+    84	}
+    85	
+    86	export async function getHistory(sessionId: string): Promise<HistoryResponse> {
+    87	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/history`);
+    88	  const body = await expectJson(response);
+    89	  return fromJson(HistoryResponseSchema, body as JsonValue);
+    90	}
+    91	
+    92	export async function getBindings(sessionId: string): Promise<BindingsResponse> {
+    93	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/bindings`);
+    94	  const body = await expectJson(response);
+    95	  return fromJson(BindingsResponseSchema, body as JsonValue);
+    96	}
+    97	
+    98	export async function getDocs(sessionId: string): Promise<DocsResponse> {
+    99	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/docs`);
+   100	  const body = await expectJson(response);
+   101	  return fromJson(DocsResponseSchema, body as JsonValue);
+   102	}
+   103	
+   104	export async function exportSession(sessionId: string): Promise<ExportSessionResponse> {
+   105	  const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/export`);
+   106	  const body = await expectJson(response);
+   107	  return fromJson(ExportSessionResponseSchema, body as JsonValue);
+   108	}
+
+## Experiment JS runner
+     1	package experimentjs
+     2	
+     3	import (
+     4		"context"
+     5		"fmt"
+     6		"os"
+     7		"path/filepath"
+     8		"strings"
+     9	
+    10		"github.com/dop251/goja"
+    11		"github.com/go-go-golems/go-go-goja/pkg/engine"
+    12		"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
+    13		_ "github.com/go-go-golems/researchctl/pkg/gojamodules/codesign"
+    14	)
+    15	
+    16	type Options struct {
+    17		EntryPath string
+    18		OutDir    string
+    19		Events    bool
+    20		ProjectID string
+    21		RunID     string
+    22		Strict    bool
+    23	}
+    24	
+    25	type RuntimeContext struct {
+    26		Entry     string `json:"entry" yaml:"entry"`
+    27		Out       string `json:"out" yaml:"out"`
+    28		Events    bool   `json:"events" yaml:"events"`
+    29		ProjectID string `json:"projectId,omitempty" yaml:"projectId,omitempty"`
+    30		RunID     string `json:"runId,omitempty" yaml:"runId,omitempty"`
+    31		Strict    bool   `json:"strict,omitempty" yaml:"strict,omitempty"`
+    32	}
+    33	
+    34	type Result struct {
+    35		Entry               string         `json:"entry" yaml:"entry"`
+    36		Out                 string         `json:"out" yaml:"out"`
+    37		ProgramManifestPath string         `json:"programManifestPath,omitempty" yaml:"programManifestPath,omitempty"`
+    38		Context             RuntimeContext `json:"context" yaml:"context"`
+    39	}
+    40	
+    41	func RunFile(ctx context.Context, opts Options) (*Result, error) {
+    42		entry, err := filepath.Abs(opts.EntryPath)
+    43		if err != nil {
+    44			return nil, fmt.Errorf("resolve experiment path: %w", err)
+    45		}
+    46		if strings.ToLower(filepath.Ext(entry)) != ".js" {
+    47			return nil, fmt.Errorf("codesign experiment runner only accepts .js files, got %q", filepath.Ext(entry))
+    48		}
+    49		if _, err := os.Stat(entry); err != nil {
+    50			return nil, fmt.Errorf("experiment script not found %q: %w", entry, err)
+    51		}
+    52		out := strings.TrimSpace(opts.OutDir)
+    53		if out == "" {
+    54			out = "."
+    55		}
+    56		absOut, err := filepath.Abs(out)
+    57		if err != nil {
+    58			return nil, fmt.Errorf("resolve output directory: %w", err)
+    59		}
+    60		runtimeCtx := RuntimeContext{Entry: filepath.ToSlash(entry), Out: filepath.ToSlash(absOut), Events: opts.Events, ProjectID: opts.ProjectID, RunID: opts.RunID, Strict: opts.Strict}
+    61	
+    62		requireOpt, err := engine.RequireOptionWithModuleRootsFromScript(entry, engine.DefaultModuleRootsOptions())
+    63		if err != nil {
+    64			return nil, fmt.Errorf("resolve module roots from experiment %q: %w", entry, err)
+    65		}
+    66		factory, err := engine.NewRuntimeFactoryBuilder().
+    67			WithRequireOptions(requireOpt).
+    68			UseModuleMiddleware(engine.MiddlewareOnly("codesign")).
+    69			WithRuntimeInitializers(contextInitializer{ctx: runtimeCtx}).
+    70			Build()
+    71		if err != nil {
+    72			return nil, fmt.Errorf("build experiment runtime: %w", err)
+    73		}
+    74		rt, err := factory.NewRuntime(engine.WithStartupContext(ctx), engine.WithLifetimeContext(ctx))
+    75		if err != nil {
+    76			return nil, fmt.Errorf("create experiment runtime: %w", err)
+    77		}
+    78		defer func() { _ = rt.Close(context.Background()) }()
+    79	
+    80		var registeredSources []string
+    81		var registeredCallbacks []artifacts.CallbackSource
+    82		_, err = rt.Owner.Call(ctx, "codesign.experiment.run", func(_ context.Context, vm *goja.Runtime) (any, error) {
+    83			if _, err := rt.Require.Require(entry); err != nil {
+    84				return nil, err
+    85			}
+    86			registeredSources = exportStringSlice(vm, "__codesignRegisteredSources")
+    87			registeredCallbacks = exportCallbackSources(vm, "__codesignRegisteredCallbackSources")
+    88			return nil, nil
+    89		})
+    90		if err != nil {
+    91			return nil, fmt.Errorf("run experiment script %s: %w", entry, err)
+    92		}
+    93		programManifestPath, err := writeProgramManifest(absOut, entry, registeredSources, registeredCallbacks)
+    94		if err != nil {
+    95			return nil, err
+    96		}
+    97		return &Result{Entry: filepath.ToSlash(entry), Out: filepath.ToSlash(absOut), ProgramManifestPath: programManifestPath, Context: runtimeCtx}, nil
+    98	}
+    99	
+   100	func writeProgramManifest(outDir, entry string, registeredSources []string, callbacks []artifacts.CallbackSource) (string, error) {
+   101		entryRef, err := artifacts.SourceRefForPath(entry)
+   102		if err != nil {
+   103			return "", err
+   104		}
+   105		sources := make([]artifacts.SourceRef, 0, len(registeredSources))
+   106		seen := map[string]struct{}{entryRef.Path: {}}
+   107		for _, source := range registeredSources {
+   108			resolved, err := resolveSourcePath(entry, source)
+   109			if err != nil {
+   110				return "", err
+   111			}
+   112			ref, err := artifacts.SourceRefForPath(resolved)
+   113			if err != nil {
+   114				return "", err
+   115			}
+   116			if _, ok := seen[ref.Path]; ok {
+   117				continue
+   118			}
+   119			seen[ref.Path] = struct{}{}
+   120			sources = append(sources, ref)
+   121		}
+   122		manifest := artifacts.ProgramManifest{
+   123			SchemaVersion: artifacts.ManifestSchemaVersion,
+   124			Kind:          artifacts.ProgramManifestKind,
+   125			Entry:         entryRef,
+   126			LocalSources:  sources,
+   127			Runtime:       artifacts.RuntimeRef{Command: "researchctl experiment run", SelectedModules: []string{"codesign"}},
+   128			Callbacks:     dedupeCallbacks(callbacks),
+   129		}
+   130		rel := filepath.ToSlash(filepath.Join("program", "program_manifest.yaml"))
+   131		path := filepath.Join(outDir, filepath.FromSlash(rel))
+   132		if err := artifacts.WriteProgramManifest(path, manifest); err != nil {
+   133			return "", err
+   134		}
+   135		return rel, nil
+   136	}
+   137	
+   138	func resolveSourcePath(entry, source string) (string, error) {
+   139		if strings.TrimSpace(source) == "" {
+   140			return "", fmt.Errorf("registered source path is empty")
+   141		}
+   142		if filepath.IsAbs(source) {
+   143			return filepath.Clean(source), nil
+   144		}
+   145		cwdCandidate, err := filepath.Abs(source)
+   146		if err == nil {
+   147			if _, statErr := os.Stat(cwdCandidate); statErr == nil {
+   148				return cwdCandidate, nil
+   149			}
+   150		}
+   151		entryCandidate := filepath.Join(filepath.Dir(entry), source)
+   152		if _, err := os.Stat(entryCandidate); err != nil {
+   153			return "", fmt.Errorf("registered source %q not found relative to cwd or entry dir: %w", source, err)
+   154		}
+   155		return filepath.Clean(entryCandidate), nil
+   156	}
+   157	
+   158	func dedupeCallbacks(in []artifacts.CallbackSource) []artifacts.CallbackSource {
+   159		out := make([]artifacts.CallbackSource, 0, len(in))
+   160		seen := map[string]struct{}{}
+   161		for _, cb := range in {
+   162			key := cb.Kind + "\x00" + cb.ID + "\x00" + cb.Source
+   163			if _, ok := seen[key]; ok {
+   164				continue
+   165			}
+   166			seen[key] = struct{}{}
+   167			out = append(out, cb)
+   168		}
+   169		return out
+   170	}
+   171	
+   172	func exportStringSlice(vm *goja.Runtime, name string) []string {
+   173		value := vm.Get(name)
+   174		if value == nil || goja.IsUndefined(value) || goja.IsNull(value) {
+   175			return nil
+   176		}
+   177		var out []string
+   178		if err := vm.ExportTo(value, &out); err != nil {
+   179			return nil
+   180		}
+   181		return out
+   182	}
+   183	
+   184	func exportCallbackSources(vm *goja.Runtime, name string) []artifacts.CallbackSource {
+   185		value := vm.Get(name)
+   186		if value == nil || goja.IsUndefined(value) || goja.IsNull(value) {
+   187			return nil
+   188		}
+   189		var out []artifacts.CallbackSource
+   190		if err := vm.ExportTo(value, &out); err != nil {
+   191			return nil
+   192		}
+   193		return out
+   194	}
+   195	
+   196	type contextInitializer struct {
+   197		ctx RuntimeContext
+   198	}
+   199	
+   200	func (i contextInitializer) ID() string { return "codesign-experiment-context" }
+   201	
+   202	func (i contextInitializer) InitRuntime(ctx *engine.RuntimeInitializationContext) error {
+   203		if ctx == nil || ctx.VM == nil {
+   204			return fmt.Errorf("runtime initialization context is nil")
+   205		}
+   206		value := map[string]any{
+   207			"entry":  i.ctx.Entry,
+   208			"out":    i.ctx.Out,
+   209			"events": i.ctx.Events,
+   210			"strict": i.ctx.Strict,
+   211		}
+   212		if i.ctx.ProjectID != "" {
+   213			value["projectId"] = i.ctx.ProjectID
+   214		}
+   215		if i.ctx.RunID != "" {
+   216			value["runId"] = i.ctx.RunID
+   217		}
+   218		return ctx.VM.Set("__codesignContext", value)
+   219	}
+
+## Experiment CLI run command
+     1	package cmds
+     2	
+     3	import (
+     4		"fmt"
+     5	
+     6		"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
+     7		"github.com/go-go-golems/researchctl/pkg/codesign/experimentjs"
+     8		"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
+     9		"github.com/go-go-golems/researchctl/pkg/research/projectio"
+    10		"github.com/spf13/cobra"
+    11	)
+    12	
+    13	func NewExperimentCommand() *cobra.Command {
+    14		cmd := &cobra.Command{Use: "experiment", Short: "Run and import CPU/GPU codesign experiments"}
+    15		cmd.AddCommand(NewExperimentRunCommand())
+    16		cmd.AddCommand(NewExperimentImportManifestCommand())
+    17		return cmd
+    18	}
+    19	
+    20	func NewExperimentRunCommand() *cobra.Command {
+    21		var outDir string
+    22		var output string
+    23		var writeEvents bool
+    24		var runID string
+    25		var projectID string
+    26		var strict bool
+    27		cmd := &cobra.Command{
+    28			Use:   "run <experiment.js>",
+    29			Short: "Run a JavaScript codesign experiment program",
+    30			Args:  cobra.ExactArgs(1),
+    31			RunE: func(cmd *cobra.Command, args []string) error {
+    32				result, err := experimentjs.RunFile(cmd.Context(), experimentjs.Options{
+    33					EntryPath: args[0],
+    34					OutDir:    outDir,
+    35					Events:    writeEvents,
+    36					ProjectID: projectID,
+    37					RunID:     runID,
+    38					Strict:    strict,
+    39				})
+    40				if err != nil {
+    41					return err
+    42				}
+    43				return writeOutput(cmd.OutOrStdout(), output, result)
+    44			},
+    45		}
+    46		cmd.Flags().StringVar(&outDir, "out", ".", "Output root directory for experiment artifacts")
+    47		cmd.Flags().StringVarP(&output, "output", "o", "yaml", "Output format: json or yaml")
+    48		cmd.Flags().BoolVar(&writeEvents, "events", false, "Write full events trace")
+    49		cmd.Flags().StringVar(&runID, "run-id", "", "Optional run ID hint exposed to the JavaScript runtime context")
+    50		cmd.Flags().StringVar(&projectID, "project-id", "", "Optional project ID recorded by experiment scripts when writing artifacts")
+    51		cmd.Flags().BoolVar(&strict, "strict", false, "Expose strict mode in the JavaScript runtime context")
+    52		return cmd
+    53	}
+    54	
+    55	func NewExperimentImportManifestCommand() *cobra.Command {
+    56		var output string
+    57		var dryRun bool
+    58		cmd := &cobra.Command{
+    59			Use:   "import-manifest <project> <manifest>",
+    60			Short: "Plan research graph patches from a generated codesign run manifest",
+    61			Args:  cobra.ExactArgs(2),
+    62			RunE: func(cmd *cobra.Command, args []string) error {
+    63				if !dryRun {
+    64					return fmt.Errorf("import-manifest only supports --dry-run in this phase")
+    65				}
+    66				project, err := projectio.LoadProject(cmd.Context(), args[0])
+    67				if err != nil {
+    68					return err
+    69				}
+    70				manifest, err := artifacts.ReadManifest(args[1])
+    71				if err != nil {
+    72					return err
+    73				}
+    74				plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: args[1]})
+    75				if err != nil {
+    76					return err
+    77				}
+    78				return writeOutput(cmd.OutOrStdout(), output, plan)
+    79			},
+    80		}
+    81		cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview graph patches without mutating the project")
+    82		cmd.Flags().StringVarP(&output, "output", "o", "json", "Output format: json or yaml")
+    83		return cmd
+    84	}
+
+## Representative experiment using context and helper require
+     1	/**
+     2	 * ============================================================================
+     3	 * EXPERIMENT: ch10-pipelined-overlap — Intra-kernel pipelining (double buffering)
+     4	 * ============================================================================
+     5	 *
+     6	 * BOOK: AI Systems Performance Engineering (Fregly, O'Reilly 2025), Chapter 10.
+     7	 * CATALOG ID: P1 (RESEARCHCTL-005, doc 01, "Chapter 10 — extension experiments").
+     8	 *
+     9	 * ----------------------------------------------------------------------------
+    10	 * HYPOTHESIS
+    11	 * ----------------------------------------------------------------------------
+    12	 * A two-stage producer-consumer pipeline "hides DRAM latency with ongoing
+    13	 * computations": the load of tile N+1 overlaps the compute of tile N. Under an
+    14	 * overlap model where duration = setup + max(transfer, compute), latency is
+    15	 * lower than the serial model (duration = setup + transfer + compute), and the
+    16	 * speedup over serial is largest when transfer and compute are balanced and
+    17	 * vanishes when one term dominates.
+    18	 *
+    19	 * ----------------------------------------------------------------------------
+    20	 * WHY THIS NEEDS A CUSTOM DEVICE (not built-in)
+    21	 * ----------------------------------------------------------------------------
+    22	 * The built-in bandwidth_device SUMS transfer and compute:
+    23	 *     duration = setupNs + ceil(bytes/bw) + ceil(cu/speed)        (serial)
+    24	 * It can show which term DOMINATES but not the SPEEDUP from overlapping them.
+    25	 * Overlap requires max(transfer, compute), not their sum. This experiment uses
+    26	 * a JS callback device (lib/devices.js pipelinedDevice) that implements:
+    27	 *     duration = setupNs + max(transfer, compute)                  (overlap)
+    28	 * This is the pipelined_device formula requested in RESEARCHCTL-003 D4, here
+    29	 * prototyped in JS to validate the formula before any Go promotion.
+    30	 *
+    31	 * ----------------------------------------------------------------------------
+    32	 * WHAT IT TESTS
+    33	 * ----------------------------------------------------------------------------
+    34	 * 1. Does the overlap model produce lower latency than the serial model for the
+    35	 *    same device parameters and workload? (yes, expected)
+    36	 * 2. Does the speedup (serial/overlap) grow as transfer and compute balance,
+    37	 *    peaking near a 1:1 ratio, and shrink toward 1.0 as one term dominates?
+    38	 *    (yes, expected — this is the signature of overlap)
+    39	 *
+    40	 * ----------------------------------------------------------------------------
+    41	 * HOW IT WORKS
+    42	 * ----------------------------------------------------------------------------
+    43	 * Two single-device runs are built with identical speed/bandwidth and an
+    44	 * identical single-stage workload:
+    45	 *   - serial0:   bandwidth_device   (built-in, sums transfer+compute)
+    46	 *   - pipe0:     jsDevice           (pipelinedDevice, max(transfer,compute))
+    47	 * The transfer/compute balance is swept by varying computeUnits against a fixed
+    48	 * bytesIn, so arithmetic intensity (computeUnits/bytesIn) moves across the
+    49	 * roofline ridge. At each point we record p95 latency for both models and the
+    50	 * speedup serial/overlap.
+    51	 *
+    52	 * Device params: speed=20, bandwidthBytesPerNs=8, setupNs=0  -> ridge at AI=2.5
+    53	 * Workload: fixed, count=50, interarrivalNs=0 (closed batch; we measure per-task
+    54	 * latency, not queueing, by keeping one in-flight at a time via interarrival 0
+    55	 * and single device).
+    56	 *
+    57	 * ----------------------------------------------------------------------------
+    58	 * EXPECTED RESULT
+    59	 * ----------------------------------------------------------------------------
+    60	 * - overlap latency <= serial latency at every point (max <= sum always).
+    61	 * - speedup is minimal when AI is far from 2.5 (one term dominates; max≈sum).
+    62	 * - speedup is maximal near AI=2.5 (transfer≈compute; sum=2x the dominant term
+    63	 *   while max=that term, so speedup approaches 2.0).
+    64	 *
+    65	 * ----------------------------------------------------------------------------
+    66	 * USE OF THE RESULT
+    67	 * ----------------------------------------------------------------------------
+    68	 * Validates the pipelined_device formula as a faithful model of chapter-10
+    69	 * double-buffering. If validated, the formula is a candidate for Go promotion
+    70	 * (RESEARCHCTL-003 D4) so it becomes available to YAML+CLI, not just workbench
+    71	 * scripts. Until validated, JS is the correct medium (the formula is the thing
+    72	 * under test — promoting it prematurely would freeze an unverified model).
+    73	 *
+    74	 * ----------------------------------------------------------------------------
+    75	 * RUN
+    76	 * ----------------------------------------------------------------------------
+    77	 *   ./dist/researchctl-jsverbs run experiments-js/ch10-pipelining/pipelined-overlap.js
+    78	 * Artifacts are written to /tmp/researchctl-js-first/ch10-pipelined-overlap.
+    79	 *
+    80	 * ----------------------------------------------------------------------------
+    81	 * ARTIFACTS / PROVENANCE
+    82	 * ----------------------------------------------------------------------------
+    83	 * Files are written by codesign.writeArtifacts (Go-side; no fs/path in the JS
+    84	 * runtime). Provenance: the experiment source is this file + lib/devices.js;
+    85	 * configHash on each manifest content-addresses the normalized run spec. A full
+    86	 * program-manifest (script+helper hashes) is a follow-up (RESEARCHCTL-008 §9).
+    87	 * ============================================================================
+    88	 */
+    89	
+    90	const codesign = require("codesign");
+    91	const { pipelinedDevice } = require("../lib/devices");
+    92	
+    93	const EXPERIMENT_ID = "EXP-CH10-P1-PIPELINE";
+    94	const CTX = codesign.context();
+    95	const OUT = CTX.out || "/tmp/researchctl-js-first/ch10-pipelined-overlap";
+    96	const EVENTS = CTX.events === undefined ? true : CTX.events;
+    97	const PROJECT_ID = CTX.projectId || "RESEARCHCTL-008";
+    98	const SPEED = 20;
+    99	const BANDWIDTH = 8;          // bytes/ns -> roofline ridge at AI = speed/bw = 2.5
+   100	const SETUP_NS = 0;
+   101	const COUNT = 50;
+   102	const BYTES_IN = 1000;        // fixed; sweeping computeUnits moves AI
+   103	const COMPUTE_UNITS_SWEEP = [200, 500, 1000, 2000, 4000, 8000];
+   104	
+   105	function metric(result, id) {
+   106	  const m = result.metrics.find(x => x.id === id);
+   107	  return m ? m.value : null;
+   108	}
+   109	
+   110	function buildSerialRun(name, runId, computeUnits) {
+   111	  return codesign.runSpec(name)
+   112	    .experiment(EXPERIMENT_ID)
+   113	    .backend("cpu-sim")
+   114	    .topology(t => t.bandwidthDevice("serial0", {
+   115	      speed: SPEED, bandwidthBytesPerNs: BANDWIDTH, setupNs: SETUP_NS,
+   116	    }))
+   117	    .workload(w => w
+   118	      .fixed({ count: COUNT, interarrivalNs: 0 })
+   119	      .stage("infer", {
+   120	        computeUnits,
+   121	        bytesIn: BYTES_IN,
+   122	        supportedDevices: ["serial0"],
+   123	      }))
+   124	    .policy("first_available")
+   125	    .metrics(m => m.latencyP95("lat").deviceUtilization("util"));
+   126	}
+   127	
+   128	function buildPipelinedRun(name, runId, computeUnits) {
+   129	  return codesign.runSpec(name)
+   130	    .experiment(EXPERIMENT_ID)
+   131	    .backend("cpu-sim")
+   132	    .topology(t => t.use(pipelinedDevice("pipe0", {
+   133	      speed: SPEED, bandwidthBytesPerNs: BANDWIDTH, setupNs: SETUP_NS,
+   134	    })))
+   135	    .workload(w => w
+   136	      .fixed({ count: COUNT, interarrivalNs: 0 })
+   137	      .stage("infer", {
+   138	        computeUnits,
+   139	        bytesIn: BYTES_IN,
+   140	        supportedDevices: ["pipe0"],
+   141	      }))
+   142	    .policy("first_available")
+   143	    .metrics(m => m.latencyP95("lat").deviceUtilization("util"));
+   144	}
+   145	
+   146	function main() {
+   147	  const rows = [];
+   148	  for (const cu of COMPUTE_UNITS_SWEEP) {
+   149	    const ai = cu / BYTES_IN; // arithmetic intensity
+   150	
+   151	    const serialRun = buildSerialRun(`serial AI=${ai}`, `serial-${cu}`, cu);
+   152	    const pipeRun = buildPipelinedRun(`pipeline AI=${ai}`, `pipe-${cu}`, cu);
+   153	
+   154	    const serialRes = serialRun.run({ runId: `serial-${cu}` });
+   155	    const pipeRes = pipeRun.run({ runId: `pipe-${cu}` });
+   156	
+   157	    const serialLat = metric(serialRes, "lat");
+   158	    const pipeLat = metric(pipeRes, "lat");
+   159	    const speedup = serialLat / pipeLat;
+   160	
+   161	    // Write artifacts for each run (last sweep point written; earlier ones
+   162	    // overwrite the same experiment dir — keep events for the final point).
+   163	    if (cu === COMPUTE_UNITS_SWEEP[COMPUTE_UNITS_SWEEP.length - 1]) {
+   164	      codesign.writeArtifacts(serialRun, serialRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+   165	      codesign.writeArtifacts(pipeRun, pipeRes, { out: OUT, events: EVENTS, projectId: PROJECT_ID });
+   166	    }
+   167	
+   168	    rows.push({
+   169	      computeUnits: cu,
+   170	      arithmeticIntensity: ai,
+   171	      serialLatencyP95: serialLat,
+   172	      pipelinedLatencyP95: pipeLat,
+   173	      speedup: Number(speedup.toFixed(4)),
+   174	      regime: Math.ceil(cu / SPEED) > Math.ceil(BYTES_IN / BANDWIDTH) ? "compute-bound" : "memory-bound",
+   175	    });
+   176	  }
+   177	
+   178	  // Analytic prediction: at the ridge (AI=2.5, cu=2500) transfer==compute,
+   179	  // so serial = 2*term, overlap = term, speedup -> 2.0.
+   180	  const summary = {
+
+## Shared helper provenance
+     1	/**
+     2	 * devices.js — reusable jsDevice topology fragments for codesign experiments.
+     3	 *
+     4	 * These fragments define custom device timing formulas as JavaScript callback
+     5	 * devices through codesign.jsDevice(...). They are the JS-first mechanism for
+     6	 * modeling GPU performance concepts that the built-in Go devices
+     7	 * (simple_device, bandwidth_device) cannot express, WITHOUT requiring a Go
+     8	 * recompile. Each fragment returns a topology-builder function suitable for
+     9	 * .use(...) on a TopologyBuilder.
+    10	 *
+    11	 * Runtime constraints (verified by RESEARCHCTL-008 probe):
+    12	 *   - The xgoja host exposes only: Math, JSON, console, require (relative + the
+    13	 *     "researchctl"/"codesign" native modules). There is NO fs, path, process,
+    14	 *     or crypto. All file output happens through codesign.writeArtifacts (Go).
+    15	 *   - Callback devices MUST be deterministic (no Date.now(), no Math.random()
+    16	 *     without a seed) so that artifacts are reproducible and configHash is stable.
+    17	 *
+    18	 * Convention for every fragment:
+    19	 *   function <name>Device(id, cfg)  ->  (topologyBuilder) => void
+    20	 *   cfg carries the device parameters (speed, bandwidthBytesPerNs, setupNs, ...).
+    21	 *   The fragment reads task fields (computeUnits, bytesIn, bytesOut) and any
+    22	 *   stage metadata the simulator copies into task.config (accessPattern, stride,
+    23	 *   divergenceFactor, branchCount, mathCycles, memoryBytes).
+    24	 */
+    25	
+    26	const codesign = require("codesign");
+    27	const SOURCE = "../lib/devices.js";
+    28	codesign.registerSource(SOURCE);
+    29	
+    30	function registerDeviceCallback(id, fnName) {
+    31	  codesign.registerCallbackSource("device", id, `${SOURCE}:${fnName}`);
+    32	}
+    33	
+    34	/**
+    35	 * pipelinedDevice — models transfer/compute overlap (chapter 10/11).
+    36	 *
+    37	 * Built-in bandwidth_device:  duration = setup + transfer + compute   (serial sum)
+    38	 * This device:                duration = setup + max(transfer, compute) (overlap)
+    39	 *
+    40	 * The overlap model hides DRAM latency behind ongoing compute, which is the
+    41	 * central claim of intra-kernel double-buffered pipelines (P1) and cross-stream
+    42	 * cudaStream overlap (S2). The speedup over the serial model is largest when
+    43	 * transfer and compute are balanced and vanishes when one dominates.
+    44	 *
+    45	 * @param {string} id - stable device id used by stages and events
+    46	 * @param {object} cfg - { speed, bandwidthBytesPerNs, setupNs? }
+    47	 * @returns {(t) => void} topology fragment
+    48	 */
+    49	function pipelinedDevice(id, cfg) {
+    50	  registerDeviceCallback(id, "pipelinedDevice");
+    51	  const speed = cfg.speed;
+    52	  const bandwidthBytesPerNs = cfg.bandwidthBytesPerNs;
+    53	  const setupNs = cfg.setupNs || 0;
+    54	  return t => t.jsDevice(id, (phase, task, state, fallback) => {
+    55	    const transfer = Math.ceil((task.bytesIn + task.bytesOut) / bandwidthBytesPerNs);
+    56	    const compute = Math.ceil(task.computeUnits / speed);
+    57	    const duration = setupNs + Math.max(transfer, compute);
+    58	    return {
+    59	      startNs: fallback.startNs,
+    60	      durationNs: duration,
+    61	      finishNs: fallback.startNs + duration,
+    62	      score: fallback.startNs + duration,
+    63	    };
+    64	  }, cfg);
+    65	}
+    66	
+    67	/**
+    68	 * divergenceDevice — models warp divergence (chapter 8).
+    69	 *
+    70	 * Built-in devices use raw computeUnits. This device inflates compute by a
+    71	 * divergence factor (read from task.config.divergenceFactor), modeling the
+    72	 * serial execution of divergent branch paths. A 50/50 if/else ≈ factor 2.0,
+    73	 * which roughly halves throughput.
+    74	 *
+    75	 * @param {string} id
+    76	 * @param {object} cfg - { speed, setupNs? }
+    77	 * @returns {(t) => void} topology fragment
+    78	 */
+    79	function divergenceDevice(id, cfg) {
+    80	  registerDeviceCallback(id, "divergenceDevice");
+    81	  const speed = cfg.speed;
+    82	  const setupNs = cfg.setupNs || 0;
+    83	  return t => t.jsDevice(id, (phase, task, state, fallback) => {
+    84	    const factor = (task.config && task.config.divergenceFactor) || 1;
+    85	    const effectiveCompute = task.computeUnits * factor;
+    86	    const duration = setupNs + Math.ceil(effectiveCompute / speed);
+    87	    return {
+    88	      startNs: fallback.startNs,
+    89	      durationNs: duration,
+    90	      finishNs: fallback.startNs + duration,
+    91	      score: fallback.startNs + duration,
+    92	    };
+    93	  }, cfg);
+    94	}
+    95	
+    96	/**
+    97	 * accessPatternDevice — models memory access efficiency (chapter 7).
+    98	 *
+    99	 * Built-in bandwidth_device uses raw bytes. This device inflates the effective
+   100	 * transferred bytes by a waste factor derived from the access pattern (read
+   101	 * from task.config.accessPattern / task.config.stride): coalesced=1, strided≈stride,
+   102	 * random=higher. Models the bandwidth waste from uncoalesced loads.
+   103	 *
+   104	 * @param {string} id
+   105	 * @param {object} cfg - { speed, bandwidthBytesPerNs, setupNs?, randomFactor? }
+   106	 * @returns {(t) => void} topology fragment
+   107	 */
+   108	function accessPatternDevice(id, cfg) {
+   109	  registerDeviceCallback(id, "accessPatternDevice");
+   110	  const speed = cfg.speed;
+   111	  const bandwidthBytesPerNs = cfg.bandwidthBytesPerNs;
+   112	  const setupNs = cfg.setupNs || 0;
+   113	  const randomFactor = cfg.randomFactor || 4;
+   114	  return t => t.jsDevice(id, (phase, task, state, fallback) => {
+   115	    const pattern = (task.config && task.config.accessPattern) || "coalesced";
+   116	    const stride = (task.config && task.config.stride) || 1;
+   117	    const waste = pattern === "random" ? randomFactor
+   118	      : pattern === "strided" ? Math.max(1, stride)
+   119	      : 1;
+   120	    const effectiveBytes = (task.bytesIn + task.bytesOut) * waste;
+   121	    const transfer = Math.ceil(effectiveBytes / bandwidthBytesPerNs);
+   122	    const compute = Math.ceil(task.computeUnits / speed);
+   123	    const duration = setupNs + transfer + compute;
+   124	    return {
+   125	      startNs: fallback.startNs,
+   126	      durationNs: duration,
+   127	      finishNs: fallback.startNs + duration,
+   128	      score: fallback.startNs + duration,
+   129	    };
+   130	  }, cfg);
+   131	}
+   132	
+   133	/**
+   134	 * reuseAmplifierDevice — models thread-block-cluster multicast reuse (chapter 10 P3).
+   135	 *
+   136	 * Divides effective transferred bytes by a reuse factor, modeling the DSMEM
+   137	 * multicast traffic reduction (up to 4x for a 2x2 cluster).
+   138	 *
+   139	 * @param {string} id
+   140	 * @param {object} cfg - { speed, bandwidthBytesPerNs, setupNs?, reuseFactor? }
+
+## Existing experiment catalog
+experiments-js/ch05-storage/e2-offload-breakeven.js
+experiments-js/ch05-storage/e3-storage-starvation.js
+experiments-js/ch05-storage/e4-gds-bounce.js
+experiments-js/ch05-storage/e5-compression-tradeoff.js
+experiments-js/ch05-storage/e6-policy-comparison.js
+experiments-js/ch05-storage/e7-striping.js
+experiments-js/ch06-roofline/e1-roofline-sweep.js
+experiments-js/ch07-memory-access/e9-access-patterns.js
+experiments-js/ch08-warp-divergence/e10-warp-divergence.js
+experiments-js/ch08-warp-divergence/e11-ilp-overlap.js
+experiments-js/ch09-arithmetic-intensity/batching.js
+experiments-js/ch09-arithmetic-intensity/kernel-fusion.js
+experiments-js/ch09-arithmetic-intensity/mixed-precision.js
+experiments-js/ch09-arithmetic-intensity/recompute-vs-load.js
+experiments-js/ch09-arithmetic-intensity/structured-sparsity.js
+experiments-js/ch10-pipelining/pipelined-overlap.js
+experiments-js/ch11-streams/cross-stream-overlap.js
+experiments-js/ch12-launch-overhead/cuda-graph-overhead.js
+experiments-js/ch12-launch-overhead/roofline-guided-scheduling.js
+experiments-js/ch15-parallelism/p1-tensor-parallelism.js
+experiments-js/ch15-parallelism/p2-pipeline-parallelism.js
+experiments-js/ch15-parallelism/p3-data-parallelism.js
+experiments-js/ch15-parallelism/p4-expert-parallelism.js
+experiments-js/ch15-parallelism/r1-routing-policies.js
+experiments-js/ch15-parallelism/sd1-speculative-decoding.js
+experiments-js/ch17-disaggregation/d1-disaggregated-pd.js
+experiments-js/ch17-disaggregation/d2-pool-sizing.js
+experiments-js/ch17-disaggregation/d3-batching.js
+experiments-js/ch17-disaggregation/d4-head-of-line-blocking.js
+experiments-js/ch18-kv-cache/a3-admission-control.js
+experiments-js/ch18-kv-cache/c1c2-kv-tiering-transfer.js
+experiments-js/ch18-kv-cache/h1-heterogeneous-hardware.js
+experiments-js/ch18-kv-cache/h2-phase-specific-parallelism.js
+experiments-js/ch18-kv-cache/kv1-kv-cache-sizing.js
+experiments-js/ch19-adaptive/adaptive-batching.js
+experiments-js/ch19-adaptive/adaptive-parallelism.js

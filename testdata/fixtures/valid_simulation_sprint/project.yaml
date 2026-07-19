@@ -1,0 +1,121 @@
+schemaVersion: 2
+kind: ResearchProject
+id: PRJ-SIMULATION-SPRINT
+name: CPU/GPU Scheduler Simulation Sprint
+description: Fixture based on the imported CPU/GPU codesign context.
+plugins:
+  - name: default-review-rules
+    version: v0
+metadata:
+  domain: cpu-gpu-codesign
+goals:
+  - id: GOAL-001
+    title: Understand offload decision boundaries
+    description: Determine when GPU offload beats CPU execution for synthetic inference workloads.
+    status: active
+    priority: P0
+    asks: [Q-001]
+    tags: [scheduler, codesign]
+questions:
+  - id: Q-001
+    text: When does GPU offload beat CPU execution after transfer overhead is included?
+    status: active
+    priority: P0
+    hypotheses: [H-001]
+    sourceRefs: [SRC-001]
+hypotheses:
+  - id: H-001
+    claim: GPU offload wins once compute cost exceeds transfer and launch overhead.
+    status: open
+    priority: P0
+    testedBy: [EXP-001]
+    evidence: [EVD-001]
+    decisions: [DEC-001]
+    confidence: unknown
+workPackages:
+  - id: WP-001
+    title: Implement copy-vs-compute simulator
+    kind: implementation
+    status: active
+    priority: P0
+    owner: intern
+    inputs: [H-001]
+    outputs: [EXP-001]
+    acceptanceCriteria:
+      - Simulator emits latency by input size.
+experiments:
+  - id: EXP-001
+    title: Copy-vs-compute break-even simulation
+    status: planned
+    priority: P0
+    hypotheses: [H-001]
+    workPackages: [WP-001]
+    configPath: experiments/EXP-001/config.yaml
+    runbookPath: experiments/EXP-001/runbook.md
+    expectedArtifacts:
+      - type: run_manifest
+        required: true
+      - type: chart
+        required: true
+    metrics:
+      - name: latency_ms
+        unit: ms
+        required: true
+      - name: transfer_bytes
+        unit: bytes
+        required: true
+    successCriteria:
+      - Report the smallest problem size where GPU offload wins.
+sources:
+  - id: SRC-001
+    title: CPU-GPU codesign architecture context
+    kind: internal_note
+    localPath: sources/02-cpu-gpu-codesign-architectures-context.md
+    status: extracted
+    claims:
+      - id: C-001
+        text: Scheduler policies should be validated on cheap simulation before expensive hardware.
+        confidence: medium
+    linkedHypotheses: [H-001]
+    linkedExperiments: [EXP-001]
+evidence:
+  - id: EVD-001
+    summary: Initial expected metric set for copy-vs-compute simulation.
+    kind: source_claim
+    status: raw
+    supports: [H-001]
+    artifactRefs:
+      - sources/02-cpu-gpu-codesign-architectures-context.md
+    sourceRefs: [SRC-001]
+decisions:
+  - id: DEC-001
+    title: Start with CPU simulation before hardware backends
+    status: proposed
+    conclusion: Build simulation fixtures before MLX or CUDA adapters.
+    evidence: [EVD-001]
+    confidence: medium
+    reversalCondition: A hardware-only API requirement blocks useful simulation.
+    followUps: [WP-001]
+reports:
+  - id: RPT-001
+    title: Sprint summary
+    status: planned
+    includes: [GOAL-001, Q-001, H-001, EXP-001, DEC-001]
+    blocks:
+      - type: summary
+        refs: [GOAL-001]
+      - type: hypotheses
+        refs: [H-001]
+      - type: experiments
+        refs: [EXP-001]
+reviewRules:
+  - id: RULE-001
+    name: Done experiment gate
+    type: done-experiment
+    appliesTo: [experiment]
+    targetState: done
+views:
+  - id: VIEW-001
+    title: Sprint board
+    type: board
+    refs: [WP-001, EXP-001]

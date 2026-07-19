@@ -1,0 +1,171 @@
+5.9M+
+
+monthly downloads
+
+434+
+
+contributors
+
+36k
+
+github stars
+
+in production at
+
+## Compose programs with reusable primitives.
+
+### Signatures
+
+Declare your task.
+
+Define your task as typed inputs and outputs instead of managing messy prompts. Portable, maintainable, and easy to iterate on.
+
+class Triage(dspy.Signature):
+
+"""Route a support ticket."""
+
+ticket: str = dspy.InputField()
+
+urgency: Literal\["low", "high"\] = dspy.OutputField()
+
+team: str = dspy.OutputField()
+
+### Modules
+
+Same interface, different strategy.
+
+Modules control how your signature executes. Reason, run ensembles, use tools, add a REPL, and more without rewriting your task.
+
+\# Direct completion
+
+classify = dspy.Predict(Triage)
+
+\# Add step-by-step reasoning
+
+classify = dspy.ChainOfThought(Triage)
+
+\# Add tools and a reasoning loop
+
+classify = dspy.ReAct(Triage, tools=\[search\])
+
+### Optimizers
+
+Compile your program against a metric.
+
+Give DSPy examples and a scoring function. It tunes your prompts automatically until quality converges.
+
+tp = dspy.GEPA(
+
+metric=semantic\_f1,
+
+auto="medium")
+
+opt = tp.compile(rag, trainset)
+
+\# Before: 0.41 F1
+
+\# After: 0.63 F1
+
+opt.save("rag.v2.json")
+
+## Define a task. Grow it into a system.
+
+## Built in the open, since Dec 2022.
+
+DSPy started at Stanford NLP and grew into a research community. New optimizers and module types land here first — then show up in production systems at companies you’ve heard of.
+
+Dec 2025
+
+Recursive Language Models
+
+[arxiv →](https://arxiv.org/abs/2512.24601)
+
+Jul 2025
+
+GEPA: Reflective Prompt Evolution
+
+[arxiv →](https://arxiv.org/abs/2507.19457)
+
+Jul 2024
+
+BetterTogether: Fine-Tuning + Prompt Opt.
+
+[arxiv →](https://arxiv.org/abs/2407.10930)
+
+Jun 2024
+
+MIPROv2: Optimizing Instructions & Demos
+
+[arxiv →](https://arxiv.org/abs/2406.11695)
+
+Feb 2024
+
+STORM: Writing Wikipedia-like Articles
+
+[arxiv →](https://arxiv.org/abs/2402.14207)
+
+Oct 2023
+
+DSPy: Compiling Declarative LM Calls
+
+[arxiv →](https://arxiv.org/abs/2310.03714)
+
+Dec 2022
+
+Demonstrate-Search-Predict
+
+[arxiv →](https://arxiv.org/abs/2212.14024)
+
+### DSPy in production
+
+[Shopify](https://www.youtube.com/watch?v=bxToahwOVpY)
+
+Metadata extraction across all shops; ~550× cost reduction
+
+[Dropbox](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)
+
+Optimized Dash relevance judge for ranking and evaluation
+
+[AWS](https://aws.amazon.com/blogs/machine-learning/improve-amazon-nova-migration-performance-with-data-aware-prompt-optimization/)
+
+Prompt migration from larger to smaller models on Amazon Nova
+
+[JetBlue](https://www.databricks.com/blog/optimizing-databricks-llm-pipelines-dspy)
+
+Multiple chatbot use cases on Databricks
+
+[Replit](https://blog.replit.com/code-repair)
+
+Code repair pipeline using code LLMs to synthesize diffs
+
+[Databricks](https://www.databricks.com/blog/dspy-databricks)
+
+LM judges, RAG, classification, and customer solutions
+
+[Nous Research](https://github.com/NousResearch/hermes-agent-self-evolution)
+
+Evolutionary self-improvement for the Hermes agent
+
+[More →](https://dspy.ai/community/use-cases/)
+
+See all companies using DSPy in production
+
+Community
+
+434+
+
+contributors
+
+8.4k
+
+discord members
+
+471+
+
+merged PRs / yr
+
+60+
+
+tutorials & recipes
+
+[GitHub →](https://github.com/stanfordnlp/dspy) [Discord →](https://discord.gg/XCGy2WDCQB)

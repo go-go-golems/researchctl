@@ -1,0 +1,29 @@
+# Codesign metrics report
+
+## Summary
+
+| Kind | Count |
+| --- | ---: |
+| decision | 1 |
+| evidence | 1 |
+| experiment | 1 |
+| hypothesis | 1 |
+| report | 1 |
+| reviewRule | 1 |
+
+## Experiments
+
+- **EXP-001** (done): Two-device break-even
+  - Metrics: latency_p95, tasks_by_device
+
+## Codesign Metrics
+
+| Evidence | Backend | Metric | Value | Unit |
+| --- | --- | --- | --- | --- |
+| EVD-EXP-001-run-test | cpu-sim | latency_p95 | 115100 | ns |
+| EVD-EXP-001-run-test | cpu-sim | tasks_by_device | {"accel0":87,"cpu0":13} | tasks |
+
+## Decisions
+
+- **DEC-001** (accepted, medium): Use min_finish_time scheduling for the compute-heavy inference stage.
+

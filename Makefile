@@ -1,4 +1,4 @@
-.PHONY: gifs logcopter-generate logcopter-check
+.PHONY: gifs logcopter-generate logcopter-check frontend-install frontend-typecheck frontend-test frontend-build frontend-check
 
 all: gifs
 
@@ -34,11 +34,25 @@ build:
 	GOWORK=off go generate ./...
 	GOWORK=off go build ./...
 
+frontend-install:
+	pnpm install
+
+frontend-typecheck:
+	pnpm workbench:typecheck
+
+frontend-test:
+	pnpm workbench:test
+
+frontend-build:
+	pnpm workbench:build
+
+frontend-check: frontend-typecheck frontend-test frontend-build
+
 logcopter-generate:
 	GOWORK=off go generate ./...
 
 logcopter-check:
-	GOWORK=off go tool logcopter-gen -area-prefix go-go-golems.XXX -strip-prefix github.com/go-go-golems/XXX -check ./pkg/...
+	GOWORK=off go tool logcopter-gen -area-prefix go-go-golems.researchctl -strip-prefix github.com/go-go-golems/researchctl -check ./pkg/...
 
 goreleaser:
 	GOWORK=off goreleaser release $(GORELEASER_ARGS) $(GORELEASER_TARGET)
@@ -54,7 +68,7 @@ tag-patch:
 
 release:
 	git push origin --tags
-	GOWORK=off GOPROXY=proxy.golang.org go list -m github.com/go-go-golems/XXX@$(shell svu current)
+	GOWORK=off GOPROXY=proxy.golang.org go list -m github.com/go-go-golems/researchctl@$(shell svu current)
 
 bump-go-go-golems:
 	@deps="$$(awk '/^require[[:space:]]+github\.com\/go-go-golems\// { print $$2 } /^[[:space:]]*github\.com\/go-go-golems\// { print $$1 }' go.mod | sort -u)"; \
@@ -67,7 +81,7 @@ bump-go-go-golems:
 	fi
 	GOWORK=off go mod tidy
 
-XXX_BINARY=$(shell which XXX)
+RESEARCHCTL_BINARY=$(shell which researchctl)
 install:
-	GOWORK=off go build -o ./dist/XXX ./cmd/XXX && \
-		cp ./dist/XXX $(XXX_BINARY)
+	GOWORK=off go build -o ./dist/researchctl ./cmd/researchctl && \
+		cp ./dist/researchctl $(RESEARCHCTL_BINARY)

@@ -1,58 +1,167 @@
-# GO GO TEMPLATE
+# researchctl
 
-```
- _______  _______    _______  _______ 
-|       ||       |  |       ||       |
-|    ___||   _   |  |    ___||   _   |
-|   | __ |  | |  |  |   | __ |  | |  |
-|   ||  ||  |_|  |  |   ||  ||  |_|  |
-|   |_| ||       |  |   |_| ||       |
-|_______||_______|  |_______||_______|
- _______  _______  __   __  _______  ___      _______  _______  _______ 
-|       ||       ||  |_|  ||       ||   |    |   _   ||       ||       |
-|_     _||    ___||       ||    _  ||   |    |  |_|  ||_     _||    ___|
-  |   |  |   |___ |       ||   |_| ||   |    |       |  |   |  |   |___ 
-  |   |  |    ___||       ||    ___||   |___ |       |  |   |  |    ___|
-  |   |  |   |___ | ||_|| ||   |    |       ||   _   |  |   |  |   |___ 
-  |___|  |_______||_|   |_||___|    |_______||__| |__|  |___|  |_______|
+`researchctl` manages research projects as typed claim/evidence/decision graphs. A project can be authored as YAML/JSON or as a trusted JavaScript grammar file, validated structurally, materialized into deterministic files, checked with completion gates, and rendered into Markdown reports.
+
+## What it models
+
+A research project is a graph of stable IDs:
+
+- `goals` describe outcomes.
+- `questions` connect goals to hypotheses and sources.
+- `hypotheses` capture claims that can be supported, rejected, or left open.
+- `workPackages` track implementation or analysis work.
+- `experiments` define runs, expected artifacts, metrics, and success criteria.
+- `sources` and `evidence` connect outside material and artifacts back to claims.
+- `decisions` record conclusions, evidence, confidence, and reversal conditions.
+- `reports` select graph entities and render them through report blocks.
+- `reviewRules` define completion gates for `check-done`.
+- `views` describe future board/status renderings.
+
+All IDs are globally unique and all references are validated.
+
+## Project YAML format
+
+Minimal YAML:
+
+```yaml
+schemaVersion: 2
+kind: ResearchProject
+id: PRJ-EXAMPLE-SPRINT
+name: Example research sprint
+hypotheses:
+  - id: H-001
+    claim: Simulation gives enough signal to choose the first backend.
+    status: open
+    priority: P1
+    confidence: unknown
+experiments:
+  - id: EXP-001
+    title: Run the first simulation
+    status: planned
+    priority: P1
+    hypotheses: [H-001]
+    successCriteria:
+      - The output identifies one next decision.
 ```
 
----
+Validate it with:
 
+```bash
+researchctl validate project.yaml --output json
 ```
- _______  _______    _______  _______ 
-|       ||       |  |       ||       |
-|    ___||   _   |  |    ___||   _   |
-|   | __ |  | |  |  |   | __ |  | |  |
-|   ||  ||  |_|  |  |   ||  ||  |_|  |
-|   |_| ||       |  |   |_| ||       |
-|_______||_______|  |_______||_______|
- _______  _______  ___      _______  __   __  _______ 
-|       ||       ||   |    |       ||  |_|  ||       |
-|    ___||   _   ||   |    |    ___||       ||  _____|
-|   | __ |  | |  ||   |    |   |___ |       || |_____ 
-|   ||  ||  |_|  ||   |___ |    ___||       ||_____  |
-|   |_| ||       ||       ||   |___ | ||_|| | _____| |
-|_______||_______||_______||_______||_|   |_||_______|
- __   __  _______  ___   _  _______    __   __  _______  ______   _______ 
-|  |_|  ||   _   ||   | | ||       |  |  |_|  ||       ||    _ | |       |
-|       ||  |_|  ||   |_| ||    ___|  |       ||   _   ||   | || |    ___|
-|       ||       ||      _||   |___   |       ||  | |  ||   |_|| |   |___ 
-|       ||       ||     |_ |    ___|  |       ||  |_|  ||    __ ||    ___|
-| ||_|| ||   _   ||    _  ||   |___   | ||_|| ||       ||   |  |||   |___ 
-|_|   |_||__| |__||___| |_||_______|  |_|   |_||_______||___|  |||_______|
- _______  _______    _______  _______ 
-|       ||       |  |       ||       |
-|    ___||   _   |  |    ___||   _   |
-|   | __ |  | |  |  |   | __ |  | |  |
-|   ||  ||  |_|  |  |   ||  ||  |_|  |
-|   |_| ||       |  |   |_| ||       |
-|_______||_______|  |_______||_______|
- _______  _______  ___      _______  __   __  _______ 
-|       ||       ||   |    |       ||  |_|  ||       |
-|    ___||   _   ||   |    |    ___||       ||  _____|
-|   | __ |  | |  ||   |    |   |___ |       || |_____ 
-|   ||  ||  |_|  ||   |___ |    ___||       ||_____  |
-|   |_| ||       ||       ||   |___ | ||_|| | _____| |
-|_______||_______||_______||_______||_|   |_||_______|
+
+## JavaScript grammar format
+
+JavaScript project files are trusted local programs executed by go-go-goja. They can build reusable project templates with `require("researchctl")`:
+
+```javascript
+const { project } = require("researchctl");
+
+module.exports = project("PRJ-EXAMPLE-JS", "Example JS project")
+  .goal("Choose a backend", g => g.id("GOAL-001").status("active").priority("P1"))
+  .hypothesis("Simulation gives enough signal", h => h.id("H-001").status("open").priority("P1").confidence("unknown"))
+  .experiment("Run simulation", e => e.id("EXP-001").status("planned").priority("P1").tests("H-001"));
 ```
+
+The loader exposes only the `researchctl` native module to project files. Treat `.js` and `.cjs` files as code: do not execute untrusted project files. TypeScript input is intentionally rejected in this phase; transpile it first if needed.
+
+## CLI commands
+
+```bash
+researchctl validate <project>              # structural validation
+researchctl export <project> --format yaml  # normalize YAML/JSON/JS to YAML or JSON
+researchctl status --project <project>      # count graph entities
+researchctl lab init --project <project>    # initialize project-local immutable ledger
+researchctl experiment import-run <export> --project <project> --experiment <id> --dry-run
+researchctl apply <project> --dry-run       # preview generated files
+researchctl apply <project> --out ./out     # write generated files safely
+researchctl check-done <id> --project <p>    # run completion rules for one entity
+researchctl render <report-id> --project <p>  # render a Markdown report
+researchctl experiment run <experiment.js> --project <project> --max-attempts 2 --timeout 30s
+researchctl experiment execute-spec <specification.json> --project <project> --experiment-id <id> --runner-command <worker>
+researchctl lab runs list --project <project> --output json
+researchctl lab runs show <run-id> --project <project> --output json
+researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
+```
+
+## Safe filesystem writer
+
+`researchctl apply` builds a deterministic filesystem plan before writing. The plan classifies every file as:
+
+- `create` — the file does not exist.
+- `update-generated` — the existing file has the researchctl generated marker and can be replaced.
+- `skip-existing` — the existing content already matches.
+- `conflict` — the existing file is hand-authored and will not be overwritten.
+- `update-forced` — `--force` intentionally overwrites a non-generated file.
+
+Generated files include `Code generated by researchctl; DO NOT EDIT.`. By default, hand-authored files are protected and conflicts fail before partial writes occur.
+
+## Completion rules and reports
+
+Built-in review rules cover common “done” gates:
+
+- `done-experiment` requires a done experiment with linked hypotheses and success criteria.
+- `accepted-decision` requires an accepted decision with a conclusion and evidence.
+- `resolved-hypothesis` requires a supported or rejected hypothesis with evidence and non-unknown confidence.
+
+Reports render Markdown from report blocks such as `summary`, `hypotheses`, `experiments`, `evidence`, `decisions`, `source-cards`, `codesign-metrics`, and `risks`.
+
+## CPU/GPU codesign experiments
+
+`researchctl experiment run` executes one exported codesign specification through the project-local laboratory. Initialize the laboratory first, then run the reference example:
+
+```bash
+researchctl lab init --project examples/projects/minimal.js
+researchctl experiment run examples/lab/codesign-reference.js \
+  --project examples/projects/minimal.js
+```
+
+The JavaScript file is pure authoring input: it exports one `codesign.runSpec(...)` builder and does not call `.run()` or `writeArtifacts()`. The laboratory assigns the specification, run, attempt, event-sequence, and recorded-time identities; writes verified run-spec and event-stream artifacts beneath `.researchctl/artifacts`; records scalar or structured JSON metrics without flattening; and closes immutable attempt/run summaries. `--max-attempts` enables retry and `--timeout` bounds each in-process attempt.
+
+Interactive go-go-goja and workbench runtimes may still expose direct `codesign.run()` and comparison helpers for exploratory calculations. Those prototype APIs are not the authoritative CLI persistence path. Project loading remains side-effect-free and exposes only `require("researchctl")`.
+
+The older `experiment import-manifest --dry-run` command remains a codesign graph-patch preview during the later prototype cleanup phase. New authoritative evidence uses laboratory run links and canonical run exports.
+
+## External domain workers
+
+`researchctl experiment execute-spec` executes any canonical generic laboratory specification through a worker speaking `researchctl-runner-stdio/v1`. Researchctl validates only the generic identity, artifact, observation, attempt, and run contracts; domain-specific authoring, schemas, capabilities, and help belong to the domain repository.
+
+## xgoja, jsverbs, and plugins
+
+`pkg/xgoja/providers/researchctl` exposes the `researchctl` and `codesign` JavaScript modules to xgoja/v2 generated binaries. `examples/xgoja/researchctl-jsverbs` shows a generated workbench binary that selects both modules, scans `examples/jsverbs`, and provides `run`, `repl`, and `verbs` commands.
+
+`examples/jsverbs` contains go-go-goja/jsverbs examples that build, validate, and summarize project graphs with `require("researchctl")` and run explicit codesign workbench examples with `require("codesign")`. `examples/plugins` contains in-process plugin examples for custom review rules and report blocks. The executable project-local plugin runtime is intentionally deferred; the core registry contracts are present so later runtime adapters can register templates, review rules, report blocks, source importers, evidence validators, and view renderers.
+
+## Development
+
+Use `GOWORK=off` in this workspace because the parent `go.work` can lag the module Go version.
+
+```bash
+GOWORK=off go test ./...
+make test
+make logcopter-check
+```
+
+### Workbench dev server with devctl
+
+This repo includes a `devctl` plugin that supervises both workbench services:
+
+- `backend` — `researchctl serve` on `http://127.0.0.1:8080`
+- `frontend` — Vite workbench on `http://127.0.0.1:5173`
+
+Common commands:
+
+```bash
+devctl plugins list          # verify plugin handshake
+devctl validate              # check tools, deps, ports, and local go-go-goja use
+devctl plan                  # inspect the backend/frontend launch plan
+devctl up --force            # run/start the full workbench system
+devctl status                # see supervised service PIDs and log paths
+devctl logs --service backend --stderr --follow
+devctl restart backend       # restart only the backend
+devctl stop-service frontend # stop one service
+devctl start frontend        # start a stopped/crashed service
+devctl down                  # stop all supervised services and remove state
+```
+
+The plugin creates an isolated `var/devctl/gowork/go.work` when sibling `../go-go-goja` is present, avoiding the stale parent workspace while still using local `replapi` changes. Runtime state/logs are ignored under `.devctl/` and `var/devctl/`.

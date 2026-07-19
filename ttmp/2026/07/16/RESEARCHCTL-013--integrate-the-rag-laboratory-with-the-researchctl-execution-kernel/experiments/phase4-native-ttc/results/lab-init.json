@@ -1,0 +1,10 @@
+{
+  "database": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/16/RESEARCHCTL-013--integrate-the-rag-laboratory-with-the-researchctl-execution-kernel/experiments/phase4-native-ttc/.researchctl/lab.sqlite",
+  "projectId": "PRJ-RAG-NATIVE",
+  "currentVersion": 0,
+  "targetVersion": 1,
+  "pending": [
+    1
+  ],
+  "applied": true
+}

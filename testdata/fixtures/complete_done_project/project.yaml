@@ -1,0 +1,74 @@
+schemaVersion: 2
+kind: ResearchProject
+id: PRJ-COMPLETE-DONE
+name: Complete done project
+hypotheses:
+  - id: H-DONE
+    claim: The benchmark result is actionable.
+    status: supported
+    priority: P1
+    testedBy: [EXP-DONE]
+    evidence: [EVD-DONE]
+    confidence: high
+experiments:
+  - id: EXP-DONE
+    title: Completed benchmark
+    status: done
+    priority: P1
+    hypotheses: [H-DONE]
+    expectedArtifacts:
+      - type: chart
+        required: true
+    metrics:
+      - name: latency_ms
+        unit: ms
+        required: true
+    successCriteria:
+      - The result identifies a clear winner.
+evidence:
+  - id: EVD-DONE
+    summary: Final benchmark table and chart.
+    kind: benchmark
+    status: accepted
+    supports: [H-DONE]
+decisions:
+  - id: DEC-DONE
+    title: Accept benchmark conclusion
+    status: accepted
+    conclusion: Use the benchmark result to choose the first backend.
+    evidence: [EVD-DONE]
+    confidence: high
+reports:
+  - id: RPT-DONE
+    title: Done report
+    status: done
+    description: Report for a completed fixture.
+    includes: [H-DONE, EXP-DONE, EVD-DONE, DEC-DONE]
+    blocks:
+      - type: summary
+      - type: hypotheses
+        refs: [H-DONE]
+      - type: experiments
+        refs: [EXP-DONE]
+      - type: evidence
+        refs: [EVD-DONE]
+      - type: decisions
+        refs: [DEC-DONE]
+      - type: risks
+        refs: [DEC-DONE, H-DONE]
+reviewRules:
+  - id: RULE-EXP-DONE
+    name: Done experiment gate
+    type: done-experiment
+    appliesTo: [experiment]
+    targetState: done
+  - id: RULE-DEC-ACCEPTED
+    name: Accepted decision gate
+    type: accepted-decision
+    appliesTo: [decision]
+    targetState: accepted
+  - id: RULE-HYP-RESOLVED
+    name: Resolved hypothesis gate
+    type: resolved-hypothesis
+    appliesTo: [hypothesis]
+    targetState: resolved

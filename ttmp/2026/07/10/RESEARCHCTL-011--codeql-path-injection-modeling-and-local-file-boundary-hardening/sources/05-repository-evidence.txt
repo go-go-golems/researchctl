@@ -1,0 +1,536 @@
+# CodeQL workflow
+     1	name: "CodeQL Analysis"
+     2
+     3	on:
+     4	  push:
+     5	    branches: [ main ]
+     6	  pull_request:
+     7	    branches: [ main ]
+     8	  schedule:
+     9	    - cron: '0 0 * * 0'  # Run weekly on Sunday at midnight
+    10
+    11	jobs:
+    12	  analyze:
+    13	    name: Analyze
+    14	    runs-on: ubuntu-latest
+    15	    permissions:
+    16	      security-events: write
+    17
+    18	    steps:
+    19	    - name: Checkout repository
+    20	      uses: actions/checkout@v6
+    21
+    22	    - name: Initialize CodeQL
+    23	      uses: github/codeql-action/init@v4
+    24	      with:
+    25	        languages: go
+    26
+    27	    - name: Perform CodeQL Analysis
+    28	      uses: github/codeql-action/analyze@v4
+
+# Workspace path resolution
+     1	package server
+     2
+     3	import (
+     4		"fmt"
+     5		"os"
+     6		"path/filepath"
+     7		"strings"
+     8	)
+     9
+    10	func resolveWorkspacePath(workspace string, requested string, allowMissingLeaf bool) (string, error) {
+    11		if strings.TrimSpace(requested) == "" {
+    12			return "", fmt.Errorf("path is required")
+    13		}
+    14		if filepath.IsAbs(requested) {
+    15			return "", fmt.Errorf("absolute paths are not allowed")
+    16		}
+    17		cleanRel := filepath.Clean(filepath.FromSlash(requested))
+    18		if cleanRel == "." {
+    19			return "", fmt.Errorf("path must name a file or directory below the workspace")
+    20		}
+    21		if cleanRel == ".." || strings.HasPrefix(cleanRel, ".."+string(filepath.Separator)) {
+    22			return "", fmt.Errorf("parent traversal is not allowed")
+    23		}
+    24
+    25		workspaceAbs, err := filepath.Abs(workspace)
+    26		if err != nil {
+    27			return "", fmt.Errorf("resolve workspace: %w", err)
+    28		}
+    29		workspaceReal, err := filepath.EvalSymlinks(workspaceAbs)
+    30		if err != nil {
+    31			return "", fmt.Errorf("resolve workspace symlinks: %w", err)
+    32		}
+    33
+    34		candidate := filepath.Join(workspaceReal, cleanRel)
+    35		checkPath := candidate
+    36		if allowMissingLeaf {
+    37			checkPath = nearestExistingAncestor(candidate)
+    38		}
+    39		realCheckPath, err := filepath.EvalSymlinks(checkPath)
+    40		if err != nil {
+    41			return "", fmt.Errorf("resolve path symlinks: %w", err)
+    42		}
+    43		if !isWithin(workspaceReal, realCheckPath) {
+    44			return "", fmt.Errorf("path escapes workspace")
+    45		}
+    46		if !allowMissingLeaf {
+    47			return realCheckPath, nil
+    48		}
+    49
+    50		remainingPath, err := filepath.Rel(checkPath, candidate)
+    51		if err != nil || filepath.IsAbs(remainingPath) || strings.HasPrefix(remainingPath, ".."+string(filepath.Separator)) {
+    52			return "", fmt.Errorf("path escapes workspace")
+    53		}
+    54		if remainingPath == "." {
+    55			return realCheckPath, nil
+    56		}
+    57		// codeql[go/path-injection] -- realCheckPath is a canonical workspace descendant and remainingPath is a relative suffix derived after traversal and symlink checks.
+    58		return filepath.Join(realCheckPath, remainingPath), nil
+    59	}
+    60
+    61	func nearestExistingAncestor(path string) string {
+    62		current := path
+    63		for {
+    64			if _, err := os.Stat(current); err == nil {
+    65				return current
+    66			}
+    67			next := filepath.Dir(current)
+    68			if next == current {
+    69				return current
+    70			}
+    71			current = next
+    72		}
+    73	}
+    74
+    75	func isWithin(root string, path string) bool {
+    76		rel, err := filepath.Rel(root, path)
+    77		if err != nil {
+    78			return false
+    79		}
+    80		return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+    81	}
+
+# HTTP route registration and file handlers
+    95		Events any    `json:"events"`
+    96	}
+    97
+    98	func mountWorkbench(mux *http.ServeMux, config Config) {
+    99		mux.HandleFunc("GET /api/workbench/health", func(w http.ResponseWriter, r *http.Request) {
+   100			writeJSON(w, http.StatusOK, HealthResponse{OK: true, Workspace: config.Workspace, ArtifactsDir: config.ArtifactsDir, SessionDBPath: config.SessionDBPath})
+   101		})
+   102		mux.HandleFunc("POST /api/workbench/files/read", handleFileRead(config))
+   103		mux.HandleFunc("POST /api/workbench/files/write", handleFileWrite(config))
+   104		mux.HandleFunc("POST /api/workbench/projects/validate", handleProjectValidate(config))
+   105		mux.HandleFunc("POST /api/workbench/projects/status", handleProjectStatus(config))
+   106		mux.HandleFunc("POST /api/workbench/projects/render", handleProjectRender(config))
+   107		mux.HandleFunc("POST /api/workbench/projects/apply-plan", handleProjectApplyPlan(config))
+   108		mux.HandleFunc("POST /api/workbench/experiments/scaffold-run", handleExperimentScaffoldRun(config))
+   109		mux.HandleFunc("POST /api/workbench/experiments/import-manifest-plan", handleExperimentImportManifestPlan(config))
+   110		mux.HandleFunc("GET /api/workbench/artifacts/events", handleArtifactEvents(config))
+   111	}
+   112
+   113	func handleFileRead(config Config) http.HandlerFunc {
+   114		return func(w http.ResponseWriter, r *http.Request) {
+   115			var req pathRequest
+   116			if !decodeJSON(w, r, &req) {
+   117				return
+   118			}
+   119			path, err := resolveWorkspacePath(config.Workspace, req.Path, false)
+   120			if err != nil {
+   121				writeJSONError(w, http.StatusBadRequest, err)
+   122				return
+   123			}
+   124			content, err := os.ReadFile(path)
+   125			if err != nil {
+   126				writeJSONError(w, http.StatusInternalServerError, err)
+   127				return
+   128			}
+   129			writeJSON(w, http.StatusOK, fileReadResponse{Path: filepath.ToSlash(req.Path), Content: string(content)})
+   130		}
+   131	}
+   132
+   133	func handleFileWrite(config Config) http.HandlerFunc {
+   134		return func(w http.ResponseWriter, r *http.Request) {
+   135			var req fileWriteRequest
+   136			if !decodeJSON(w, r, &req) {
+   137				return
+   138			}
+   139			path, err := resolveWorkspacePath(config.Workspace, req.Path, true)
+   140			if err != nil {
+   141				writeJSONError(w, http.StatusBadRequest, err)
+   142				return
+   143			}
+   144			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+   145				writeJSONError(w, http.StatusInternalServerError, err)
+   146				return
+   147			}
+   148			if err := os.WriteFile(path, []byte(req.Content), 0o644); err != nil {
+   149				writeJSONError(w, http.StatusInternalServerError, err)
+   150				return
+   151			}
+   152			writeJSON(w, http.StatusOK, fileWriteResponse{Path: filepath.ToSlash(req.Path), Bytes: len(req.Content)})
+   153		}
+   154	}
+   155
+   156	func handleProjectValidate(config Config) http.HandlerFunc {
+   157		return func(w http.ResponseWriter, r *http.Request) {
+   158			var req projectRequest
+   159			if !decodeJSON(w, r, &req) {
+   160				return
+   161			}
+   162			project, cleanup, err := loadProjectFromRequest(r.Context(), config, req)
+   163			if cleanup != nil {
+   164				defer cleanup()
+   165			}
+   166			if err != nil {
+   167				writeJSONError(w, http.StatusBadRequest, err)
+   168				return
+   169			}
+   170			writeJSON(w, http.StatusOK, validate.ValidateProject(project))
+   171		}
+   172	}
+   173
+   174	func handleProjectStatus(config Config) http.HandlerFunc {
+   175		return func(w http.ResponseWriter, r *http.Request) {
+   176			var req projectRequest
+   177			if !decodeJSON(w, r, &req) {
+   178				return
+   179			}
+   180			project, cleanup, err := loadProjectFromRequest(r.Context(), config, req)
+   181			if cleanup != nil {
+   182				defer cleanup()
+   183			}
+   184			if err != nil {
+   185				writeJSONError(w, http.StatusBadRequest, err)
+   186				return
+   187			}
+   188			writeJSON(w, http.StatusOK, summarize(project))
+   189		}
+   190	}
+   400		return s
+   401	}
+   402
+   403	func loadProjectFromRequest(ctx context.Context, config Config, req projectRequest) (*spec.ResearchProjectSpec, func(), error) {
+   404		if strings.TrimSpace(req.Source) != "" {
+   405			return loadInlineProject(ctx, config, req)
+   406		}
+   407		if strings.TrimSpace(req.Path) == "" {
+   408			return nil, nil, fmt.Errorf("project path or source is required")
+   409		}
+   410		path, err := resolveWorkspacePath(config.Workspace, req.Path, false)
+   411		if err != nil {
+   412			return nil, nil, err
+   413		}
+   414		project, err := projectio.LoadProject(ctx, path)
+   415		return project, nil, err
+   416	}
+   417
+   418	func loadInlineProject(ctx context.Context, config Config, req projectRequest) (*spec.ResearchProjectSpec, func(), error) {
+   419		ext, err := inlineProjectExtension(req.SourceKind)
+   420		if err != nil {
+   421			return nil, nil, err
+   422		}
+   423		tmpDir, err := os.MkdirTemp(config.Workspace, ".researchctl-inline-*")
+   424		if err != nil {
+   425			return nil, nil, err
+   426		}
+   427		cleanup := func() { _ = os.RemoveAll(tmpDir) }
+   428		// codeql[go/path-injection] -- ext is selected from the fixed extension allowlist in inlineProjectExtension.
+   429		path := filepath.Join(tmpDir, "project"+ext)
+   430		if err := os.WriteFile(path, []byte(req.Source), 0o600); err != nil {
+   431			cleanup()
+   432			return nil, nil, err
+   433		}
+   434		project, err := projectio.LoadProject(ctx, path)
+   435		if err != nil {
+   436			cleanup()
+   437			return nil, nil, err
+   438		}
+   439		return project, cleanup, nil
+   440	}
+   441
+   442	func inlineProjectExtension(sourceKind string) (string, error) {
+   443		switch strings.ToLower(strings.TrimSpace(sourceKind)) {
+   444		case "", "inline", "js", "javascript":
+   445			return ".js", nil
+   446		case "json":
+   447			return ".json", nil
+   448		case "yaml", "yml":
+   449			return ".yaml", nil
+   450		default:
+   451			return "", fmt.Errorf("unsupported inline project source kind %q", sourceKind)
+   452		}
+   453	}
+   454
+   455	func summarize(p *spec.ResearchProjectSpec) statusSummary {
+
+# Local project loader
+     1	package projectio
+     2
+     3	import (
+     4		"context"
+     5		"fmt"
+     6		"os"
+     7		"path/filepath"
+     8		"strings"
+     9
+    10		"github.com/dop251/goja"
+    11		"github.com/dop251/goja_nodejs/require"
+    12		"github.com/go-go-golems/go-go-goja/pkg/engine"
+    13		_ "github.com/go-go-golems/researchctl/pkg/gojamodules/researchctl"
+    14		"github.com/go-go-golems/researchctl/pkg/research/spec"
+    15	)
+    16
+    17	func LoadProject(ctx context.Context, path string) (*spec.ResearchProjectSpec, error) {
+    18		switch strings.ToLower(filepath.Ext(path)) {
+    19		case ".yaml", ".yml", ".json", "":
+    20			// codeql[go/path-injection] -- this is the explicit local file argument of the CLI/library API; HTTP callers must resolve it inside their workspace first.
+    21			return spec.ReadProject(path)
+    22		case ".js", ".cjs":
+    23			return LoadProjectJS(ctx, path)
+    24		case ".ts":
+    25			return nil, fmt.Errorf("TypeScript project files are not supported yet; compile to JavaScript first")
+    26		default:
+    27			return nil, fmt.Errorf("unsupported project file extension %q", filepath.Ext(path))
+    28		}
+    29	}
+    30
+    31	func LoadProjectJS(ctx context.Context, path string) (*spec.ResearchProjectSpec, error) {
+    32		abs, err := filepath.Abs(path)
+    33		if err != nil {
+    34			return nil, err
+    35		}
+    36		factory, err := engine.NewRuntimeFactoryBuilder(
+    37			engine.WithRequireOptions(require.WithGlobalFolders(filepath.Dir(abs))),
+    38		).
+    39			UseModuleMiddleware(engine.MiddlewareOnly("researchctl")).
+    40			Build()
+    41		if err != nil {
+    42			return nil, err
+    43		}
+    44		rt, err := factory.NewRuntime(engine.WithStartupContext(ctx), engine.WithLifetimeContext(ctx))
+    45		if err != nil {
+    46			return nil, err
+    47		}
+    48		defer func() { _ = rt.Close(context.Background()) }()
+    49		b, err := os.ReadFile(abs)
+    50		if err != nil {
+    51			return nil, err
+    52		}
+    53		var project spec.ResearchProjectSpec
+    54		_, err = rt.Owner.Call(ctx, "researchctl.loadProjectJS", func(_ context.Context, vm *goja.Runtime) (any, error) {
+    55			wrapped := "var module = { exports: {} }; var exports = module.exports;\n" + string(b) + "\n;globalThis.__researchctlProject = module.exports;"
+    56			_, runErr := vm.RunScript(abs, wrapped)
+    57			if runErr != nil {
+    58				return nil, runErr
+    59			}
+    60			v := vm.Get("__researchctlProject")
+    61			if v == nil || goja.IsUndefined(v) || goja.IsNull(v) {
+    62				return nil, fmt.Errorf("project script did not export a project spec or builder")
+    63			}
+    64			obj := v.ToObject(vm)
+    65			if fn, ok := goja.AssertFunction(obj.Get("toSpec")); ok {
+    66				v2, callErr := fn(v)
+    67				if callErr != nil {
+    68					return nil, callErr
+    69				}
+    70				v = v2
+    71			}
+    72			if err := vm.ExportTo(v, &project); err != nil {
+    73				return nil, err
+    74			}
+    75			return nil, nil
+    76		})
+    77		if err != nil {
+    78			return nil, err
+    79		}
+    80		return &project, nil
+    81	}
+
+# YAML/JSON local file reader
+   280		Description string     `json:"description,omitempty" yaml:"description,omitempty"`
+   281		Refs        []ID       `json:"refs,omitempty" yaml:"refs,omitempty"`
+   282		Options     JsonObject `json:"options,omitempty" yaml:"options,omitempty"`
+   283	}
+   284
+   285	func ReadProject(path string) (*ResearchProjectSpec, error) {
+   286		// codeql[go/path-injection] -- ReadProject is intentionally a local-file library API; network-facing callers validate their paths at the boundary.
+   287		f, err := os.Open(path)
+   288		if err != nil {
+   289			return nil, err
+   290		}
+   291		defer func() { _ = f.Close() }()
+   292		switch strings.ToLower(filepath.Ext(path)) {
+   293		case ".json":
+   294			return DecodeProjectJSON(f)
+   295		case ".yaml", ".yml", "":
+   296			return DecodeProjectYAML(f)
+   297		default:
+   298			return nil, fmt.Errorf("unsupported project file extension %q", filepath.Ext(path))
+   299		}
+   300	}
+   301
+   302	func DecodeProjectYAML(r io.Reader) (*ResearchProjectSpec, error) {
+   303		var project ResearchProjectSpec
+   304		dec := yaml.NewDecoder(r)
+   305		dec.KnownFields(true)
+
+# Boundary regression tests
+    95		if !strings.Contains(evalRec.Body.String(), "function:function") {
+    96			t.Fatalf("expected both workbench modules to be available, got %s", evalRec.Body.String())
+    97		}
+    98	}
+    99
+   100	func TestFileReadWriteAndUnsafePathRejection(t *testing.T) {
+   101		workbench := newTestServer(t)
+   102
+   103		writeRec := httptest.NewRecorder()
+   104		writeReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/write", strings.NewReader(`{"path":"notes/example.txt","content":"hello"}`))
+   105		workbench.ServeHTTP(writeRec, writeReq)
+   106		if writeRec.Code != http.StatusOK {
+   107			t.Fatalf("write file: status %d body %s", writeRec.Code, writeRec.Body.String())
+   108		}
+   109		if _, err := os.Stat(filepath.Join(workbench.Config().Workspace, "notes", "example.txt")); err != nil {
+   110			t.Fatalf("expected written file: %v", err)
+   111		}
+   112
+   113		readRec := httptest.NewRecorder()
+   114		readReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/read", strings.NewReader(`{"path":"notes/example.txt"}`))
+   115		workbench.ServeHTTP(readRec, readReq)
+   116		if readRec.Code != http.StatusOK || !strings.Contains(readRec.Body.String(), "hello") {
+   117			t.Fatalf("read file: status %d body %s", readRec.Code, readRec.Body.String())
+   118		}
+   119
+   120		unsafeRec := httptest.NewRecorder()
+   121		unsafeReq := httptest.NewRequest(http.MethodPost, "/api/workbench/files/read", strings.NewReader(`{"path":"../outside.txt"}`))
+   122		workbench.ServeHTTP(unsafeRec, unsafeReq)
+   123		if unsafeRec.Code != http.StatusBadRequest {
+   124			t.Fatalf("expected unsafe path rejection, got %d body %s", unsafeRec.Code, unsafeRec.Body.String())
+   125		}
+   126
+   127		outside := t.TempDir()
+   128		if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("not in the workspace"), 0o644); err != nil {
+   129			t.Fatalf("write outside fixture: %v", err)
+   130		}
+   131		if err := os.Symlink(outside, filepath.Join(workbench.Config().Workspace, "outside")); err != nil {
+   132			t.Fatalf("create escaping symlink: %v", err)
+   133		}
+   134		symlinkRec := postJSON(workbench, "/api/workbench/files/read", `{"path":"outside/secret.txt"}`)
+   135		if symlinkRec.Code != http.StatusBadRequest {
+   136			t.Fatalf("expected escaping symlink rejection, got %d body %s", symlinkRec.Code, symlinkRec.Body.String())
+   137		}
+   138	}
+   139
+   140	func TestProjectEndpointsAndLoaderSafety(t *testing.T) {
+   141		workbench := newTestServer(t)
+   142		projectSource := `const { project } = require("researchctl");
+   143	module.exports = project("Workbench project")
+   144	  .goal("Keep the workbench observable", g => g.id("GOAL-1"))
+   145	  .report("Workbench report", r => r.id("RPT-1").includes("GOAL-1").block("summary"));`
+   146		projectPath := filepath.Join(workbench.Config().Workspace, "project.js")
+   147		if err := os.WriteFile(projectPath, []byte(projectSource), 0o644); err != nil {
+   148			t.Fatalf("write project fixture: %v", err)
+   149		}
+   150
+   151		validateRec := postJSON(workbench, "/api/workbench/projects/validate", `{"path":"project.js"}`)
+   152		if validateRec.Code != http.StatusOK || (!strings.Contains(validateRec.Body.String(), `"issues":[]`) && !strings.Contains(validateRec.Body.String(), `"issues":null`)) {
+   153			t.Fatalf("validate project: status %d body %s", validateRec.Code, validateRec.Body.String())
+   154		}
+   155
+   156		statusRec := postJSON(workbench, "/api/workbench/projects/status", `{"path":"project.js"}`)
+   157		if statusRec.Code != http.StatusOK || !strings.Contains(statusRec.Body.String(), `"goals":1`) {
+   158			t.Fatalf("status project: status %d body %s", statusRec.Code, statusRec.Body.String())
+   159		}
+   160
+   161		renderRec := postJSON(workbench, "/api/workbench/projects/render", `{"path":"project.js","reportId":"RPT-1"}`)
+   162		if renderRec.Code != http.StatusOK || !strings.Contains(renderRec.Body.String(), "# Workbench report") {
+   163			t.Fatalf("render project: status %d body %s", renderRec.Code, renderRec.Body.String())
+   164		}
+   165
+   166		planRec := postJSON(workbench, "/api/workbench/projects/apply-plan", `{"path":"project.js","out":"generated"}`)
+   167		if planRec.Code != http.StatusOK || !strings.Contains(planRec.Body.String(), `"path":"research/project.yaml"`) {
+   168			t.Fatalf("apply plan: status %d body %s", planRec.Code, planRec.Body.String())
+   169		}
+   170
+   171		inlineBody := `{"source":` + strconvQuote(projectSource) + `,"sourceKind":"inline"}`
+   172		inlineRec := postJSON(workbench, "/api/workbench/projects/validate", inlineBody)
+   173		if inlineRec.Code != http.StatusOK || (!strings.Contains(inlineRec.Body.String(), `"issues":[]`) && !strings.Contains(inlineRec.Body.String(), `"issues":null`)) {
+   174			t.Fatalf("validate inline project: status %d body %s", inlineRec.Code, inlineRec.Body.String())
+   175		}
+   176
+   177		invalidKindRec := postJSON(workbench, "/api/workbench/projects/validate", `{"source":"{}","sourceKind":"../../outside"}`)
+   178		if invalidKindRec.Code != http.StatusBadRequest || !strings.Contains(invalidKindRec.Body.String(), "unsupported inline project source kind") {
+   179			t.Fatalf("expected unsupported inline source kind rejection, got status %d body %s", invalidKindRec.Code, invalidKindRec.Body.String())
+   180		}
+   181
+   182		blockedSource := `const codesign = require("codesign"); module.exports = {};`
+   183		blockedBody := `{"source":` + strconvQuote(blockedSource) + `,"sourceKind":"js"}`
+   184		blockedRec := postJSON(workbench, "/api/workbench/projects/validate", blockedBody)
+   185		if blockedRec.Code != http.StatusBadRequest || !strings.Contains(blockedRec.Body.String(), "Invalid module") {
+   186			t.Fatalf("expected codesign to be unavailable during project validation, got status %d body %s", blockedRec.Code, blockedRec.Body.String())
+   187		}
+   188	}
+   189
+   190	func TestExperimentAndArtifactEndpoints(t *testing.T) {
+
+# CI security workflow
+     1	name: Dependency Scanning
+     2
+     3	on:
+     4	  push:
+     5	    branches: [ main ]
+     6	  pull_request:
+     7	    branches: [ main ]
+     8	  schedule:
+     9	    - cron: '0 0 * * 0'  # Run weekly on Sunday at midnight
+    10
+    11	jobs:
+    12	  dependency-review:
+    13	    name: Dependency Review
+    14	    runs-on: ubuntu-latest
+    15	    if: github.event_name == 'pull_request'
+    16	    steps:
+    17	      - name: Checkout code
+    18	        uses: actions/checkout@v6
+    19
+    20	      - name: Dependency Review
+    21	        uses: actions/dependency-review-action@v4
+    22	        with:
+    23	          fail-on-severity: high
+    24
+    25	  govulncheck:
+    26	    name: Go Vulnerability Check
+    27	    runs-on: ubuntu-latest
+    28	    steps:
+    29	      - name: Checkout code
+    30	        uses: actions/checkout@v6
+    31
+    32	      - name: Set up Go
+    33	        uses: actions/setup-go@v6
+    34	        with:
+    35	          go-version-file: go.mod
+    36
+    37	      - name: Install govulncheck
+    38	        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+    39
+    40	      - name: Run govulncheck
+    41	        run: govulncheck ./...
+    42
+    43	  gosec:
+    44	    name: GoSec Security Scan
+    45	    runs-on: ubuntu-latest
+    46	    steps:
+    47	      - name: Checkout code
+    48	        uses: actions/checkout@v6
+    49
+    50	      - name: Set up Go
+    51	        uses: actions/setup-go@v6
+    52	        with:
+    53	          go-version-file: go.mod
+    54
+    55	      - name: Install gosec
+    56	        run: go install github.com/securego/gosec/v2/cmd/gosec@latest
+    57
+    58	      - name: Run Gosec Security Scanner
+    59	        run: gosec -exclude=G101,G304,G301,G306,G204 -exclude-dir=.history ./...

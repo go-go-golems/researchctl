@@ -1,0 +1,14 @@
+schemaVersion: 2
+kind: WrongKind
+name: ""
+experimentId: ""
+backend: ""
+topology:
+  devices: []
+workload:
+  type: ""
+  count: 0
+  interarrivalNs: 0
+  stages: []
+policy:
+  type: ""

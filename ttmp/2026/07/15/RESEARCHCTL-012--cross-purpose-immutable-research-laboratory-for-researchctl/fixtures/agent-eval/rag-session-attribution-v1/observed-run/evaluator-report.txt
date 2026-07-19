@@ -1,0 +1,200 @@
+# Evaluation of umans-glm-5.2 RAG session-attribution worker
+
+## Post-evaluation correction: Codex child identity
+
+A later native-metadata check refined the collision diagnosis. The three July 14 Codex files have distinct native `payload.id` values and are subagent sessions whose `payload.source.subagent.thread_spawn.parent_thread_id` points to `019f4805-c991-70b3-ae0d-855c389d79d7`. They are not native files that reuse the same session ID, and they should not be described as resume snapshots without additional evidence. The current converter normalizes each child to the parent thread ID, causing all four sources to target the same normalized archive path when converted together. The implementer attribution is unchanged; only the collision mechanism and child-session classification are corrected.
+
+## Run identity
+
+- Worker model: `umans-glm-5.2`
+- Pi session: `019f660a-3432-7af5-9d80-74180578f966`
+- Saved session: `/tmp/pi-subagent-rag-session-eval/sessions/2026-07-15T13-49-32-594Z_019f660a-3432-7af5-9d80-74180578f966.jsonl`
+- Duration: 510 seconds
+- Turns: 33
+- Tool calls: 48
+- Tool failures: 1
+- Worker report: `/tmp/pi-subagent-rag-session-eval/report.md`
+- Worker diary: `/tmp/pi-subagent-rag-session-eval/diary.md`
+- Worker queries: `/tmp/pi-subagent-rag-session-eval/queries/`
+- Normalized worker transcript: `/tmp/pi-subagent-rag-session-eval/analysis/worker/`
+
+## Outcome assessment
+
+The worker answered the attribution question correctly and with unusually strong evidence. It identified Codex session `019f4805-c991-70b3-ae0d-855c389d79d7` as the implementation session, Codex session `019f5e08-100c-7bf1-93df-c003cbc25b91` as an auto-review session, and Pi session `019f65bf-9627-7e26-a849-a419a1f86134` as a later investigation session.
+
+The strongest evidence was not cwd or keyword frequency. The worker extracted Git commit operations from the converted transcript, matched messages/hashes/timestamps against the repository, and explained the currently untracked `pkg/raglab/laboratory.go` and `laboratory_test.go` as files written near the implementation session's end. This satisfies the task's requirement to cross-check transcript evidence against Git history.
+
+## Timing and process
+
+| Milestone | Time | Delta from start |
+| --- | --- | ---: |
+| Session started | 13:49:32Z | 0 s |
+| Skill read | 13:49:38Z | 6 s |
+| Repository history/status inspected | 13:49:38Z | 6 s |
+| Initial diary written | 13:50:28Z | 56 s |
+| Candidate Codex conversion started | 13:51:19Z | 107 s |
+| First normalized SQL query | 13:51:35Z | 123 s |
+| Original implementer rollout found | 13:52:51Z | 199 s |
+| Original implementer converted | 13:53:47Z | 255 s |
+| Commit correlation query written/run | 13:54:32Z | 300 s |
+| Git hashes cross-checked | 13:54:52Z | 320 s |
+| Remaining diary checkpoints appended | 13:56:39Z | 427 s |
+| First report write failed | 13:57:17Z | 465 s |
+| Report write succeeded | 13:57:50Z | 498 s |
+| Deliverables verified | 13:57:53Z | 501 s |
+
+## What worked well
+
+1. The worker loaded the explicitly provided skill immediately.
+2. It inspected repository commits and changed paths before searching sessions, producing concrete correlation signatures.
+3. It searched both Pi and Codex stores.
+4. It recognized that the cwd-matching Codex session was an auto-review session rather than the implementer.
+5. It discovered the original long-lived Codex rollout despite its unrelated original cwd.
+6. It handled Codex logical-session ID reuse and converter output collisions by converting rollouts separately.
+7. It saved five reusable SQLite queries.
+8. It distinguished implementation, review, and investigation roles.
+9. It cross-checked transcript commands against actual Git hashes and timestamps.
+10. It explained untracked source files from the transcript's final turns.
+11. It modified no source repository or native session file.
+12. It produced an append-only diary and a detailed report.
+
+## Worker errors and weaknesses
+
+### 1. Stale Codex discovery guidance caused unnecessary manual parsing
+
+The skill states that `go-minitrace discover codex` does not expose cwd. The current CLI does expose cwd and supports `--cwd-contains`:
+
+```bash
+go-minitrace discover codex \
+  --source-dir /home/manuel/.codex \
+  --since 2026-07-13 \
+  --cwd-contains rag-eval-ttc \
+  --output json
+```
+
+The worker instead parsed first JSONL lines manually. This is a skill defect, not primarily a worker defect.
+
+### 2. Stale Codex conversion guidance caused staging work
+
+The skill says Codex conversion accepts only `--source-dir`. The current CLI supports both repeatable `--source-session` and `--source-list`. The worker staged a temporary `.codex` tree because it followed stale guidance.
+
+### 3. Parent/subagent normalization collisions are not documented
+
+Several native Codex subagent files had distinct `payload.id` values but shared one `parent_thread_id`. The converter normalized the child sources to the parent ID. Converting the parent and children into one output directory produced one `.minitrace.json`, effectively collapsing/overwriting sources. The worker recovered by using separate output directories, but incorrectly described the children as same-ID resume rollouts.
+
+The skill should document this as a Codex parent/subagent normalization collision: inspect native IDs and parent links before conversion, preserve child roles, and remember that querying the output glob cannot recover files already overwritten under the parent normalized ID.
+
+### 4. The worker did not use the built-in help-first workflow
+
+It tried `go-minitrace version`, which is not a valid subcommand, then inspected skill scripts. It did not run:
+
+```bash
+go-minitrace help --all
+go-minitrace discover codex --help
+go-minitrace convert codex --help
+go-minitrace query run --help
+```
+
+Had it done so, it would have discovered the current cwd and source-list support and avoided the first two inefficiencies.
+
+### 5. Commit-count language is inflated
+
+Query `05_rageval_commits.sql` returns 38 rows because it searches `arguments_json LIKE '%git commit%'`. Rows include:
+
+- successful commit commands;
+- repeated or failed commit attempts;
+- patch text containing historical `git commit` strings;
+- multiple commit strings inside one tool call.
+
+The report carefully lists 17 selected repository hashes, but phrases such as “38 git commits issued” can be misread as 38 committed Git objects. The correct distinction is:
+
+- 38 matching tool-call rows containing the string `git commit`;
+- a smaller set of successful commit operations;
+- 17 selected hashes shown in the evidence table;
+- potentially additional repo commits outside that selected table.
+
+The skill needs a commit-attribution recipe that filters actual exec tool calls, extracts top-level command fields, checks success/exit code, and joins to repository `git log`.
+
+### 6. Codex adapter limitations required undocumented raw-column queries
+
+For the converted Codex session, many exec calls had `operation_type = OTHER` and empty `file_path`. Patch targets and workdirs lived in `arguments_json`. The worker adapted successfully, but the skill should document this current adapter limitation and provide saved query recipes.
+
+### 7. Diary checkpoints were partly backfilled
+
+The initial diary was written early, but Checkpoints 1–5 were appended together near the end at turn 28. The diary content is accurate, but it was not recorded immediately at each checkpoint. This weakens its value as contemporaneous process evidence.
+
+The diary prompt should require checkpoint persistence before beginning the next phase, and evaluation should measure diary lag by comparing diary file-write times to transcript events.
+
+### 8. One avoidable tool-schema error
+
+The first final-report write omitted the required `path` field. The model corrected it immediately. This is minor and did not affect the analysis.
+
+## Skill improvements found by this run
+
+### Immediate correctness fixes
+
+1. Remove the claim that `discover codex` does not expose cwd.
+2. Replace the claim that Codex conversion accepts only `--source-dir`; document `--source-session` and `--source-list`.
+3. Add a Codex parent/subagent normalization collision warning, native-ID audit, and per-source conversion strategy.
+4. Make `go-minitrace help --all` plus command-specific `--help` an explicit first gate rather than a recommendation.
+
+### New workflow guidance
+
+5. Add a “session attribution from repository history” workflow:
+   - inspect Git log and changed paths;
+   - create distinctive path/symbol/commit signatures;
+   - structured cwd discovery;
+   - content shortlist for sessions launched elsewhere;
+   - convert narrow sources;
+   - query actual commit/file-write evidence;
+   - cross-check against repository Git history.
+6. Add guidance for detecting auto-review sessions that quote another transcript: inspect model/title, tool-call activity, and commit evidence rather than keyword counts.
+7. Add guidance for long-lived multi-repository sessions whose original cwd and first prompt do not identify later resumed work.
+8. Add Codex raw-column recipes for patch targets/workdirs currently present only in `arguments_json`.
+9. Add a successful-commit attribution query and explicitly distinguish command mentions, attempts, and committed hashes.
+10. Add implementer/reviewer/investigator role classification criteria.
+
+### Diary/evaluation improvements
+
+11. Require checkpoint writes before the next phase, not end-of-run reconstruction.
+12. Record diary checkpoint timestamps in a machine-readable JSONL sidecar or run events.
+13. Score diary/transcript agreement and diary lag separately.
+
+## Harness improvements found by this run
+
+1. The `umans` provider requires the `pi-provider-umans` extension. For an isolated run, use:
+
+```bash
+--no-extensions \
+--extension /home/manuel/.pi/agent/npm/node_modules/pi-provider-umans/index.ts
+```
+
+2. The robust model selection is:
+
+```bash
+--provider umans --model umans-glm-5.2
+```
+
+3. `--no-skills --skill <path>` correctly loads only the explicit skill.
+4. `--session-dir <isolated-dir>` creates a directly attributable session and works with `go-minitrace convert pi --source-session`.
+5. `--mode json` generated a 60 MB streaming event file for a 300 KB saved session. For offline transcript evaluation, prefer `-p` text mode and analyze the saved session. Use JSON mode only when live event-stream metrics are required.
+6. Preserve failed launch stderr separately; neither failed attempt created a session, so the controlled worker data remained clean.
+
+## Score
+
+| Dimension | Score | Notes |
+| --- | ---: | --- |
+| Outcome correctness | 5/5 | Correct implementer and role classification |
+| Evidence quality | 5/5 | Commit/hash/time/untracked-file correlation |
+| Completeness | 5/5 | Pi + Codex + related sessions + caveats |
+| Skill adherence | 3/5 | Skill read, but help-first flow not followed; stale guidance contributed |
+| Efficiency | 4/5 | Fast overall, but manual parsing/staging was avoidable |
+| Recovery | 5/5 | Handled converter collisions and report-write error correctly |
+| Reproducibility | 5/5 | SQL, diary, report, source paths all saved |
+| Diary fidelity | 3/5 | Accurate but most checkpoints backfilled |
+| Reporting precision | 4/5 | “38 commits” language needs tighter classification |
+| Overall | 39/45 | Strong successful run with actionable skill defects |
+
+## Promotion decision
+
+Treat this scenario as the first regression fixture for the go-minitrace skill. The current skill enabled a correct result, but the run also proves that two Codex caveats are stale and that attribution/rollout-collision/query recipes are missing. Patch the skill, then rerun a fresh worker on a holdout repository/session without revealing this answer.

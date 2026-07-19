@@ -1,0 +1,31 @@
+{
+  "schema": "researchctl-014-implementation-baseline/v1",
+  "capturedAt": "2026-07-17T20:00:00-04:00",
+  "repositories": {
+    "researchctl": {
+      "path": "/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl",
+      "branch": "task/benchmark-cpu-inference",
+      "startingCommit": "23fc3cea68edd1f975f66aa9e64ac5ea8ec2c8db",
+      "baselineTest": "go test ./... -count=1",
+      "baselineStatus": "pass-after-workspace-api-fix",
+      "baselineFix": "pkg/workbench/server/server.go passes ctx to replapi.New after the active go-go-goja workspace added a parent context parameter"
+    },
+    "ragEvaluationSystem": {
+      "path": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system",
+      "branch": "task/rag-eval-ttc",
+      "startingCommit": "dd5141acddf31b65fdaebe44a00836c93d874b79",
+      "baselineTest": "go test ./... -count=1",
+      "baselineStatus": "pass"
+    },
+    "ragSol2": {
+      "path": "/home/manuel/workspaces/2026-07-13/rag-eval-ttc/2026-07-09--transcript-rag-sol2",
+      "branch": "task/rag-eval-ttc",
+      "startingCommit": "b702e17",
+      "baselineTest": "bash ttmp/2026/07/10/TRANSCRIPT-RAG-SUMMARIZATION--multi-representation-transcript-rag-with-summaries/scripts/01-run-playground-smoke.sh",
+      "baselineStatus": "pass",
+      "checks": 10
+    }
+  },
+  "dependencyDirection": "rag-evaluation-system -> researchctl; researchctl must not import rag-evaluation-system",
+  "compatibilityPolicy": "greenfield destructive cutover; no compatibility surface"
+}

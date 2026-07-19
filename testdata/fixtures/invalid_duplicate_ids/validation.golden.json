@@ -1,0 +1,11 @@
+{
+  "issues": [
+    {
+      "severity": "error",
+      "code": "duplicate_id",
+      "path": "questions[0].id",
+      "entityId": "DUP-001",
+      "message": "duplicate id \"DUP-001\" first used at goals[0]"
+    }
+  ]
+}

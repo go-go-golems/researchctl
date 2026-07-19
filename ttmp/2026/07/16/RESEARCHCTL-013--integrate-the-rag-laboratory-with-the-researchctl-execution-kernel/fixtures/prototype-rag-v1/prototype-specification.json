@@ -1,0 +1,130 @@
+{
+  "id": "sha256:145943f4cd1c66df2d8f96f8b5c3dd2e2b07b6d8f005d31925c3a588d6625f51",
+  "schema_version": "rag-eval-experiment-spec/v1",
+  "corpus_snapshot_id": "sha256:be434a1422487d33e324b5f3833067dcc530efab2df0fea2f7e7bfa9ca86f409",
+  "chunk_set_id": "sha256:ef7bdab76583f092d7bc50c9f501fe8c17739d395fcb37d0eaaba5a09c7c9392",
+  "bm25_artifact_id": "sha256:cf6491873ec521135ade41000800751dc8eeaecba52dabbeacda1cf530f7b691",
+  "embedding_set_id": "sha256:2665c5249b8352ce6904fc00c934534dd179f3eeef0a6a75429a9034be0e03e0",
+  "evaluation_dataset_id": "candidate:ttc-baseline-v1",
+  "created_at": "2026-07-15 18:41:46",
+  "config": {
+    "metrics": {
+      "mrr": true,
+      "recall_at": [
+        10
+      ],
+      "relevance_at": {
+        "name": "2_SUBSTANTIAL",
+        "ordinal": 2
+      }
+    },
+    "name": "ttc-weighted-rrf-executor-v1",
+    "provenance": {
+      "notes": [
+        "Fresh lexical plus semantic TTC observation; explicit weighted RRF gives semantic evidence weight 2 and lexical evidence default weight 1."
+      ],
+      "tags": {
+        "fusion": "weighted-rrf-60",
+        "provider": "ollama/nomic-embed-text/768"
+      }
+    },
+    "representations": [
+      {
+        "kind": "rawChunks",
+        "name": "raw"
+      }
+    ],
+    "retrieval": {
+      "channels": [
+        {
+          "backend": "bm25",
+          "filter": {},
+          "name": "lexical",
+          "representation": "raw",
+          "top_k": 50
+        },
+        {
+          "backend": "vector",
+          "filter": {},
+          "name": "semantic",
+          "representation": "raw",
+          "top_k": 50
+        }
+      ],
+      "collapse": "document",
+      "filter": {},
+      "fusion": {
+        "kind": "rrf",
+        "rank_constant": 60,
+        "weights": {
+          "semantic": 2
+        }
+      },
+      "results": 10
+    }
+  },
+  "manifest": {
+    "bm25_artifact_id": "sha256:cf6491873ec521135ade41000800751dc8eeaecba52dabbeacda1cf530f7b691",
+    "chunk_set_id": "sha256:ef7bdab76583f092d7bc50c9f501fe8c17739d395fcb37d0eaaba5a09c7c9392",
+    "config": {
+      "metrics": {
+        "mrr": true,
+        "recall_at": [
+          10
+        ],
+        "relevance_at": {
+          "name": "2_SUBSTANTIAL",
+          "ordinal": 2
+        }
+      },
+      "name": "ttc-weighted-rrf-executor-v1",
+      "provenance": {
+        "notes": [
+          "Fresh lexical plus semantic TTC observation; explicit weighted RRF gives semantic evidence weight 2 and lexical evidence default weight 1."
+        ],
+        "tags": {
+          "fusion": "weighted-rrf-60",
+          "provider": "ollama/nomic-embed-text/768"
+        }
+      },
+      "representations": [
+        {
+          "kind": "rawChunks",
+          "name": "raw"
+        }
+      ],
+      "retrieval": {
+        "channels": [
+          {
+            "backend": "bm25",
+            "filter": {},
+            "name": "lexical",
+            "representation": "raw",
+            "top_k": 50
+          },
+          {
+            "backend": "vector",
+            "filter": {},
+            "name": "semantic",
+            "representation": "raw",
+            "top_k": 50
+          }
+        ],
+        "collapse": "document",
+        "filter": {},
+        "fusion": {
+          "kind": "rrf",
+          "rank_constant": 60,
+          "weights": {
+            "semantic": 2
+          }
+        },
+        "results": 10
+      }
+    },
+    "corpus_snapshot_id": "sha256:be434a1422487d33e324b5f3833067dcc530efab2df0fea2f7e7bfa9ca86f409",
+    "embedding_set_id": "sha256:2665c5249b8352ce6904fc00c934534dd179f3eeef0a6a75429a9034be0e03e0",
+    "evaluation_dataset_id": "candidate:ttc-baseline-v1",
+    "schema_version": "rag-eval-experiment-spec/v1"
+  }
+}

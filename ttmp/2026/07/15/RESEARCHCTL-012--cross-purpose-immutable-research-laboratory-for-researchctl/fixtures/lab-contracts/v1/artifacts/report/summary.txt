@@ -1,0 +1,3 @@
+latency_p95_ns=115100
+tasks_by_device.accel0=87
+tasks_by_device.cpu0=13

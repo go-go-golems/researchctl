@@ -23,10 +23,22 @@ jobs:
         run: make logcopter-check
       -
         name: Generate assets
-        run: go generate ./...
+        run: GOWORK=off go generate ./...
       -
         name: Verify generated files are up to date
         run: git diff --exit-code
       -
         name: Run unit tests
-        run: go test ./...
+        run: GOWORK=off go test ./...
+      -
+        name: Smoke validate fixture
+        run: GOWORK=off go run ./cmd/researchctl validate testdata/fixtures/valid_simulation_sprint/project.yaml --output json
+      -
+        name: Smoke apply dry-run
+        run: GOWORK=off go run ./cmd/researchctl apply testdata/fixtures/valid_simulation_sprint/project.yaml --dry-run --out "$RUNNER_TEMP/researchctl-apply" --output json
+      -
+        name: Smoke completion rule
+        run: GOWORK=off go run ./cmd/researchctl check-done EXP-DONE --project testdata/fixtures/complete_done_project/project.yaml --output json
+      -
+        name: Smoke render report
+        run: GOWORK=off go run ./cmd/researchctl render RPT-DONE --project testdata/fixtures/complete_done_project/project.yaml

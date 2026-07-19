@@ -1,0 +1,41 @@
+{
+  "projectId": "PRJ-RAG-NATIVE",
+  "experimentId": "EXP-001",
+  "specificationId": "sha256:2f624eaa0e3ed90d38efd8153e0427d9e3c003f3411382e7d8b66bc04ac17e12",
+  "runId": "run_01KXPJB9H6R8H5MPVKKBCJX5EC",
+  "sourceNamespace": "rag-eval-ttc-expansion-v0",
+  "externalRunId": "sha256:24d9ab04c2b80939dca3846118fe31dac90f5833c042bdf4994d206748ac7fa4",
+  "exportDigest": "sha256:8056496af35b4fabdf15a9534cce7020cb55101f70186b24ffafcd1799024bd1",
+  "reused": false,
+  "rowCounts": {
+    "artifacts": 2,
+    "attemptSummaries": 1,
+    "attempts": 1,
+    "events": 2,
+    "imports": 1,
+    "metrics": 9,
+    "projectLinks": 1,
+    "runSummaries": 1,
+    "runs": 1,
+    "specifications": 1,
+    "traces": 148
+  },
+  "artifacts": [
+    {
+      "attemptId": "attempt_01KXPJB9H6HDFHGADWSV0FBT78",
+      "ordinal": 1,
+      "uri": "traces/ttc-expansion-v0.json",
+      "digest": "sha256:24d9ab04c2b80939dca3846118fe31dac90f5833c042bdf4994d206748ac7fa4",
+      "sizeBytes": 25448901,
+      "ok": true
+    },
+    {
+      "attemptId": "attempt_01KXPJB9H6HDFHGADWSV0FBT78",
+      "ordinal": 2,
+      "uri": "metrics/ttc-expansion-v0-candidate.json",
+      "digest": "sha256:476a45970131cc26d2396903bbb58f1e7a0219070f9ab32f4090575895e89b4e",
+      "sizeBytes": 1374,
+      "ok": true
+    }
+  ]
+}

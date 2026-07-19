@@ -1,0 +1,17 @@
+schemaVersion: 2
+kind: ResearchProject
+id: PRJ-INVALID-CYCLE
+name: Invalid dependency cycle
+workPackages:
+  - id: WP-001
+    title: First package
+    kind: implementation
+    status: active
+    priority: P0
+    dependsOn: [WP-002]
+  - id: WP-002
+    title: Second package
+    kind: implementation
+    status: active
+    priority: P0
+    dependsOn: [WP-001]

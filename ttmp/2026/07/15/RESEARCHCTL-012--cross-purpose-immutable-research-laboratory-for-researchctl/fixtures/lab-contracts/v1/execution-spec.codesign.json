@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "researchctl-execution-spec/v1",
+  "identityScheme": "researchctl-execution-identity/v1",
+  "domain": "codesign-reference",
+  "domainSchemaVersion": "codesign-reference/v1",
+  "inputs": [
+    {
+      "role": "run-spec",
+      "kind": "codesign-run-spec",
+      "digest": "sha256:a0504d1e9fec6e0c8ad40decc33b20a43767b6e9f6b1e6114f43bcb7e3950239",
+      "sizeBytes": 148,
+      "schemaVersion": "codesign-reference-run/v1",
+      "uri": "artifacts/codesign-run-spec.json",
+      "mediaType": "application/json"
+    }
+  ],
+  "domainConfig": {
+    "backend": "cpu-sim",
+    "topology": {
+      "devices": [
+        {"id": "accel0", "type": "simple-device"},
+        {"id": "cpu0", "type": "simple-device"}
+      ]
+    },
+    "workload": {"count": 100, "stages": ["encode", "infer"]},
+    "policy": "minimum-finish-time"
+  },
+  "requestedMeasures": [
+    {"name": "latency_p95", "valueKind": "number", "unit": "ns", "required": true},
+    {"name": "tasks_by_device", "valueKind": "object", "unit": "tasks", "required": true}
+  ],
+  "factors": {"arm": "reference"}
+}

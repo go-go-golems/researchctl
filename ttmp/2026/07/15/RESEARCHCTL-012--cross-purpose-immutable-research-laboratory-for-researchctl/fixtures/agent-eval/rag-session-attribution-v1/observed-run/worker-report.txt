@@ -1,0 +1,146 @@
+# Evidence Report: Coding-agent session behind recent rag-eval-ttc RAG laboratory work
+
+**Target repository:** `/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system`
+**Branch:** `task/rag-eval-ttc`
+**Investigation date:** 2026-07-15
+**Method:** `go-minitrace` discovery + conversion + normalized-SQLite querying, cross-checked against Git history.
+
+## TL;DR
+
+The recent RAG laboratory / DSL work was implemented by a single **Codex** session:
+
+| Field | Value |
+|---|---|
+| Framework | **Codex** |
+| Session ID | `019f4805-c991-70b3-ae0d-855c389d79d7` |
+| Source JSONL | `/home/manuel/.codex/sessions/2026/07/09/rollout-2026-07-09T13-56-06-019f4805-c991-70b3-ae0d-855c389d79d7.jsonl` |
+| Recorded cwd (original launch) | `/home/manuel/code/wesen/2026-07-09--transcript-rag-sol2` |
+| Workdir used for the rag-eval-ttc work | `/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system` |
+| Model | `gpt-5.6-terra` |
+| Session start | 2026-07-09T17:58:00Z |
+| Session end | 2026-07-15T03:10:28Z |
+| rag-eval-ttc activity window | 2026-07-14T00:33Z → 2026-07-15T03:10Z (UTC) = 2026-07-13 20:33 EDT → 2026-07-14 23:10 EDT |
+| Rag-eval-ttc tool calls | 531 |
+| rag-eval-ttc `git commit`s issued | 38 (17 distinct committed hashes) |
+
+The session is long-lived and multi-repo; only its turns ~532–716 constitute the rag-eval-ttc lab work.
+
+## How authorship was proven (not inferred from cwd/mentions)
+
+I extracted every `git commit` tool call in the session whose `workdir` was the rag-eval-ttc
+repo and matched its commit message and order against the repository's actual `git log`.
+The match is exact, message-for-message and in sequence, and the session's tool-call
+timestamps (UTC) align with each commit's author date (EDT) to the minute.
+
+| Session turn | Tool-call time (UTC) | Commit message issued by session | Repo hash | Repo author date (EDT) |
+|---|---|---|---|---|
+| 540 | 2026-07-14T20:05 | docs: add TTC RAG baseline experiment design | `45821f4` | 2026-07-14T16:05 |
+| 558 | 2026-07-14T20:38 | feat: import deterministic TTC baseline corpus | `2fcf2bc` | 2026-07-14T16:39 |
+| 561 | 2026-07-14T20:42 | docs: record TTC baseline import | `394e75a` | 2026-07-14T16:41 |
+| 563 | 2026-07-14T20:48 | feat: add immutable TTC corpus snapshots | `c846043` | 2026-07-14T16:46 |
+| 566 | 2026-07-14T20:50 | feat: add canonical artifact fingerprints | `0f5a4a0` | 2026-07-14T16:49 |
+| 567 | 2026-07-14T20:51 | fix: preserve exact chunk source ranges | `ecd8f2a` | 2026-07-14T16:51 |
+| 571 | 2026-07-14T21:05 | feat: build immutable chunk sets | `425412e` | 2026-07-14T17:04 |
+| 575 | 2026-07-14T21:08 | feat: add immutable embedding sets | `182e786` | 2026-07-14T17:08 |
+| 585 | 2026-07-14T21:22 | feat: add immutable artifact commands | `be83d09` | 2026-07-14T17:22 |
+| 641 | 2026-07-15T00:21 | feat: add immutable BM25 artifacts | `4824535` | 2026-07-14T20:21 |
+| 647 | 2026-07-15T00:29 | feat: add immutable vector fusion retrieval | `3fe1b7a` | 2026-07-14T20:28 |
+| 664 | 2026-07-15T01:41 | feat: add append-only experiment runs | `2e09188` | 2026-07-14T21:37 |
+| 674 | 2026-07-15T01:56 | feat: expose immutable RAG laboratory | `a2e539e` | 2026-07-14T21:56 |
+| 704 | 2026-07-15T02:46 | refactor: share immutable experiment specification contract | `95c153e` | 2026-07-14T22:44 |
+| 707 | 2026-07-15T02:55 | feat: add typed RAG laboratory experiment builder | `31a3c93` | 2026-07-14T22:53 |
+| 710 | 2026-07-15T03:01 | feat: validate RAG artifact compatibility | `3b6dc55` | 2026-07-14T22:59 |
+| 710 | 2026-07-15T03:01 | docs(ticket): record artifact validation checkpoint | `9056ecd` | 2026-07-14T23:01 |
+
+The session also issued the file-write patches (`*** Begin Patch`/`Add File`/`Update File`)
+that created the lab packages, e.g. `pkg/raglab/types.go`, `pkg/raglab/builder.go`,
+`pkg/raglab/builder_test.go`, `internal/experimentspec/specification.go`,
+`internal/services/experimentrun/service.go`, `internal/services/immutableretrieval/{bm25,vector}.go`,
+`internal/api/experiment_handlers.go`, plus `gofmt -w`, `go test`, and `git add` calls on those paths.
+
+### Explaining the untracked files
+
+`git status` shows untracked `pkg/raglab/laboratory.go` and `pkg/raglab/laboratory_test.go`.
+Session `019f4805` wrote `pkg/raglab/laboratory.go` at **turn 711 (2026-07-15T03:04 UTC)** via
+an `*** Add File` patch, then iterated on it through turns 711–712. The session ended at
+**turn 716 (03:10 UTC)** after hitting its own safeguard ("Stopped per the project's debugging
+safeguard after three consecutive runtime-test issues"), leaving `laboratory.go`/`laboratory_test.go`
+uncommitted. This exactly explains the uncommitted working-tree state.
+
+## Distinguishing the three roles
+
+### 1. IMPLEMENTER — Codex `019f4805-c991-70b3-ae0d-855c389d79d7`
+- Sole session that issued `git commit` to the rag-eval-ttc repo (38 commits; 17 distinct
+  hashes matching `git log`; verified via combined query across all converted archives that
+  **no other session** has any rag-eval-ttc commit).
+- Wrote every lab package file via patch operations and ran the builds/tests.
+- Relevant user turns driving the rag-eval-ttc work:
+  - Turn 532 (2026-07-14T19:51Z): grading-card scale + subagent validation guidance.
+  - Turn 541 (2026-07-14T20:05Z): project report / deep-dive blog post + commit/push instruction.
+- Note: the session *originally* launched 2026-07-09 in a different cwd
+  (`2026-07-09--transcript-rag-sol2`) with an unrelated "analyze agentsview RAG" task, and was
+  resumed across several days/repos. The rag-eval-ttc lab work is the 2026-07-14/15 segment.
+
+### 2. REVIEWER / REFERENCED (not implementer) — Codex `019f5e08-100c-7bf1-93df-c003cbc25b91`
+- Source: `/home/manuel/.codex/sessions/2026/07/13/rollout-2026-07-13T20-30-14-019f5e08-100c-7bf1-93df-c003cbc25b91.jsonl`
+- Recorded cwd: `/home/manuel/workspaces/2026-07-13/rag-eval-ttc`; model `codex-auto-review`.
+- Title/first turn: *"The following is the Codex agent history whose request action you are
+  assessing..."* — this is a **Codex auto-review/audit session** that was fed `019f4805`'s
+  transcript as evidence (it mentions `019f4805` 318 times).
+- It has 316 turns but only 3 tool calls (0 read/modify/create). It discusses/audits the work
+  but did **not** implement it. Its high token counts for `raglab`/`experimentrun` come from
+  quoting the reviewed transcript.
+
+### 3. THIS INVESTIGATION (and a prior sibling) — Pi `019f65bf-9627-7e26-a849-a419a1f86134`
+- Source: `/home/manuel/.pi/agent/sessions/--home-manuel-.pi-agent-sessions--/2026-07-15T12-28-02-471Z_019f65bf-9627-7e26-a849-a419a1f86134.jsonl`
+- Recorded cwd: `/home/manuel/.pi/agent/sessions` (the sessions tree itself).
+- Started 2026-07-15T12:28Z — i.e. *after* the work and *before/around* this investigation.
+- Reads repo files (`pkg/raglab/laboratory.go`, `builder.go`, `types.go`, `laboratory_test.go`)
+  and quotes `git status` untracked output, but makes **zero** mentions of the Codex session
+  ids `019f4805`/`019f5e08` and performs no rag-eval-ttc commits. It is an
+  **investigation/analysis session** (very likely a prior run of this same attribution task),
+  not an implementer.
+
+### Ruled out
+- **No Pi session** was ever launched in the rag-eval-ttc workspace (its Pi session dir
+  `--home-manuel-workspaces-2026-07-13-rag-eval-ttc--` is empty).
+- Pi `019f65f5` (go-go-parc, today) — incidental (`experimentrun` ×2 only).
+- Pi `019f3df2` (browser-js-inject-vm, 2026-07-07) — old, incidental generic match.
+- The three 2026-07-14T19:52 "rollout" files that share id `019f4805`
+  (`019f622f`, `019f6230-0e3c`, `019f6230-20a`) are **Codex resume snapshots** of the same
+  logical session; they contain **0 new** rag-eval-ttc commits and add nothing beyond the
+  original 2026-07-09 file.
+
+## Caveats / data-quality notes
+- **Manifest collapse:** converting the three same-id Codex rollouts into one output dir
+  collapsed them to a single `.minitrace.json` (skill's documented caveat). Worked around by
+  converting each rollout into its own output dir; the original 2026-07-09 file is the
+  authoritative source and was converted separately to `analysis/codex_orig/`.
+- **Codex tool classification:** `tool_calls.operation_type` labels exec calls as `OTHER`
+  with empty `file_path`; real write targets live inside `arguments_json` patch text, so the
+  file-write/commit queries parse `arguments_json` directly.
+- **Session id reuse:** Codex reuses session id `019f4805` across multiple dated rollout files;
+  the 2026-07-09 file is the substantive original.
+- The implementer session is multi-day/multi-repo; only turns ~532–716 are the rag-eval-ttc
+  lab work. Earlier turns cover unrelated transcript-rag / goja-text / geppetto / goja-bleve work.
+
+## Artifacts produced
+- Queries: `/tmp/pi-subagent-rag-session-eval/queries/01_session_profile.sql`,
+  `02_raglab_tool_calls.sql`, `03_git_operations.sql`, `04_user_turns.sql`,
+  `05_rageval_commits.sql`.
+- Converted archives: `/tmp/pi-subagent-rag-session-eval/analysis/codex_orig/` (original 019f4805),
+  `/tmp/pi-subagent-rag-session-eval/analysis/codex_sep/{019f5e08,019f622f,019f6230e,019f6230z}/`.
+- Progress diary: `/tmp/pi-subagent-rag-session-eval/diary.md`.
+
+## Confidence
+**Very high** for the implementer attribution (Codex `019f4805`): proven by exact commit-message
++ commit-hash + timestamp + untracked-file cross-check against the repo's Git history, and by a
+combined query showing it is the only session with rag-eval-ttc commits. The reviewer
+(`019f5e08`) and investigator (`019f65bf`) roles are also well-evidenced.
+
+## Unresolved ambiguity
+- Minimal. The only soft point is that session `019f4805` *originally* launched (2026-07-09) in
+  a different cwd with a different (agentsview-analysis) task; it was later resumed into the
+  rag-eval-ttc workspace. This does not affect the attribution — the rag-eval-ttc lab work is
+  unambiguously a segment of this single logical Codex session — but it explains why a naive
+  cwd-only search would be misleading.

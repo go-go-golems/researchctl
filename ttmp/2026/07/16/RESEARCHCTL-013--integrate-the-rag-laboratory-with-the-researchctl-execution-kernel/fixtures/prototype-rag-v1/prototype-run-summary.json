@@ -1,0 +1,19 @@
+{
+  "id": "run_df3cce0d3068587675f5441e01f15002",
+  "experiment_spec_id": "sha256:145943f4cd1c66df2d8f96f8b5c3dd2e2b07b6d8f005d31925c3a588d6625f51",
+  "created_at": "2026-07-15 18:41:46",
+  "status": "succeeded",
+  "finished_at": "2026-07-15T18:41:48.756671294Z",
+  "metrics": {
+    "answerableQueries": 19,
+    "meanReciprocalRank": 0.8201754385964911,
+    "meanRelevantRecallAtResults": 0.8157894736842105,
+    "queries": 20
+  },
+  "cost": {},
+  "storage": {
+    "totalMilliseconds": 1884,
+    "wallClockMilliseconds": 2090
+  },
+  "error": {}
+}

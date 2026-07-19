@@ -1,0 +1,36 @@
+# Done report
+
+Report for a completed fixture.
+
+## Summary
+
+| Kind | Count |
+| --- | ---: |
+| decision | 1 |
+| evidence | 1 |
+| experiment | 1 |
+| hypothesis | 1 |
+| report | 1 |
+| reviewRule | 3 |
+
+## Hypotheses
+
+- **H-DONE** (supported, high): The benchmark result is actionable.
+
+## Experiments
+
+- **EXP-DONE** (done): Completed benchmark
+  - Metrics: latency_ms
+
+## Evidence
+
+- **EVD-DONE** (benchmark/accepted): Final benchmark table and chart.
+
+## Decisions
+
+- **DEC-DONE** (accepted, high): Use the benchmark result to choose the first backend.
+
+## Risks and Reversal Conditions
+
+- No explicit risks or reversal conditions selected.
+

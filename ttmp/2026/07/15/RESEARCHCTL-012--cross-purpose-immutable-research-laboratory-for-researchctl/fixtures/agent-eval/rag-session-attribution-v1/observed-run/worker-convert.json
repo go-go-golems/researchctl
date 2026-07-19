@@ -1,0 +1,20 @@
+[
+{
+  "classification": "internal",
+  "dry_run": false,
+  "framework": "pi",
+  "quality": "A",
+  "session_id": "019f660a-3432-7af5-9d80-74180578f966",
+  "session_path": "/tmp/pi-subagent-rag-session-eval/analysis/worker/active/2026-07/019f660a-3432-7af5-9d80-74180578f966.minitrace.json",
+  "source_format": "jsonl-v3",
+  "source_path": "/tmp/pi-subagent-rag-session-eval/sessions/2026-07-15T13-49-32-594Z_019f660a-3432-7af5-9d80-74180578f966.jsonl",
+  "tool_call_count": 48,
+  "turn_count": 33
+}
+, {
+  "dry_run": false,
+  "framework": "pi",
+  "manifest_path": "/tmp/pi-subagent-rag-session-eval/analysis/worker/manifest.json",
+  "session_count": 1
+}
+]

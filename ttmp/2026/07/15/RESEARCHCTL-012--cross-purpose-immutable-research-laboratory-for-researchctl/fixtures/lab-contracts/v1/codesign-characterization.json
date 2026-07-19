@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "researchctl-prototype-characterization/v1",
+  "prototype": "codesign",
+  "source": {
+    "path": "pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.yaml",
+    "digest": "sha256:d26ecba490d515d30d2fe545164f24fe3f0d67ab3021fabc344240f2e3c3dac9"
+  },
+  "observed": {
+    "producerRunId": "run-test",
+    "experimentId": "EXP-001",
+    "backend": "cpu-sim",
+    "eventCount": 502,
+    "configHash": "d6b29ee89e09abc5204e414292eac37aaf2e762311d6d694c544c92daf3982ba",
+    "metrics": [
+      {"name": "latency_p95", "valueKind": "number", "value": 115100, "unit": "ns"},
+      {"name": "tasks_by_device", "valueKind": "object", "value": {"accel0": 87, "cpu0": 13}, "unit": "tasks"}
+    ]
+  },
+  "retainAsTargetRequirements": [
+    "event streams can produce scalar and structured observations",
+    "metric values must preserve objects without flattening",
+    "run configuration and outputs need verifiable artifact identities",
+    "producer run IDs remain source metadata rather than ledger authority"
+  ],
+  "discardAsPrototypeDetails": [
+    "schemaVersion 1 run-manifest layout",
+    "ConfigHash as the cross-domain execution identity",
+    "producer-selected authoritative run IDs",
+    "direct JavaScript execution as the laboratory lifecycle owner",
+    "unverified mutable artifact paths",
+    "codesign-specific evidence metadata in the research graph"
+  ],
+  "compatibilityRequired": false
+}

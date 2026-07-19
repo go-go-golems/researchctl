@@ -13,7 +13,14 @@
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
+node_modules/
 dist/
+web/workbench/dist/
+s/
+.devctl/
+var/devctl/
+__pycache__/
+*.pyc
 
 # misc files and directories
 .env

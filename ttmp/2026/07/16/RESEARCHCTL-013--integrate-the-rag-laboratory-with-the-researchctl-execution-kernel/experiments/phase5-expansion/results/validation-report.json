@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "researchctl-rag-expansion-validation/v1",
+  "datasetCardCount": 148,
+  "sourceTraceCount": 150,
+  "selectedTraceCount": 148,
+  "missingCardIds": [],
+  "extraTraceIds": [
+    "ttc-expand-070",
+    "ttc-y-074"
+  ],
+  "queryMismatches": [],
+  "unknownChunkHits": [],
+  "wrongDocumentParents": [],
+  "unknownRelevantDocumentRevisionIds": [],
+  "ok": true
+}

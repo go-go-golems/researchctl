@@ -1,0 +1,532 @@
+{
+  "schemaVersion": "researchctl-rag-expansion-comparison/v1",
+  "datasetId": "candidate:ttc-expansion-v1",
+  "status": "candidate",
+  "externalRunId": "run_01KXPJB9H6R8H5MPVKKBCJX5EC",
+  "nativeRunId": "run_01KXRB1P4RF1K042FKWSPA3ME4",
+  "traceCount": 148,
+  "importReexportCanonicalIdentical": true,
+  "blockingDiscrepancies": [],
+  "acceptedDifferences": [
+    {
+      "cardId": "ttc-expand-001",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-002",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-004",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-006",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-007",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-008",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-010",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-012",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-014",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-016",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-017",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-018",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-021",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-022",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-023",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-024",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-025",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-026",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-027",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-028",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-031",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-032",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-034",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-035",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-036",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-037",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-038",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-039",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-040",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-043",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-047",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-048",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-049",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-050",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-051",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-052",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-053",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-057",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-058",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-060",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-062",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-063",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-expand-068",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-003",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-004",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-008",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-009",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-010",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-011",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-015",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-016",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-020",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-023",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-024",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-027",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-028",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-030",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-031",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-032",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-033",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-034",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-036",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-038",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-039",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-040",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-041",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-042",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-043",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-046",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-047",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-050",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-051",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-052",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-053",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-054",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-056",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-057",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-058",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-059",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-061",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-063",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-065",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-068",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-072",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-075",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-077",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-078",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    },
+    {
+      "cardId": "ttc-y-079",
+      "kind": "hybrid-representative-chunk",
+      "reason": "native deterministic weighted-contribution selection replaces historical Go map-order selection"
+    }
+  ],
+  "metrics": {
+    "bm25": {
+      "external": {
+        "answerable_queries": 144,
+        "mean_reciprocal_rank": 0.8221474114809477,
+        "mean_relevant_recall_at_10": 0.7442129629629629,
+        "queries": 148,
+        "recall_at_1": 0.7847222222222222,
+        "recall_at_10": 0.8888888888888888,
+        "recall_at_3": 0.8402777777777778
+      },
+      "native": {
+        "queries": 148,
+        "answerable_queries": 144,
+        "mean_reciprocal_rank": 0.8221474114809478,
+        "mean_relevant_recall_at_10": 0.744212962962963,
+        "recall_at_1": 0.7847222222222222,
+        "recall_at_3": 0.8402777777777778,
+        "recall_at_10": 0.8888888888888888
+      },
+      "differences": {}
+    },
+    "vector": {
+      "external": {
+        "answerable_queries": 144,
+        "mean_reciprocal_rank": 0.9173867127496158,
+        "mean_relevant_recall_at_10": 0.8587962962962963,
+        "queries": 148,
+        "recall_at_1": 0.875,
+        "recall_at_10": 0.9722222222222222,
+        "recall_at_3": 0.9652777777777778
+      },
+      "native": {
+        "queries": 148,
+        "answerable_queries": 144,
+        "mean_reciprocal_rank": 0.917386712749616,
+        "mean_relevant_recall_at_10": 0.8587962962962963,
+        "recall_at_1": 0.875,
+        "recall_at_3": 0.9652777777777778,
+        "recall_at_10": 0.9722222222222222
+      },
+      "differences": {}
+    },
+    "hybrid": {
+      "external": {
+        "answerable_queries": 144,
+        "mean_reciprocal_rank": 0.9005015432098767,
+        "mean_relevant_recall_at_10": 0.8946759259259258,
+        "queries": 148,
+        "recall_at_1": 0.8541666666666666,
+        "recall_at_10": 0.9722222222222222,
+        "recall_at_3": 0.9375
+      },
+      "native": {
+        "queries": 148,
+        "answerable_queries": 144,
+        "mean_reciprocal_rank": 0.9005015432098765,
+        "mean_relevant_recall_at_10": 0.894675925925926,
+        "recall_at_1": 0.8541666666666666,
+        "recall_at_3": 0.9375,
+        "recall_at_10": 0.9722222222222222
+      },
+      "differences": {}
+    }
+  },
+  "latencyMilliseconds": {
+    "external": {
+      "max": 465,
+      "mean": 173.09459459459458,
+      "min": 72,
+      "p50": 175,
+      "p95": 230
+    },
+    "native": {
+      "min": 60,
+      "max": 251,
+      "mean": 148.54054054054055,
+      "p50": 148.5
+    }
+  }
+}

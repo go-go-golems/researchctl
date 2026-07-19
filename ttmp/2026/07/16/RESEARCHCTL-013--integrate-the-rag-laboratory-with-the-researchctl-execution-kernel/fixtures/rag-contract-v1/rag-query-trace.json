@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "rag-query-trace/v1",
+  "queryCardId": "ttc-eval-001",
+  "query": "Which conditions does this plant require?",
+  "datasetSplit": "development",
+  "channels": [
+    {
+      "name": "lexical",
+      "backend": "bm25",
+      "hits": [
+        {
+          "rank": 1,
+          "chunkId": "sha256:chunk",
+          "documentRevisionId": "sha256:document",
+          "score": 12.5,
+          "title": "Plant",
+          "url": "https://example.invalid/plant",
+          "channel": "lexical"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "rank": 1,
+      "chunkId": "sha256:chunk",
+      "documentRevisionId": "sha256:document",
+      "score": 12.5,
+      "title": "Plant",
+      "url": "https://example.invalid/plant",
+      "channel": "lexical"
+    }
+  ],
+  "relevance": {
+    "expectedDocumentRevisionIds": [
+      "sha256:document"
+    ],
+    "firstRelevantRank": 1,
+    "relevantDocumentRecallAtResults": 1
+  },
+  "timing": {
+    "embeddingMilliseconds": 0,
+    "retrievalMilliseconds": 8,
+    "fusionMilliseconds": 0,
+    "rerankingMilliseconds": 0,
+    "totalMilliseconds": 8
+  }
+}

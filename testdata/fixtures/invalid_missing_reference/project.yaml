@@ -1,0 +1,10 @@
+schemaVersion: 2
+kind: ResearchProject
+id: PRJ-INVALID-MISSING-REF
+name: Invalid missing reference
+goals:
+  - id: GOAL-001
+    title: Goal with missing question
+    status: active
+    priority: P0
+    asks: [Q-404]

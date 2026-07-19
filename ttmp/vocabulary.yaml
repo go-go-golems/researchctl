@@ -1,0 +1,74 @@
+topics:
+    - slug: chat
+      description: Chat backend and frontend surfaces
+    - slug: backend
+      description: Backend services
+    - slug: websocket
+      description: WebSocket lifecycle & events
+    - slug: architecture
+      description: architecture topic
+    - slug: glazed
+      description: glazed topic
+    - slug: go-go-goja
+      description: go-go-goja topic
+    - slug: jsverbs
+      description: jsverbs topic
+    - slug: researchctl
+      description: researchctl topic
+    - slug: cpu-gpu-codesign
+      description: CPU/GPU co-design architecture and experiment topics
+    - slug: experiments
+      description: Experiment design, execution, and evidence capture
+    - slug: implementation-guide
+      description: Intern-facing implementation guides and plans
+    - slug: javascript-bindings
+      description: JavaScript-facing native module bindings and API contracts
+    - slug: roofline
+      description: 'Roofline analysis: compute-bound vs memory-bound, arithmetic intensity'
+    - slug: occupancy
+      description: GPU occupancy, warps, latency hiding
+    - slug: memory-access
+      description: Coalesced vs uncoalesced/strided/random memory access
+    - slug: simulation
+      description: Discrete-event / analytical simulation of hardware scheduling
+    - slug: xgoja
+      description: xgoja generated goja runtime provider and binary tooling
+    - slug: refactor
+      description: Refactoring and cleanup plans for existing code paths
+    - slug: codeql
+      description: CodeQL static-analysis configuration, models, and findings
+    - slug: security
+      description: Application security boundaries, scanning, and remediation
+    - slug: rag
+      description: Retrieval-augmented generation evaluation and pipelines
+    - slug: evaluation
+      description: Quality evaluation, metrics, and benchmarking
+docTypes:
+    - slug: design-doc
+      description: Structured rationale and architecture notes
+    - slug: reference
+      description: Reference docs and API contracts
+    - slug: playbook
+      description: Operational procedures and QA/Smoke steps
+    - slug: index
+      description: Ticket landing page
+    - slug: skill
+      description: Skill documentation (what it's for and when to use it)
+intent:
+    - slug: long-term
+      description: Likely to persist
+    - slug: short-term
+      description: Short-term documentation for active work
+    - slug: throwaway
+      description: Temporary/experimental documentation
+status:
+    - slug: draft
+      description: Initial draft state
+    - slug: active
+      description: Active work in progress
+    - slug: review
+      description: Ready for review
+    - slug: complete
+      description: Work completed
+    - slug: archived
+      description: Archived/completed work

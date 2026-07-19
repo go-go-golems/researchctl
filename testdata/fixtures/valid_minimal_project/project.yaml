@@ -1,0 +1,44 @@
+schemaVersion: 2
+kind: ResearchProject
+id: PRJ-MINIMAL
+name: Minimal researchctl project
+description: Minimal valid project fixture for IR and validation tests.
+goals:
+  - id: GOAL-001
+    title: Ship the first researchctl core
+    status: active
+    priority: P0
+    asks:
+      - Q-001
+questions:
+  - id: Q-001
+    text: Can the first researchctl core validate a project graph?
+    status: active
+    priority: P0
+    hypotheses:
+      - H-001
+hypotheses:
+  - id: H-001
+    claim: A small typed IR plus structural validation is enough for the first core.
+    status: open
+    priority: P0
+    testedBy:
+      - EXP-001
+    confidence: unknown
+experiments:
+  - id: EXP-001
+    title: Validate the minimal fixture
+    status: planned
+    priority: P0
+    hypotheses:
+      - H-001
+    expectedArtifacts:
+      - type: summary
+        required: true
+        description: Validation result summary.
+    metrics:
+      - name: validation_errors
+        unit: count
+        required: true
+    successCriteria:
+      - Structural validation returns no errors.

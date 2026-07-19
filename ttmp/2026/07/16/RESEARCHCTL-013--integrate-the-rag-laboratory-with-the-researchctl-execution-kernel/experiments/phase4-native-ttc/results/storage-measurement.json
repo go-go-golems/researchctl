@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "researchctl-rag-storage-measurement/v1",
+  "cardCountPerRun": 20,
+  "runCount": 3,
+  "traceCount": 60,
+  "database": {
+    "mainBytes": 1884160,
+    "walBytes": 0,
+    "shmBytes": 0,
+    "totalBytes": 1884160
+  },
+  "artifactTreeBytes": 1436,
+  "runExportBytes": {
+    "bm25": 683607,
+    "vector": 685338,
+    "rrf": 1348969
+  }
+}
