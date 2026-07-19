@@ -77,3 +77,12 @@ Policy change: removed the non-streaming transport requirement. Generation may c
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/03-initial-provider-policy.md — Revised generation transport policy
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Current synchronous RAG facade consumes Geppetto streaming output
+
+## 2026-07-18
+
+Generation adapter now has streamed-transport conformance coverage: complete structured result assembly, zero temperature/schema request shape, final usage and finish reason, cancellation, and provider-body redaction (commit bb6b4d5).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Normalizes non-cancellation provider errors without exposing provider response bodies
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation_test.go — Exercises the Geppetto OpenAI-compatible streamed transport through the RAG generator facade

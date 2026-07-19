@@ -18,6 +18,10 @@ RelatedFiles:
       Note: Chat Stream setting is documented but does not override the engine request behavior
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/config.go
       Note: Strict host configuration prerequisites and contained filesystem policy
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go
+      Note: Streamed provider transport is consumed into a synchronous RAG GenerationResult with safe errors
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation_test.go
+      Note: Transport conformance coverage for structured output, telemetry, cancellation, and error redaction
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go
       Note: Host startup qualification and lifecycle ownership
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set_test.go
@@ -26,10 +30,11 @@ RelatedFiles:
       Note: Logical JSON Schema identifier resolution for prompt manifests
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T05:55:00-04:00
+LastUpdated: 2026-07-19T06:15:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 
 
@@ -835,3 +840,80 @@ This resolves the policy conflict identified in Step 11 without weakening the re
 ### Technical details
 - The policy continues to prohibit retries and fallbacks.
 - No P3 task is checked by this policy revision; passing adapter proof remains required.
+
+## Step 13: Add streamed generation-adapter conformance coverage
+
+With streaming now permitted as an internal transport detail, I added a focused HTTP/SSE integration test for the RAG Geppetto generator facade. The test drives the actual Geppetto OpenAI-compatible engine against an in-process server, verifies the exact streamed request shape, and confirms RAG sees only an assembled complete JSON response with final telemetry.
+
+I also closed a provider-error disclosure gap discovered while writing that test. Non-cancellation transport errors now produce the stable `RAG_GEPPETTO_GENERATOR_PROVIDER` identifier instead of wrapping provider response text; caller cancellation and deadline errors remain unwrap-able for normal control flow.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 12)
+
+**Assistant interpretation:** Keep the remaining policy constraints, but use the now-allowed streamed transport to resume real-generation adapter qualification.
+
+**Inferred user intent:** Replace a policy-only blocker with concrete, narrow transport coverage rather than broad refactoring.
+
+**Commit (code):** `bb6b4d5` — "test(rag): qualify streamed generation adapter behavior"
+
+### What I did
+- Added `pkg/ragproviders/geppetto/generation_test.go` with an `httptest` OpenAI-compatible SSE server.
+- Verified the generated request uses `stream:true`, `temperature:0`, `response_format.type: json_schema`, the selected model, and the configured `/v1/chat/completions` path.
+- Emitted multiple SSE deltas that form one JSON response and asserted that `Generator.Generate` returns only the complete assembled JSON, final token counts, and `stop` finish reason.
+- Added a cancellation test that holds an SSE connection open until context cancellation and asserts prompt return with `context.Canceled`.
+- Added a provider-error test ensuring a 502 response body is not included in the RAG-visible error.
+- Updated `generation.go` to preserve cancellation/deadline identity while replacing all other provider transport errors with `RAG_GEPPETTO_GENERATOR_PROVIDER`.
+- Ran `make lint`, `make test`, and `make logcopter-check`; all passed before the commit and again in the pre-commit hook.
+
+### Why
+- The user removed the only policy conflict with the stream-oriented Geppetto engine, so the critical question became whether that stream can be consumed safely behind RAG's synchronous provider interface.
+- Provider response bodies can contain prompts, provider internals, or sensitive context. They must not leak through an exported RAG error even when the provider fails.
+
+### What worked
+- The SSE test proves that two deltas are assembled into `{"summary":"ok"}` before RAG receives a result.
+- Final stream usage (`7` input and `3` output tokens) and finish reason (`stop`) reached `GenerationResult`.
+- Cancellation terminates the active stream promptly, and the provider-error test confirms body redaction.
+- Full repository validation and the staged pre-commit hook passed.
+
+### What didn't work
+- The first cancellation-test server withheld response headers before waiting for cancellation. The HTTP client could not enter its stream-read phase, and `httptest.Server.Close` waited for the active connection:
+
+  ```text
+  httptest.Server blocked in Close after 5 seconds, waiting for connections:
+    *net.TCPConn ... in state active
+  ```
+
+  I corrected the test server to send and flush `200 OK` SSE headers before it waits on `r.Context().Done()`. The test then exercised the intended live-stream cancellation path and passed.
+
+### What I learned
+- Geppetto's forced streamed request is compatible with the RAG interface when the adapter waits for complete stream consumption before constructing `GenerationResult`.
+- The engine's lower-level HTTP error includes a provider response body, so the RAG boundary—not the generic engine—must normalize it before it reaches RAG execution errors or traces.
+
+### What was tricky to build
+- The test had to model true SSE framing and flush behavior, not a buffered HTTP body. Without an explicit flush, the client could not consume deltas; without flushing headers in the cancellation case, the test did not reach the stream reader at all. Splitting JSON across two valid SSE delta payloads verifies the same assembly path that a live server uses.
+
+### What warrants a second pair of eyes
+- Confirm whether `RAG_GEPPETTO_GENERATOR_PROVIDER` should eventually carry a non-sensitive provider status/category for operations without restoring body text.
+- Review live Ollama integration separately: this test proves the adapter/Geppetto transport contract using a compliant server, not `qwen3:8b` behavior under the selected local service.
+
+### What should be done in the future
+- Add and run the bounded live Ollama adapter test for all three generation request kinds before checking P3.1–P3.5.
+- Add operator-level cardinality, citation, context, and refusal cases on top of this transport-level coverage.
+
+### Code review instructions
+- Start with `pkg/ragproviders/geppetto/generation_test.go`, then inspect the error branch around `RunInferenceWithResult` in `generation.go`.
+- Run:
+
+  ```bash
+  cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+  GOWORK=off go test ./pkg/ragproviders/geppetto -run TestGenerator -count=1
+  make lint
+  make test
+  make logcopter-check
+  ```
+
+### Technical details
+- New stable safe error: `RAG_GEPPETTO_GENERATOR_PROVIDER`.
+- The adapter continues to propagate `context.Canceled` and `context.DeadlineExceeded` through the `RAG_GEPPETTO_GENERATOR` wrapper.
+- No P3 task was checked: live-service proof and the remaining request-kind/operator conformance cases are still open.
