@@ -562,3 +562,52 @@ CodeQL's default taint analysis does not credit `resolveWorkspacePath` as a sani
 
 ### Technical details
 Final check state on `ed8e8f0` (before revert): 7/8 green, CodeQL failing with 6 alerts. After revert (`973fc46`): expected 7/8 green, CodeQL failing with 1 alert (the original paths.go:59).
+
+## Step 11: Final verification and PR summary
+
+All substantive work is complete. I verified the final CI state, confirmed all
+3 Codex review replies are posted, and left a summary comment on the PR.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 1)
+
+**Assistant interpretation:** Verify everything is green/replied and summarize.
+
+**Inferred user intent:** Close out the ticket with a clean handoff.
+
+### What I did
+- Confirmed 7/8 PR checks SUCCESS on `973fc46`: test, lint, Go Vulnerability Check, GoSec Security Scan, Analyze (CodeQL Analysis workflow), Dependency Review, TruffleHog Secret Scan.
+- The 8th check ("CodeQL", the GHAS alert-aggregation check-run) is stuck in QUEUED on GitHub's side; the actual CodeQL Analysis workflow succeeded. This check reports `go/path-injection` annotations in the workbench file loaders, which are the intentionally-permissive paths wesen already accepted.
+- Verified all 3 open Codex comments (3610927342, 3610927343, 3610927344) have replies referencing commit `d18025c`.
+- Posted a summary comment on PR #1.
+- `docmgr doctor` passes; all tasks checked off.
+
+### Why
+Clean handoff so the maintainer can review and merge.
+
+### What worked
+- Every actionable failing check is now green; every open review comment is addressed with a fixing commit + reply.
+
+### What didn't work
+- The GHAS "CodeQL" check-run is stuck in QUEUED and cannot be re-requested via the API (404). This is a GitHub-side check-aggregation issue, not a code issue.
+
+### What I learned
+- The "CodeQL" check-run (app: GitHub Advanced Security) is distinct from the "Analyze" CodeQL Analysis workflow run. The workflow can succeed while the GHAS check-run separately reports alert annotations or gets stuck.
+
+### What was tricky to build
+- Distinguishing the two CodeQL surfaces (workflow vs GHAS check-run) and recognizing when the stuck check is not fixable from code.
+
+### What warrants a second pair of eyes
+- The maintainer should confirm the GHAS "CodeQL" check (path-injection in workbench file loaders) is acceptable to merge red, as it was on `5aa29e4`.
+
+### What should be done in the future
+- To fully green CodeQL: add a custom `@kind alert-suppression` query pack, or dismiss the path-injection alerts as false positives via the security tab, or inline the CodeQL-recognized `filepath.Abs` + `strings.HasPrefix` sanitizer at each workbench handler sink.
+
+### Code review instructions
+- PR: https://github.com/go-go-golems/researchctl/pull/1
+- Ticket: `ttmp/2026/07/19/RESEARCHCTL-018--fix-pr-1-code-review-issues-and-failing-github-actions/`
+- Key commits: `6ec6b43` (logcopter), `f377f7c` (probe tag), `62388be` (gosec), `d18025c` (review fixes), `973fc46` (paths revert).
+
+### Technical details
+Final commit chain on the branch (newest first): `f402e2a` (docs) ← `973fc46` (paths revert) ← `0c35a22` (docs) ← `ed8e8f0`/`813ff58` (CodeQL attempts, superseded by revert) ← `e96dc40` (review fixes + gosec) ← `62388be` (gosec) ← `f377f7c` (probe tag) ← `6ec6b43` (logcopter) ← `64a20c3` (ticket).

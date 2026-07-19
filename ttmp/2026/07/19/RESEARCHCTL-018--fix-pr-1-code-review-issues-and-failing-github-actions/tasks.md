@@ -9,5 +9,5 @@
 - [x] Fix G: reject unsupported export formats in export.go + test <!-- t:06ad -->
 - [x] Fix F: detect duplicate planned paths in BuildPlan + regression test <!-- t:6xd6 -->
 - [x] Fix E: stage imported artifacts into laboratory custody + drop manual copyTree <!-- t:2tgl -->
-- [ ] Run full local gate and push <!-- t:r0i6 -->
+- [x] Run full local gate and push <!-- t:r0i6 -->
 - [x] Reply to 3 open Codex review comments with fixing commits <!-- t:ofwy -->
