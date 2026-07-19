@@ -1,6 +1,7 @@
 package cmds
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/go-go-golems/researchctl/pkg/research/projectio"
@@ -18,8 +19,10 @@ func NewExportCommand() *cobra.Command {
 		switch strings.ToLower(format) {
 		case "yaml", "yml":
 			return spec.WriteProjectYAML(cmd.OutOrStdout(), p)
-		default:
+		case "json":
 			return spec.WriteProjectJSON(cmd.OutOrStdout(), p, true)
+		default:
+			return fmt.Errorf("unsupported export format %q: only yaml or json are supported", format)
 		}
 	}}
 	cmd.Flags().StringVarP(&format, "format", "f", "yaml", "Export format: yaml or json")

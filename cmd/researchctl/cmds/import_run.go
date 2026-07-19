@@ -43,10 +43,6 @@ func NewImportRunCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			artifacts, err := lab.VerifyRunExportArtifacts(baseDir, *export)
-			if err != nil {
-				return fmt.Errorf("verify run export artifacts: %w", err)
-			}
 			digest, _, err := lab.RunExportDigest(*export)
 			if err != nil {
 				return err
@@ -60,6 +56,22 @@ func NewImportRunCommand() *cobra.Command {
 				return err
 			}
 			defer func() { _ = store.Close() }()
+			var artifacts []lab.ArtifactCheck
+			if dryRun {
+				// Dry-run verifies the source bundle without copying anything.
+				artifacts, err = lab.VerifyRunExportArtifacts(baseDir, *export)
+				if err != nil {
+					return fmt.Errorf("verify run export artifacts: %w", err)
+				}
+			} else {
+				// Stage verified artifacts into the laboratory's own artifact root so
+				// the imported run is self-contained and survives relocation/removal
+				// of the source bundle. Relative URIs are unchanged.
+				artifacts, err = lab.StageImportedArtifacts(store.ArtifactRoot(), baseDir, *export)
+				if err != nil {
+					return fmt.Errorf("stage run export artifacts: %w", err)
+				}
+			}
 			var plan lab.ImportPlan
 			if dryRun {
 				plan, err = store.PlanImport(command.Context(), string(project.ID), experimentID, *export, digest, artifacts)

@@ -86,6 +86,26 @@ func TestExportCommand(t *testing.T) {
 	}
 }
 
+func TestExportCommandRejectsUnsupportedFormat(t *testing.T) {
+	_, err := execute("export", "../../../testdata/fixtures/valid_minimal_project/project.yaml", "--format", "toml")
+	if err == nil {
+		t.Fatalf("expected unsupported format to be rejected")
+	}
+	if !strings.Contains(err.Error(), "unsupported export format") || !strings.Contains(err.Error(), "toml") {
+		t.Fatalf("expected unsupported-format error mentioning toml, got: %v", err)
+	}
+}
+
+func TestExportCommandDefaultsToYAML(t *testing.T) {
+	out, err := execute("export", "../../../testdata/fixtures/valid_minimal_project/project.yaml")
+	if err != nil {
+		t.Fatalf("export failed: %v", err)
+	}
+	if !strings.Contains(out, "kind: ResearchProject") {
+		t.Fatalf("expected YAML output, got: %s", out)
+	}
+}
+
 func TestStatusCommand(t *testing.T) {
 	out, err := execute("status", "--project", "../../../testdata/fixtures/valid_simulation_sprint/project.yaml", "--output", "json")
 	if err != nil {

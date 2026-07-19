@@ -70,6 +70,36 @@ func TestBuildPlanSanitizesIDPathSegments(t *testing.T) {
 	}
 }
 
+func TestBuildPlanRejectsCollidingGeneratedPaths(t *testing.T) {
+	// safeIDSegment collapses both "EXP.A" and "EXP-A" to "EXP-A", so two
+	// distinct valid entity IDs must not silently produce the same experiment
+	// directory and overwrite each other on apply.
+	project := &spec.ResearchProjectSpec{
+		SchemaVersion: spec.SupportedSchemaVersion,
+		Kind:          spec.KindResearchProject,
+		ID:            "PRJ-COLLISION",
+		Name:          "collision",
+		Experiments: []spec.ExperimentSpec{{
+			ID:       "EXP.A",
+			Title:    "First experiment",
+			Status:   spec.StatusPlanned,
+			Priority: spec.PriorityP1,
+		}, {
+			ID:       "EXP-A",
+			Title:    "First experiment",
+			Status:   spec.StatusPlanned,
+			Priority: spec.PriorityP1,
+		}},
+	}
+	_, err := filesystem.BuildPlan(project, filesystem.Options{RootDir: t.TempDir()})
+	if err == nil {
+		t.Fatalf("expected a duplicate-path error for colliding experiment IDs")
+	}
+	if !strings.Contains(err.Error(), "duplicate generated path") || !strings.Contains(err.Error(), "EXP-A") {
+		t.Fatalf("expected duplicate-path error mentioning EXP-A, got: %v", err)
+	}
+}
+
 func TestExecuteCreatesAndSecondPlanSkips(t *testing.T) {
 	root := t.TempDir()
 	plan, err := filesystem.BuildPlan(fixture(t), filesystem.Options{RootDir: root})

@@ -3,6 +3,7 @@ package lab
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -99,6 +100,72 @@ func TestPhase0IdentityAndExportDigests(t *testing.T) {
 	if treeDigest != "sha256:5a03bcfbd8f39987aefc5e9c64bb6e5f0e8fc9ab5752d71530dd34654d8567c0" || treeSize != 192 {
 		t.Fatalf("unexpected tree identity digest=%s size=%d", treeDigest, treeSize)
 	}
+}
+
+func TestStageImportedArtifactsSurvivesSourceRemoval(t *testing.T) {
+	// Regression test for the RESEARCHCTL-018 review finding: importing a run
+	// export must copy verified artifacts into the target laboratory's own
+	// artifact root so the imported run remains resolvable after the source
+	// bundle directory is deleted or moved.
+	exportData, err := os.ReadFile(filepath.Join(contractFixtureDir, "run-export.codesign.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	export, err := DecodeRunExport(bytes.NewReader(exportData))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Build a throwaway source bundle by copying the fixture artifacts so we
+	// can safely delete it afterwards.
+	sourceBundle := t.TempDir()
+	if err := copyFixtureArtifacts(t, contractFixtureDir, sourceBundle); err != nil {
+		t.Fatal(err)
+	}
+
+	targetRoot := filepath.Join(t.TempDir(), "artifacts")
+	checks, err := StageImportedArtifacts(targetRoot, sourceBundle, *export)
+	if err != nil {
+		t.Fatalf("stage imported artifacts: %v", err)
+	}
+	if len(checks) == 0 {
+		t.Fatalf("expected artifact checks")
+	}
+
+	// Remove the source bundle entirely; the staged artifacts must still resolve
+	// and verify against the target root.
+	if err := os.RemoveAll(sourceBundle); err != nil {
+		t.Fatal(err)
+	}
+	stagedChecks, err := VerifyRunExportArtifacts(targetRoot, *export)
+	if err != nil {
+		t.Fatalf("staged artifacts did not verify after source removal: %v", err)
+	}
+	if len(stagedChecks) != len(checks) {
+		t.Fatalf("staged check count %d != staged-again %d", len(checks), len(stagedChecks))
+	}
+}
+
+func copyFixtureArtifacts(t *testing.T, source, target string) error {
+	t.Helper()
+	return filepath.WalkDir(source, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		relative, err := filepath.Rel(source, path)
+		if err != nil {
+			return err
+		}
+		destination := filepath.Join(target, relative)
+		if entry.IsDir() {
+			return os.MkdirAll(destination, 0o755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(destination, data, 0o600)
+	})
 }
 
 func TestDecodeRunExportIsStrict(t *testing.T) {

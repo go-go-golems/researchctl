@@ -1,6 +1,7 @@
 package lab
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -119,6 +120,124 @@ func verifyArtifact(baseDir, attemptID string, ordinal int64, uri, expectedDiges
 	}
 	check.OK = true
 	return check, nil
+}
+
+// StageImportedArtifacts copies every verified artifact referenced by export
+// from the source bundle directory (baseDir) into the target artifact root
+// (artifactRoot), preserving each artifact's relative URI. It is the import-time
+// counterpart to VerifyRunExportArtifacts: verification confirms the source
+// files exist and match their recorded digests, and staging places them under
+// the laboratory's own artifact root so the imported run is self-contained and
+// survives deletion or relocation of the source bundle.
+//
+// Both regular-file artifacts and artifact trees (manifest + member files) are
+// staged. Each destination is written through PrepareArtifactPath, which
+// rejects traversal and symlinks, and an existing identical file (by digest) is
+// left in place rather than overwritten.
+func StageImportedArtifacts(artifactRoot, baseDir string, export RunExport) ([]ArtifactCheck, error) {
+	checks, err := VerifyRunExportArtifacts(baseDir, export)
+	if err != nil {
+		return nil, err
+	}
+	for index, input := range export.Specification.CanonicalIdentity.Inputs {
+		if input.URI == "" || input.Digest == "" {
+			continue
+		}
+		if err := stageArtifact(artifactRoot, baseDir, input.URI, input.SchemaVersion); err != nil {
+			return nil, fmt.Errorf("specification input %d: %w", index+1, err)
+		}
+	}
+	for _, attempt := range export.Attempts {
+		for _, artifact := range attempt.Artifacts {
+			if err := stageArtifact(artifactRoot, baseDir, artifact.URI, artifact.SchemaVersion); err != nil {
+				return nil, fmt.Errorf("artifact %s/%d: %w", attempt.ID, artifact.Ordinal, err)
+			}
+		}
+	}
+	return checks, nil
+}
+
+func stageArtifact(artifactRoot, baseDir, uri, schemaVersion string) error {
+	src, err := ResolveArtifactPath(baseDir, uri)
+	if err != nil {
+		return fmt.Errorf("resolve source: %w", err)
+	}
+	dest, err := PrepareArtifactPath(artifactRoot, uri)
+	if err != nil {
+		return fmt.Errorf("prepare destination: %w", err)
+	}
+	if schemaVersion == ArtifactTreeSchemaVersion {
+		return stageArtifactTree(artifactRoot, baseDir, src, uri)
+	}
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return fmt.Errorf("read source: %w", err)
+	}
+	if info, statErr := os.Stat(dest); statErr == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("destination %q is not a regular file", uri)
+		}
+		existing, readErr := os.ReadFile(dest)
+		if readErr != nil {
+			return fmt.Errorf("read staged destination: %w", readErr)
+		}
+		if bytes.Equal(existing, data) {
+			return nil
+		}
+		return fmt.Errorf("content-addressed staging conflict at %s: destination exists with different content", uri)
+	} else if !os.IsNotExist(statErr) {
+		return statErr
+	}
+	if err := os.WriteFile(dest, data, 0o600); err != nil { // #nosec G703 -- dest is sandboxed under artifactRoot by PrepareArtifactPath
+		return fmt.Errorf("write destination: %w", err)
+	}
+	return nil
+}
+
+func stageArtifactTree(artifactRoot, baseDir, manifestSrc, uri string) error {
+	manifestDest, err := PrepareArtifactPath(artifactRoot, uri)
+	if err != nil {
+		return err
+	}
+	manifestData, err := os.ReadFile(manifestSrc)
+	if err != nil {
+		return fmt.Errorf("read tree manifest: %w", err)
+	}
+	var tree ArtifactTree
+	if err := decodeStrict(bytes.NewReader(manifestData), &tree); err != nil {
+		return fmt.Errorf("decode tree manifest: %w", err)
+	}
+	if err := os.WriteFile(manifestDest, manifestData, 0o600); err != nil { // #nosec G703 -- manifestDest is sandboxed under artifactRoot by PrepareArtifactPath
+		return fmt.Errorf("write tree manifest: %w", err)
+	}
+	treeDir := path.Dir(uri)
+	for _, entry := range tree.Entries {
+		if entry.Kind != "file" {
+			continue
+		}
+		memberURI := filepath.ToSlash(path.Join(treeDir, entry.Path))
+		memberSrc, err := ResolveArtifactPath(baseDir, memberURI)
+		if err != nil {
+			return fmt.Errorf("resolve tree member %q: %w", entry.Path, err)
+		}
+		memberDest, err := PrepareArtifactPath(artifactRoot, memberURI)
+		if err != nil {
+			return fmt.Errorf("prepare tree member %q: %w", entry.Path, err)
+		}
+		if _, err := os.Stat(memberDest); err == nil {
+			continue
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+		data, err := os.ReadFile(memberSrc)
+		if err != nil {
+			return fmt.Errorf("read tree member %q: %w", entry.Path, err)
+		}
+		if err := os.WriteFile(memberDest, data, 0o600); err != nil { // #nosec G703 -- memberDest is sandboxed under artifactRoot by PrepareArtifactPath
+			return fmt.Errorf("write tree member %q: %w", entry.Path, err)
+		}
+	}
+	return nil
 }
 
 func PrepareArtifactPath(baseDir, artifactURI string) (string, error) {

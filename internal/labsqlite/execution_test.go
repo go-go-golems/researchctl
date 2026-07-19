@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -89,10 +88,10 @@ func TestExecuteCodesignRetryAndExportImportRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = target.Close() }()
-	if err := copyTree(laboratory.ArtifactRoot(), target.ArtifactRoot()); err != nil {
-		t.Fatal(err)
-	}
-	checks, err := lab.VerifyRunExportArtifacts(target.ArtifactRoot(), *exported)
+	// Stage verified artifacts into the target laboratory's own artifact root so
+	// the import is self-contained (no manual copyTree needed). Relative URIs
+	// are preserved.
+	checks, err := lab.StageImportedArtifacts(target.ArtifactRoot(), laboratory.ArtifactRoot(), *exported)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -441,27 +440,6 @@ func assertTerminalWriteRejected(t *testing.T, sink lab.ObservationSink, artifac
 }
 
 func floatPointer(value float64) *float64 { return &value }
-
-func copyTree(source, target string) error {
-	return filepath.WalkDir(source, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		relative, err := filepath.Rel(source, path)
-		if err != nil {
-			return err
-		}
-		destination := filepath.Join(target, relative)
-		if entry.IsDir() {
-			return os.MkdirAll(destination, 0o755)
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		return os.WriteFile(destination, data, 0o644)
-	})
-}
 
 type failFirstRunner struct {
 	delegate lab.Runner

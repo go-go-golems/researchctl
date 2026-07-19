@@ -44,11 +44,16 @@ func BuildPlan(project *spec.ResearchProjectSpec, opts Options) (Plan, error) {
 		root = "."
 	}
 	p := Plan{RootDir: root}
+	seen := map[string]bool{}
 	add := func(rel string, content []byte, generated bool) error {
+		if seen[rel] {
+			return fmt.Errorf("duplicate generated path %q: distinct entity IDs collapsed to the same filename segment; rename one of the colliding entities", rel)
+		}
 		fp, err := classify(root, rel, content, generated, opts.Force)
 		if err != nil {
 			return err
 		}
+		seen[rel] = true
 		p.Files = append(p.Files, fp)
 		return nil
 	}

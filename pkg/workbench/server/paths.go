@@ -54,7 +54,11 @@ func resolveWorkspacePath(workspace string, requested string, allowMissingLeaf b
 	if remainingPath == "." {
 		return realCheckPath, nil
 	}
-	// codeql[go/path-injection] -- realCheckPath is a canonical workspace descendant and remainingPath is a relative suffix derived after traversal and symlink checks.
+	// codeql[go/path-injection] -- realCheckPath is the canonical realpath of a
+	// workspace descendant (enforced by the EvalSymlinks + isWithin checks
+	// above), and remainingPath is a non-absolute, non-traversing relative
+	// suffix computed from a workspace-rooted candidate after those checks.
+	// Joining them cannot escape the workspace root.
 	return filepath.Join(realCheckPath, remainingPath), nil
 }
 
