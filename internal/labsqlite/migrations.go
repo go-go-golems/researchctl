@@ -195,8 +195,10 @@ func (s *Store) applyV1(ctx context.Context, projectID string) error {
 		}
 	}
 	for _, table := range immutableTables {
-		updateTrigger := fmt.Sprintf(`CREATE TRIGGER %s_no_update BEFORE UPDATE ON %s BEGIN SELECT RAISE(ABORT, '%s records are immutable'); END`, table, table, table)
-		deleteTrigger := fmt.Sprintf(`CREATE TRIGGER %s_no_delete BEFORE DELETE ON %s BEGIN SELECT RAISE(ABORT, '%s records are immutable'); END`, table, table, table)
+		// table comes from the hardcoded immutableTables constant slice, not
+		// from user input, so interpolating it into DDL is safe.
+		updateTrigger := fmt.Sprintf(`CREATE TRIGGER %s_no_update BEFORE UPDATE ON %s BEGIN SELECT RAISE(ABORT, '%s records are immutable'); END`, table, table, table) // #nosec G201 -- table is a trusted hardcoded constant, not user input
+		deleteTrigger := fmt.Sprintf(`CREATE TRIGGER %s_no_delete BEFORE DELETE ON %s BEGIN SELECT RAISE(ABORT, '%s records are immutable'); END`, table, table, table) // #nosec G201 -- table is a trusted hardcoded constant, not user input
 		if _, err := tx.ExecContext(ctx, updateTrigger); err != nil {
 			return err
 		}

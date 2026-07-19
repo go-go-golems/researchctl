@@ -264,7 +264,10 @@ func recordArtifact(ctx context.Context, request lab.AttemptRequest, sink lab.Ob
 	if err != nil {
 		return err
 	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	// Artifact files are content-addressed outputs written into a private
+	// artifact root and created with O_EXCL (never overwriting an existing
+	// file). 0600 is sufficient and satisfies gosec G302.
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return fmt.Errorf("PROCESS_RUNNER_ARTIFACT_CREATE: %w", err)
 	}

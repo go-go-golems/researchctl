@@ -327,7 +327,9 @@ func fileLinkCount(info os.FileInfo) (uint64, bool) {
 		return field.Uint(), true
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		count := field.Int()
-		return uint64(count), count >= 0
+		// count is guaranteed non-negative by the guard below, so the widening
+		// conversion cannot overflow.
+		return uint64(count), count >= 0 // #nosec G115 -- guarded by count >= 0
 	case reflect.Invalid, reflect.Bool, reflect.Uintptr, reflect.Float32, reflect.Float64,
 		reflect.Complex64, reflect.Complex128, reflect.Array, reflect.Chan, reflect.Func,
 		reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice, reflect.String,
