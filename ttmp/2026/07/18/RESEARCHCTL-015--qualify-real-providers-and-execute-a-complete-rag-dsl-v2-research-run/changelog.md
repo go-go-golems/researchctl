@@ -191,3 +191,19 @@ P3.2: made summary, synthetic-question, grounded-answer, and default generation 
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Exact generation prompt renderers
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/prompt_test.go — Prompt layout conformance tests
+## 2026-07-18
+
+P7.2: added and validated Glazed help slug rag-real-provider-operator-playbook with host setup, explicit real profile, capability preflight, preview/candidate commands, custody reconstruction, Mac-hosted provider guidance, and troubleshooting.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/doc/07-real-provider-rag-v2-operator-playbook.md — Operator-facing real-provider runbook
+
+
+## 2026-07-18
+
+Acceptance preparation: full go test, race, vet, five short fuzz campaigns, govulncheck, and logcopter checks passed; gosec remains nonzero with ten repository findings, so P7.1 stays open.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Security and subprocess acceptance review

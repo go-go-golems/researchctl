@@ -16,6 +16,8 @@ RelatedFiles:
       Note: Current Geppetto OpenAI engine forces streaming requests, blocking non-streaming adapter qualification
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/steps/ai/settings/settings-chat.go
       Note: Chat Stream setting is documented but does not override the engine request behavior
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/doc/07-real-provider-rag-v2-operator-playbook.md
+      Note: Embedded operator playbook added during acceptance preparation
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go
       Note: Native Glazed real/fixture provider profile selection and host injection
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/operators_test.go
@@ -42,10 +44,11 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T10:30:00-04:00
+LastUpdated: 2026-07-19T11:20:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 
 
@@ -1620,3 +1623,121 @@ I ran the provider, adapter, worker, and product-host race suites after the cand
 ### Technical details
 - Focused race suite: passed for `pkg/ragproviders/...`, `pkg/researchctladapter`, `cmd/rag-worker`, and `cmd/rag-product-server`.
 - P7.1 remains open; P4.3 remains blocked by the unavailable reranker.
+
+## Step 25: Add the real-provider operator playbook
+
+I added an embedded Glazed application help page for operating real-provider RAG v2 runs. It turns the discovered execution constraints into a repeatable workflow: host setup, external provider configuration, Mac SSH-tunnel preference, immutable input validation, worker capability preflight, bounded preview, candidate execution, reconstruction, and failure diagnosis.
+
+The page is loaded by the existing `go:embed *.md` help package and was validated with the actual `rag-eval help rag-real-provider-operator-playbook` command. It deliberately documents the reranker outage as a stop condition rather than suggesting a fixture fallback.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue the remaining acceptance/documentation work and make the real-provider execution path usable by another operator.
+
+**Inferred user intent:** Leave behind a safe, discoverable runbook instead of requiring future operators to reconstruct the workflow from ticket history.
+
+**Commit (code):** `1c2009d` — "docs(rag): add real-provider operator playbook"
+
+### What I did
+- Added `cmd/rag-eval/doc/07-real-provider-rag-v2-operator-playbook.md` with Glazed frontmatter and the unique slug `rag-real-provider-operator-playbook`.
+- Documented explicit `--provider-profile real`, external provider config, endpoint environment references, Mac-hosted provider preference, SSH tunnel setup, capability preflight, preview, candidate execution, artifact-root alignment, reconstruction, and troubleshooting.
+- Ran `GOWORK=off go run ./cmd/rag-eval help rag-real-provider-operator-playbook` successfully.
+- Checked off P7.2.
+
+### Why
+- Provider configuration and lifecycle are operationally sensitive; a discoverable help page reduces accidental fixture execution, endpoint leakage, and artifact-root mistakes.
+- The operator workflow now reflects failures observed during the real preview/candidate runs rather than generic provider advice.
+
+### What worked
+- The embedded help page loaded by slug and rendered its command examples.
+- The page includes explicit warnings for unknown cost, candidate labels, no relevance IDs in previews, and unavailable rerankers.
+- The repository's existing `go:embed *.md` integration required no code change.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- The command's embedded help system is the correct operator-facing home for this workflow; the study README alone is not discoverable through `rag-eval help`.
+
+### What was tricky to build
+- The runbook needed to distinguish preview, bounded candidate, and benchmark claims while still giving runnable commands. It also needed to explain that researchctl's resolved artifact root must match the adapter's staging root.
+
+### What warrants a second pair of eyes
+- Review the SSH tunnel example and replace the placeholder Mac host/user with the deployment-specific operator values outside the repository.
+- Review whether the full candidate command should use a dedicated project fixture rather than the generic example command.
+
+### What should be done in the future
+- Complete P4.3 and P7.1/P7.3/P7.4 once the reranker is available and the full acceptance environment is ready.
+
+### Code review instructions
+- Run `GOWORK=off go run ./cmd/rag-eval help rag-real-provider-operator-playbook`.
+- Check each command against the current worker flags and researchctl study command help.
+
+### Technical details
+- P7.2 is complete.
+- Code/document commit: `1c2009dde7b152d948ac0addfa56f8f0c2cd07fc`.
+
+## Step 26: Run the broad acceptance checks
+
+I expanded validation beyond the focused suites. The entire Go test suite, the entire race suite, `go vet`, five short fuzz campaigns, `govulncheck`, and generated-log validation passed. The gosec scan completed but reported ten findings, including pre-existing path-taint, subprocess, SQL-construction, context, and HTTP-timeout findings; therefore P7.1 remains open rather than being marked complete.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue the final acceptance checks and record both passing gates and blockers without hiding security-scan failures.
+
+**Inferred user intent:** Establish a defensible release-readiness boundary for the real-provider path.
+
+**Commit (code):** N/A — validation only.
+
+### What I did
+- Ran `GOWORK=off go test ./... -count=1`; all packages passed.
+- Ran `GOWORK=off go test -race ./... -count=1`; all packages passed.
+- Ran `GOWORK=off go vet ./...`; passed.
+- Ran five three-second fuzz campaigns covering contract decode/idempotence/manifest validation, compiler normalization, and UTF-8 chunk ranges; all passed.
+- Ran `GOWORK=off govulncheck ./...`; no reachable vulnerabilities were found; one required-module vulnerability was reported as not called by this code.
+- Ran repository-wide gosec with the Makefile exclusions; it reported ten findings and exited nonzero.
+
+### Why
+- Full package/race/fuzz validation checks the broad surface touched by provider and process-boundary work.
+- Security findings must remain visible even when they predate this ticket; silently excluding them would invalidate the acceptance record.
+
+### What worked
+- Full unit, race, vet, fuzz, and generated-log validation passed.
+- `govulncheck` found zero vulnerabilities reachable by the code.
+
+### What didn't work
+- Gosec exited with ten findings:
+  - G703 path traversal in ticket helper `02-regenerate-v3-api-reference.go`;
+  - G703 path handling in `pkg/researchctladapter/adapter.go`;
+  - G118 background goroutine/context concern in `cmd/rag-product-server/main.go`;
+  - G114 timeout concern in `cmd/widgetdsl-v3-preview/main.go`;
+  - G204 variable subprocess execution in preview and researchctl adapter code;
+  - G202 SQL placeholder string construction in `internal/workflow/submit.go`.
+- No P7.1 checkoff was made because the security gate is nonzero and module/dependency policy still needs owner review.
+
+### What I learned
+- The real-provider changes do not introduce a reachable known vulnerability according to govulncheck, but the repository's broader gosec baseline is not clean.
+- `go test ./...` includes ticket-local Go packages that are excluded from the Makefile's default lint/test package list; both scopes should be considered before release.
+
+### What was tricky to build
+- Gosec analyzes ticket-local helper code and catches broad repository concerns outside the RAG runtime. I preserved the findings verbatim at rule/file level and kept the acceptance task open instead of changing unrelated code opportunistically.
+
+### What warrants a second pair of eyes
+- Security owners should triage each gosec finding and decide whether to remediate, constrain the scan scope, or document a justified suppression.
+- Review the one uncalled module vulnerability from `govulncheck` with dependency owners before release.
+
+### What should be done in the future
+- Resolve or formally disposition the ten gosec findings and rerun the complete security gate.
+- Finish P4.3, P7.1, P7.3, and P7.4 after the Mac-hosted reranker is available.
+
+### Code review instructions
+- Re-run the commands above from the RAG repository.
+- Inspect gosec output before any final acceptance claim; do not treat the successful govulncheck result as a substitute for gosec remediation.
+
+### Technical details
+- P7.1 remains open.
+- Full tests and race tests passed; security scan is the explicit acceptance blocker in this step.
