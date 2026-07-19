@@ -157,3 +157,21 @@ P6.2: ran bounded real-provider preview through researchctl with one large chunk
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2/preview.js — Bounded preview study exercising the full retrieval trace with real generation and embeddings
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/18/RESEARCHCTL-015--qualify-real-providers-and-execute-a-complete-rag-dsl-v2-research-run/reference/05-bounded-preview-evidence.md — Successful researchctl preview export and trace evidence
+
+## 2026-07-18
+
+P2.1-P2.3 and P4.2: added embedding and reranker adapter conformance coverage, including order/count/dimensions/finite values, cancellation, complete chunk mapping, finite scores, limits, malformed responses, and an opt-in live Ollama embedding probe; reranker live probe remains blocked by unavailable host service.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/embeddings_test.go — Embedding adapter conformance and live probe
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker_test.go — Reranker conformance coverage
+
+
+## 2026-07-18
+
+P2.1: confirmed the Geppetto embedding adapter implementation is complete and covered by the new conformance/live test path.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/embeddings.go — Geppetto embedding adapter

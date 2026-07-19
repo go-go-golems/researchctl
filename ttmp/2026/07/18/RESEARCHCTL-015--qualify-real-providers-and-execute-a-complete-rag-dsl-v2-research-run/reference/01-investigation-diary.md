@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T08:55:00-04:00
+LastUpdated: 2026-07-19T09:15:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1367,3 +1367,76 @@ The successful run used real streamed qwen3 generation and real nomic-embed-text
 - P6.2 is complete; the successful preview was candidate-labeled and not a benchmark claim.
 - Successful total query time was `39,903 ms`; summary generation was cached on the rerun and synthetic-question generation completed through the real streamed adapter.
 - Local service used: Ollama `0.6.6`; Mac-hosted reranker endpoint was unavailable during this attempt.
+
+## Step 21: Complete embedding and reranker conformance coverage
+
+I closed the adapter-level embedding and reranker conformance gaps after the successful preview. The embedding tests now cover batch order, result count, configured dimensions, finite values, model identity, cancellation, and an opt-in live Ollama call. The reranker tests cover complete candidate coverage, durable chunk-ID mapping, request limits, malformed and non-finite responses, duplicate IDs, required fields, and cancellation propagation.
+
+The live embedding probe passed against the selected local Ollama service. The reranker live probe remains intentionally unclaimed because the configured host at `127.0.0.1:18012` was not listening; unit conformance therefore proves adapter policy without pretending the unavailable service responded.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue closing the remaining provider conformance work and record exact live evidence or blockers.
+
+**Inferred user intent:** Remove adapter-level correctness uncertainty before launching a candidate run, while keeping unavailable-provider claims explicit.
+
+**Commit (code):** `5b67fbf` — "test(rag): qualify embedding and reranker adapters"
+
+### What I did
+- Added `pkg/ragproviders/geppetto/embeddings_test.go` with fake-provider contract tests and an opt-in `TestEmbedderLiveOllama` probe.
+- Ran the live embedding probe with:
+
+  ```bash
+  RAG_EMBEDDING_LIVE_TEST=1 \
+  RAG_EMBEDDING_LIVE_BASE_URL=http://127.0.0.1:11434 \
+  GOWORK=off go test ./pkg/ragproviders/geppetto -run TestEmbedderLiveOllama -count=1 -v
+  ```
+
+  It passed in `0.30s` for `nomic-embed-text:latest` and 768 dimensions.
+- Extended `pkg/ragproviders/geppetto/reranker_test.go` with validation, finite-score, complete-coverage, and cancellation cases.
+- Probed `http://127.0.0.1:18012/health` with curl; connection was refused.
+- Ran the repository pre-commit hook through the code commit: golangci-lint/glazed-lint, vet, and the complete package test suite all passed.
+- Checked off P2.1, P2.2, P2.3, and P4.2.
+
+### Why
+- Embedding cardinality and vector validity are index invariants; accepting malformed batches would corrupt retrieval artifacts.
+- Reranker results must cover exactly the submitted durable chunk IDs, and cancellation must reach the provider, otherwise a product request can hang or silently score the wrong corpus items.
+- A refused reranker endpoint is operational evidence, not a reason to downgrade the test suite or synthesize live results.
+
+### What worked
+- Focused adapter tests passed.
+- Live embedding generation passed against Ollama using the exact candidate model.
+- Full repository lint, vet, and tests passed in the commit hook.
+
+### What didn't work
+- The first embedding test data table accidentally supplied one vector for two texts in the dimension/non-finite cases, so those cases reported `RAG_GEPPETTO_EMBED_COUNT` instead of their intended validation code. I corrected the fixtures to return two vectors and reran the focused suite successfully.
+- The reranker health probe failed with `curl: (7) Failed to connect to 127.0.0.1 port 18012 after 0 ms: Couldn't connect to server`; no live reranker claim is made.
+
+### What I learned
+- The Geppetto embedding provider interface does not expose usage telemetry, so the embedding adapter correctly returns empty RAG usage rather than inventing token counts.
+- Complete-score reranking is enforced by the RAG adapter's `TopN == len(documents)` request, independent of the final display limit.
+
+### What was tricky to build
+- The live embedding test had to construct the same settings-factory path as the host while explicitly allowing loopback HTTP. This keeps the test representative of production provider construction without embedding endpoints or credentials into the adapter.
+- Reranker cancellation tests need a provider double that waits on `ctx.Done()`; otherwise a fast fake can pass while hiding a lost cancellation context.
+
+### What warrants a second pair of eyes
+- Review whether the embedding contract should gain provider usage metadata in a future Geppetto interface revision; current absence is intentional and documented.
+- Review exact reranker model identity and tokenization/truncation behavior once the Mac-hosted endpoint is available.
+
+### What should be done in the future
+- Run P4.3 with the actual Mac-hosted reranker and capture a complete `RerankingTrace`.
+- Finish P3.2 prompt renderer conformance before treating the provider phase as fully closed.
+- Launch P6.3 only after selecting a candidate workload that fits the available Mac/local provider latency budget.
+
+### Code review instructions
+- Start with `pkg/ragproviders/geppetto/embeddings.go` and the new `embeddings_test.go`.
+- Then review `pkg/ragproviders/geppetto/reranker.go` and `reranker_test.go`, especially complete-score `TopN`, ID-set validation, and context propagation.
+- Validate with the focused package test, the recorded live embedding command, and the repository `make lint`/`make test` equivalents.
+
+### Technical details
+- P2.1, P2.2, P2.3, and P4.2 are complete.
+- P4.3 is blocked by the unavailable reranker service; no fixture fallback was used.
+- Code commit: `5b67fbfdabd155a437fb333fb5b115c1e875127e`.
