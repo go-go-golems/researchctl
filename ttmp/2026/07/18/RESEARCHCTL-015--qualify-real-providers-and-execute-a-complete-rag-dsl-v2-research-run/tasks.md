@@ -20,15 +20,15 @@
 - [ ] P2.1 Implement the Geppetto-to-ragoperators embedding adapter <!-- t:96wh -->
 - [ ] P2.2 Add embedding conformance tests for order, count, dimensions, finite values, cancellation, and usage <!-- t:hy72 -->
 - [ ] P2.3 Execute and record a bounded real embedding operator probe <!-- t:c5cj -->
-- [ ] P3.1 Implement Geppetto engine construction from explicit host profile settings <!-- t:2ja8 -->
+- [x] P3.1 Implement Geppetto engine construction from explicit host profile settings <!-- t:2ja8 -->
 - [ ] P3.2 Implement exact summary, synthetic-question, and grounded-answer prompt renderers <!-- t:rwc0 -->
-- [ ] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
+- [x] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
 - [ ] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
 - [x] P3.5 Execute and record real probes for all three generation request kinds <!-- t:hfr7 -->
 - [x] P4.1 Implement the thin Geppetto-to-ragoperators cross-encoder reranker adapter <!-- t:zro7 -->
 - [ ] P4.2 Add RAG/Geppetto reranker conformance tests for complete chunk-ID mapping, finite scores, limits, cancellation, and usage <!-- t:1m35 -->
 - [ ] P4.3 Execute and record a real reranker operator probe with complete RerankingTrace <!-- t:q1aa -->
-- [ ] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->
+- [x] P5.1 Add provider configuration and profile flags to rag-worker <!-- t:rriv -->
 - [ ] P5.2 Add a RAG-owned non-secret provider capability descriptor and adapter preflight <!-- t:ggnp -->
 - [ ] P5.3 Revalidate exact provider requirements inside the worker before engine execution <!-- t:qgos -->
 - [ ] P5.4 Wire the same ProviderSet into rag-product-server without adding researchctl dependencies <!-- t:vk5e -->

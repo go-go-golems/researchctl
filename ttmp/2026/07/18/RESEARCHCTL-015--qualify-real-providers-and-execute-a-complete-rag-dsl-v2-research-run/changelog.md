@@ -94,3 +94,14 @@ P3.5: executed the opt-in live Ollama adapter probe for structured-summary, synt
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation_test.go — Opt-in live qwen3:8b probe covers all three RAG generation request kinds
+
+## 2026-07-18
+
+Completed generation cost/contract state and real-worker provider selection: unknown provider cost remains absent, reported cost is preserved, answer requests carry canonical kind/query/schema, and rag-worker requires an explicit native Glazed fixtures or real profile (commits 632f727, 0bebde3).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Native Glazed provider profile/config selection and ProviderSet injection
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go — Nil distinguishes unknown generation cost from explicit zero cost
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Maps optional Geppetto cost and safe result decoding
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter_test.go — Fixtures are an explicit worker test profile at the process boundary

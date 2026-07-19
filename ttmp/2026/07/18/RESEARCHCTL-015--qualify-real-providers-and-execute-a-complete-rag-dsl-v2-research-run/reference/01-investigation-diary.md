@@ -16,6 +16,12 @@ RelatedFiles:
       Note: Current Geppetto OpenAI engine forces streaming requests, blocking non-streaming adapter qualification
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/geppetto/pkg/steps/ai/settings/settings-chat.go
       Note: Chat Stream setting is documented but does not override the engine request behavior
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go
+      Note: Native Glazed real/fixture provider profile selection and host injection
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/rank.go
+      Note: Canonical grounded-answer request and generation usage accounting
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/types.go
+      Note: Unknown versus zero generation cost contract
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/config.go
       Note: Strict host configuration prerequisites and contained filesystem policy
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go
@@ -30,12 +36,15 @@ RelatedFiles:
       Note: Focused qualification and lifecycle conformance coverage
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/schemas.go
       Note: Logical JSON Schema identifier resolution for prompt manifests
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter_test.go
+      Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T06:35:00-04:00
+LastUpdated: 2026-07-19T07:05:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 
 
@@ -989,3 +998,81 @@ All three request kinds completed successfully. This closes the ticket's P3.5 li
 - P3.5 is complete; P3.1–P3.4 remain open.
 - The live test uses a three-minute context deadline per aggregate probe and preserves the streamed transport's final finish reason.
 - The current code does not claim a numeric local provider cost.
+
+## Step 15: Preserve generation cost state and inject ProviderSet into the worker
+
+I completed the generation contract work needed before real worker wiring. A generation result now distinguishes unknown cost from an explicit zero-cost report, forwards optional Geppetto cost telemetry, and sends grounded-answer generation the canonical request kind, query text, and prompt output schema that the adapter requires.
+
+The stdio worker now requires a native Glazed `--provider-profile` selection. `fixtures` is an explicit test-only profile and rejects a provider config; `real` requires `--provider-config`, constructs `ragproviders.ProviderSet`, injects its engine options, and closes it when the request completes. There is no implicit fixture fallback.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do  Complete generation cost/contract conformance, then wire ProviderSet into the worker."
+
+**Assistant interpretation:** Finish the missing generation result/usage contract details and replace the worker's unconditional fixture construction with explicit host-profile ProviderSet injection.
+
+**Inferred user intent:** Make the candidate real-provider execution path operational without falsely recording unknown local cost as zero or allowing accidental fixture execution.
+
+**Commit (code):** `632f727` — "feat(rag): preserve unknown cost and select worker providers"; `0bebde3` — "fix(rag): preserve provider generation cost state"
+
+### What I did
+- Changed `GenerationResult.Cost` from a scalar to `*float64`: `nil` means unknown, while `0` is an explicit provider report.
+- Added generation usage accounting that leaves `Usage.Cost[model]` absent when cost is unknown and aggregates only known values.
+- Mapped optional Geppetto `InferenceResult.Cost` into the RAG generation result.
+- Fixed grounded-answer construction to pass `Kind: generate.answer`, `QueryText`, and the prompt manifest's output schema to the generator.
+- Added tests for unknown-cost absence, explicit cost preservation, and the canonical answer request fields.
+- Refactored `cmd/rag-worker` into a native Glazed bare command with required `--provider-profile` and optional `--provider-config` fields.
+- Injected `ProviderSet.EngineOptions()` for the real profile; retained fixtures solely behind explicit `--provider-profile fixtures` in process-boundary tests.
+- Updated researchctl adapter tests so every fixture worker invocation includes the explicit profile arguments.
+
+### Why
+- A scalar zero cost silently contradicted the frozen unknown-cost policy and caused traces to look like a known free provider price.
+- The old worker always instantiated fixture providers, which made any CLI/provider configuration ineffective and precluded a genuine candidate run.
+
+### What worked
+- Focused operator, engine, worker, and researchctl-adapter tests passed.
+- `make lint`, `make test`, and `make logcopter-check` passed before both commits and in their pre-commit hooks.
+- Process-runner parity, cancellation, and input-lineage tests now explicitly invoke the fixture profile and continue to pass.
+
+### What didn't work
+- The first full `make test` after requiring a worker profile failed in researchctl adapter tests with:
+
+  ```text
+  PROCESS_RUNNER_DECODE_FRAME: invalid character 'E' looking for beginning of value
+  ```
+
+  Those tests started the rebuilt worker with no command arguments, so Glazed emitted command validation output rather than NDJSON protocol frames. I updated each fixture test command to include `--provider-profile fixtures`; the full suite then passed.
+
+### What I learned
+- Unknown cost must be an absence in the provider-cost map, not a numeric convention. The trace's `omitempty` behavior then preserves that distinction without a fabricated zero.
+- A `cmds.BareCommand` gives this stdin/stdout protocol worker native Glazed parsing without routing protocol frames through Glazed table/writer output.
+
+### What was tricky to build
+- The worker must maintain a clean NDJSON stdout protocol while accepting native CLI settings. The Glazed bare command performs only argument decoding, then delegates protocol I/O to the existing worker executor; it writes no Glazed output rows.
+- Existing tests depended on an implicit fixture worker. Requiring explicit profile selection intentionally exposed that hidden dependency, and the process-runner commands were updated rather than restoring a fallback.
+
+### What warrants a second pair of eyes
+- Review whether worker startup configuration errors should emit an NDJSON runner error rather than Cobra/Glazed stderr; valid profile execution retains the normal protocol handshake.
+- Review a future trace-contract extension for provider request IDs and duration, especially before reranker P4.2 telemetry work.
+
+### What should be done in the future
+- Complete P3.4 operator-level cardinality, citation, context, and refusal tests.
+- Add RAG-owned provider capability preflight and worker-side exact requirement revalidation (P5.2–P5.3) before a full candidate study.
+
+### Code review instructions
+- Start with `pkg/ragoperators/types.go`, `represent.go`, `rank.go`, and `pkg/ragproviders/geppetto/generation.go`.
+- Then review `cmd/rag-worker/main.go` profile selection and `pkg/researchctladapter/adapter_test.go` explicit fixture invocation.
+- Validate with:
+
+  ```bash
+  cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+  GOWORK=off go test ./pkg/ragoperators ./pkg/ragengine ./cmd/rag-worker ./pkg/researchctladapter -count=1
+  make lint
+  make test
+  make logcopter-check
+  ```
+
+### Technical details
+- `--provider-profile fixtures` cannot accept `--provider-config`; `--provider-profile real` requires it.
+- The real profile calls `ragproviders.Load` only after canonical input lineage validation and supplies `ProviderSet.EngineOptions()` to `ragengine.Execute`.
+- P3.1, P3.3, and P5.1 are complete; P3.4 and P5.2–P5.6 remain open.
