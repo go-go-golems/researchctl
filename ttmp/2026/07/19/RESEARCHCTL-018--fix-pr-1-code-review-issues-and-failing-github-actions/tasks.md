@@ -16,4 +16,4 @@
 - [x] Fix J: derive closed-loop request count from client settings (builders.go) <!-- t:ztvm -->
 - [x] Fix K: detect replicate-index conflicts in import plans (PlanImport) <!-- t:8lcc -->
 - [x] Fix L: honor configured simple-device lanes (devices.go) <!-- t:z8ce -->
-- [ ] Run full local gate + push + reply to 5 new Codex comments <!-- t:btam -->
+- [x] Run full local gate + push + reply to 5 new Codex comments <!-- t:btam -->
