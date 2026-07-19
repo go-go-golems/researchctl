@@ -1,3 +1,12 @@
+//go:build manual
+
+// This is a one-off investigation script from RESEARCHCTL-015. It imports
+// github.com/go-go-golems/rag-evaluation-system, a sibling repo that is NOT a
+// dependency of researchctl. It is excluded from the default build graph with a
+// `manual` build tag so that `go build ./...`, golangci-lint, govulncheck and
+// gosec do not pick it up. Build/run it explicitly with:
+//
+//	go run -tags manual ./ttmp/2026/07/18/RESEARCHCTL-015--.../scripts/01-live-reranker-probe.go
 package main
 
 import (
