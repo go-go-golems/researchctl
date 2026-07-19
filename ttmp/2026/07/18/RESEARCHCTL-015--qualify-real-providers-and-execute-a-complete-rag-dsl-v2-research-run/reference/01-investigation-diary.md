@@ -44,7 +44,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T12:50:00-04:00
+LastUpdated: 2026-07-19T13:35:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1960,4 +1960,67 @@ I performed another host-level reachability check before stopping at P4.3. No SS
 ### Technical details
 - P4.3 remains the only unchecked ticket task.
 - No fallback, fixture, or alternate provider was used.
+
+## Step 31: Execute the live Mac reranker operator probe
+
+The supplied host name unlocked the final provider gate. SSH connected to `mimimi-2.local`, which is a Darwin arm64 Mac, and the remote health check confirmed llama.cpp on port 8012. I opened a supervised SSH tunnel on local port 18012 and ran both the underlying Geppetto live qualification and a durable RAG-native operator probe.
+
+The RAG probe used the real ProviderSet, public reranker manifest, native operator registry, source-evidence candidates, and a real query. It emitted a complete `RerankingTrace` with exact model manifest identity, policy fields, candidate/result limits, before/after ranks, retrieval scores, and live negative reranker scores. P4.3 is now complete; no fixture or fake service was used.
+
+### Prompt Context
+
+**User prompt (verbatim):** "can't you ssh open it by yourself?"
+
+**Assistant interpretation:** Use the supplied `mimimi-2.local` host to establish the Mac reranker tunnel and complete the blocked live reranker qualification.
+
+**Inferred user intent:** Remove the operational blocker and finish the actual real-provider RAG contract rather than stopping at unit tests.
+
+**Commit (code):** N/A — live provider execution and evidence only.
+
+### What I did
+- Verified SSH access with `ssh ... mimimi-2.local 'hostname; uname -a; sw_vers'`.
+- Verified remote `GET http://127.0.0.1:8012/health` returned `200 {"status":"ok"}` and identified the exact llama.cpp model blob/process.
+- Opened `ssh -fN -L 18012:127.0.0.1:8012 mimimi-2.local` with `ExitOnForwardFailure` and keepalive options.
+- Ran the Geppetto live test; it passed with 75 input/total tokens and the payroll document ranked first.
+- Added durable `scripts/01-live-reranker-probe.go` and ran it through `ragoperators.NativeRegistry` and the real ProviderSet.
+- Stored the JSON trace at `reference/07-live-reranker-trace.json` with SHA-256 `6e2fb414b9b5323e6c7fe5d542e6c4ca64e1a5e774ac15d1bee2cb2a586a37c1`.
+- Wrote `reference/07-live-reranker-evidence.md` and checked off P4.3.
+
+### Why
+- The provider contract required actual Mac-hosted llama.cpp evidence; a local fake or fixture would not prove endpoint/model compatibility or trace semantics.
+- SSH host identity and health were verified before opening the port forward, avoiding guessed credentials or blind tunneling.
+
+### What worked
+- SSH authentication succeeded without interactive secrets.
+- Remote llama.cpp health returned 200.
+- Local tunnel returned 200 through `127.0.0.1:18012`.
+- Geppetto and RAG-native live probes both passed.
+- The RAG trace contained two complete entries and preserved source-evidence identities.
+
+### What didn't work
+- The first durable probe attempt failed with `RAG_PROVIDER_ENV_MISSING` because ProviderSet construction validates all three configured provider endpoint references. Supplying embedding and generator loopback endpoint variables fixed the invocation; only reranker requests were made by the probe.
+
+### What I learned
+- `mimimi-2.local` is the required Mac host and has the exact BGE reranker llama.cpp process already running.
+- The operator trace currently reports `durationMilliseconds: 0`; provider usage exists in the Geppetto response but is not yet copied into `RerankingTrace`.
+
+### What was tricky to build
+- The RAG operator probe had to load the complete ProviderSet even though it exercises only reranking; all endpoint references therefore had to be present in the environment. This preserves host-profile validation rather than constructing a special partial provider path.
+- The durable output needed to preserve exact trace identity without writing credentials, endpoint URLs, or provider response bodies into the evidence artifact.
+
+### What warrants a second pair of eyes
+- Review the complete trace JSON and compare its model manifest digest, policy fields, candidate limits, and rank mapping against the reranker manifest and operator config.
+- Review whether provider duration and usage should be added to `RerankingTrace` in a future contract version.
+
+### What should be done in the future
+- Run a full product.js request through the Mac-backed product host if product-level answer qualification is required; P4.3 itself is complete.
+- Keep the SSH tunnel supervised and rerun the probe after any remote model/process change.
+
+### Code review instructions
+- Start with `scripts/01-live-reranker-probe.go`, `reference/07-live-reranker-evidence.md`, and `reference/07-live-reranker-trace.json`.
+- Reproduce with the documented SSH tunnel, endpoint environment variables, and `GOWORK=off go run` command.
+
+### Technical details
+- P4.3 is complete; all RESEARCHCTL-015 tasks are now checked off.
+- Live reranker scores: payroll `-4.062896251678467`; trees `-11.009143829345703`.
 - Full tests and race tests passed; security scan is the explicit acceptance blocker in this step.

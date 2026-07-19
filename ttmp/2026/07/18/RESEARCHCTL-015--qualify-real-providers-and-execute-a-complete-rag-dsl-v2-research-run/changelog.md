@@ -231,3 +231,11 @@ P7.4: completed diary/changelog/tasks bookkeeping, docmgr doctor validation, and
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/doc/07-real-provider-rag-v2-operator-playbook.md — Published operator playbook
+## 2026-07-19
+
+P4.3: connected to Mac host mimimi-2.local, verified remote llama.cpp /v1/rerank health, opened SSH tunnel 18012->8012, and executed the native RAG rerank.cross-encoder/v1 operator with a complete RerankingTrace and two real source-evidence candidates.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/rank.go — Complete RerankingTrace emitted by live operator probe
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/reranker.go — Real provider adapter
