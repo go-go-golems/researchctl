@@ -207,3 +207,12 @@ Acceptance preparation: full go test, race, vet, five short fuzz campaigns, govu
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Security and subprocess acceptance review
+## 2026-07-18
+
+P7.3: ran retired-runtime cutover test and explicit profile acceptance checks; retired paths/identifiers are absent, worker/product provider-profile flags are required, and no implicit fixture/default branch remains.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-product-server/main.go — Required explicit provider profile
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Required explicit provider profile
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragcontract/cutover_test.go — Retired runtime absence assertions

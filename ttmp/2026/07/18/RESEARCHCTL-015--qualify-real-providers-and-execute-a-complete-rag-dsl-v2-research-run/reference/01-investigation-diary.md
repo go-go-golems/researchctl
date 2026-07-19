@@ -44,7 +44,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T11:20:00-04:00
+LastUpdated: 2026-07-19T11:45:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1740,4 +1740,58 @@ I expanded validation beyond the focused suites. The entire Go test suite, the e
 
 ### Technical details
 - P7.1 remains open.
+
+## Step 27: Verify retired runtimes and explicit profile boundaries
+
+I ran the cutover absence test and source-level profile checks that protect the final real-provider boundary. Retired runtime paths and identifiers remain absent, and both worker and product hosts require an explicit provider profile. The fixture implementation is still present only as a named test profile; no default or fallback branch exists.
+
+A first broad grep falsely reported the legitimate explicit `fixtures` switch as a fallback because its pattern matched `NewFixtureProviders`. I replaced that check with assertions for required profile flags and forbidden empty/default/fallback branches, then reran successfully.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue final acceptance by proving the destructive cutover and no-implicit-fixture guarantees.
+
+**Inferred user intent:** Prevent a release from silently regressing to the retired runtime or fixture-backed execution path.
+
+**Commit (code):** N/A — validation only.
+
+### What I did
+- Ran `GOWORK=off go test ./pkg/ragcontract -run TestRetiredRuntimeIsAbsent -count=1`.
+- Checked both `cmd/rag-worker/main.go` and `cmd/rag-product-server/main.go` for required `provider-profile` fields.
+- Checked for empty/default/fallback profile branches; none were found.
+- Checked off P7.3.
+
+### Why
+- The cutover test protects against old packages, schemas, commands, routes, and lifecycle identifiers returning.
+- Explicit profile checks protect against a valid-looking command accidentally using fixtures.
+
+### What worked
+- The cutover test passed.
+- Both hosts declare `provider-profile` as required.
+- No implicit fallback/default branch was found.
+
+### What didn't work
+- The initial grep was too broad and returned legitimate explicit fixture branches. It was a check-design false positive, not a code failure; the narrower acceptance check passed.
+
+### What I learned
+- Fixture construction is not itself a regression; the acceptance invariant is that fixtures require explicit profile selection and cannot be reached by omission.
+
+### What was tricky to build
+- Negative source checks must distinguish explicit test-only fixture support from implicit fallback. Matching `NewFixtureProviders` alone cannot express that distinction.
+
+### What warrants a second pair of eyes
+- Review whether fixture profile strings should be confined further to `_test.go` process boundaries; current ticket policy permits an explicit fixtures profile for tests.
+
+### What should be done in the future
+- Complete P7.1 security finding triage and P7.4 final ticket/publication bookkeeping.
+
+### Code review instructions
+- Review `pkg/ragcontract/cutover_test.go`, worker/product `provider-profile` definitions, and their profile switch branches.
+- Re-run the cutover test and the explicit-profile negative checks.
+
+### Technical details
+- P7.3 is complete.
+- P4.3 remains blocked by the unavailable Mac-hosted reranker.
 - Full tests and race tests passed; security scan is the explicit acceptance blocker in this step.
