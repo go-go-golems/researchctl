@@ -86,3 +86,11 @@ Generation adapter now has streamed-transport conformance coverage: complete str
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Normalizes non-cancellation provider errors without exposing provider response bodies
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation_test.go — Exercises the Geppetto OpenAI-compatible streamed transport through the RAG generator facade
+
+## 2026-07-18
+
+P3.5: executed the opt-in live Ollama adapter probe for structured-summary, synthetic-question, and grounded-answer generation through the streamed Geppetto facade (commit 0e4b707).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation_test.go — Opt-in live qwen3:8b probe covers all three RAG generation request kinds

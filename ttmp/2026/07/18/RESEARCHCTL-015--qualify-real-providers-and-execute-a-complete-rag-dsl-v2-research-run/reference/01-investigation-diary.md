@@ -21,7 +21,9 @@ RelatedFiles:
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go
       Note: Streamed provider transport is consumed into a synchronous RAG GenerationResult with safe errors
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation_test.go
-      Note: Transport conformance coverage for structured output, telemetry, cancellation, and error redaction
+      Note: |-
+        Transport conformance coverage for structured output, telemetry, cancellation, and error redaction
+        Live Ollama proof for summary, synthetic-question, and grounded-answer requests
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go
       Note: Host startup qualification and lifecycle ownership
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set_test.go
@@ -30,10 +32,11 @@ RelatedFiles:
       Note: Logical JSON Schema identifier resolution for prompt manifests
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T06:15:00-04:00
+LastUpdated: 2026-07-19T06:35:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
+
 
 
 
@@ -917,3 +920,72 @@ I also closed a provider-error disclosure gap discovered while writing that test
 - New stable safe error: `RAG_GEPPETTO_GENERATOR_PROVIDER`.
 - The adapter continues to propagate `context.Canceled` and `context.DeadlineExceeded` through the `RAG_GEPPETTO_GENERATOR` wrapper.
 - No P3 task was checked: live-service proof and the remaining request-kind/operator conformance cases are still open.
+
+## Step 14: Execute all live Ollama generation request kinds
+
+I turned the focused generator transport test into an opt-in live Ollama probe and ran it against the selected local `qwen3:8b` service. The test exercised structured summaries, exactly-four synthetic questions, and grounded answers through the actual Geppetto OpenAI-compatible streaming path, while retaining normal unit-suite safety by requiring explicit environment opt-in.
+
+All three request kinds completed successfully. This closes the ticket's P3.5 live-probe task, but deliberately does not close the remaining P3 implementation/conformance tasks: cost remains represented as unknown rather than a fabricated zero, and operator-level cardinality, citation, context, and refusal coverage is still required.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue the next evidence-backed ticket work after streamed generation transport coverage, without waiting for additional instruction.
+
+**Inferred user intent:** Progress from mocked transport conformance to real service proof and keep the ticket state accurate.
+
+**Commit (code):** `0e4b707` — "test(rag): add live Ollama generation probe"
+
+### What I did
+- Extended `TestGeneratorLiveOllamaRequestKinds` behind `RAG_GENERATOR_LIVE_TEST=1` and `RAG_GENERATOR_LIVE_BASE_URL`.
+- Added a bounded three-minute context and optional model environment override, defaulting to the selected `qwen3:8b` candidate.
+- Exercised `representations.structured-summary`, `representations.synthetic-questions`, and `generate.answer` through the real adapter.
+- Asserted a non-empty schema-shaped summary, exactly four decoded questions, and a non-empty grounded answer unless the provider explicitly abstains; each request must provide a finish reason.
+- Ran the probe with:
+
+  ```bash
+  RAG_GENERATOR_LIVE_TEST=1 \
+  RAG_GENERATOR_LIVE_BASE_URL=http://127.0.0.1:11434/v1 \
+  GOWORK=off go test ./pkg/ragproviders/geppetto \
+    -run TestGeneratorLiveOllamaRequestKinds -count=1 -v
+  ```
+
+- The real probe passed in `36.78s`: summary `5.56s`, questions `15.60s`, and grounded answer `15.62s`.
+- Ran `GOWORK=off go test ./pkg/ragproviders/geppetto -count=1`, `make lint`, `make test`, and `make logcopter-check`; all passed. Checked off P3.5.
+
+### Why
+- Adapter behavior against an SSE test server is necessary transport coverage but cannot prove the selected model/provider combination responds correctly to each RAG request kind.
+- An opt-in test preserves deterministic CI while making the exact live qualification command durable and repeatable for an operator with the local service.
+
+### What worked
+- All three candidate generation calls completed through the Geppetto streamed transport and produced the expected adapter-level shapes.
+- The default test suite skips the live call unless explicitly enabled, so normal repository validation remains local-service independent.
+- The full lint, test, and logcopter suites passed, including the pre-commit hook for `0e4b707`.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- The selected qwen3 service supports the adapter's OpenAI-compatible streamed JSON Schema request format for all three currently required RAG generation kinds.
+- Grounded-answer adapter proof should allow a valid abstention, because “no answer” can be a correct provider response under the frozen policy; the operator remains responsible for citation/hydration semantics.
+
+### What was tricky to build
+- A live test must prove useful behavior without becoming an accidental CI dependency or hardcoding an operator's private endpoint. The test requires explicit opt-in and a base-URL environment variable, uses only loopback in the recorded local command, and keeps the model override explicit.
+
+### What warrants a second pair of eyes
+- Review whether the live test should additionally assert nonzero usage tokens when the selected server provides them; this is useful evidence but must not turn missing provider telemetry into a false failure before contract policy is finalized.
+- Review GenerationResult's scalar `Cost` representation before P3.3 is marked complete: the frozen policy says local provider cost is unknown, not zero.
+
+### What should be done in the future
+- Complete P3.3/P3.4 with explicit unknown-cost handling and operator-level schema/cardinality/citation/context/refusal conformance tests.
+- Wire ProviderSet into the native worker only after the remaining generator correctness tasks are satisfied.
+
+### Code review instructions
+- Review `TestGeneratorLiveOllamaRequestKinds` and its environment guard in `pkg/ragproviders/geppetto/generation_test.go`.
+- Rerun the recorded opt-in test with a local Ollama service, then run `make lint`, `make test`, and `make logcopter-check`.
+
+### Technical details
+- P3.5 is complete; P3.1–P3.4 remain open.
+- The live test uses a three-minute context deadline per aggregate probe and preserves the streamed transport's final finish reason.
+- The current code does not claim a numeric local provider cost.
