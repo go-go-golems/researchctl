@@ -41,5 +41,5 @@
 - [x] P6.5 Write the run report with identities, metrics, failures, usage, cost, storage, and limitations <!-- t:sd0k -->
 - [ ] P7.1 Run full unit, race, module-isolation, lint, vet, schema, fuzz, vulnerability, and dependency checks <!-- t:gybb -->
 - [x] P7.2 Add Glazed help and an operator playbook for provider configuration and safe service lifecycle <!-- t:zany -->
-- [ ] P7.3 Run the final acceptance script and prove retired runtimes and fixture fallbacks remain absent <!-- t:axfy -->
+- [x] P7.3 Run the final acceptance script and prove retired runtimes and fixture fallbacks remain absent <!-- t:axfy -->
 - [ ] P7.4 Complete ticket diary, changelog, tasks, doctor validation, and final reMarkable publication <!-- t:jbab -->
