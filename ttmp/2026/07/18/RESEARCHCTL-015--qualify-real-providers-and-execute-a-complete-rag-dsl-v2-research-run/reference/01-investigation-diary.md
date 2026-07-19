@@ -44,7 +44,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T12:35:00-04:00
+LastUpdated: 2026-07-19T12:50:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1911,4 +1911,53 @@ I completed the ticket bookkeeping and published the research bundle after a dry
 ### Technical details
 - P7.4 is complete.
 - P4.3 is the only remaining ticket task and is blocked by the unavailable reranker endpoint.
+
+## Step 30: Recheck Mac reranker reachability
+
+I performed another host-level reachability check before stopping at P4.3. No SSH tunnel, llama-server process, listener on ports 8012/18012, environment endpoint override, SSH alias, or local reranker model artifact was discoverable. The blocker is therefore operational rather than an unresolved adapter or configuration bug.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue trying to unlock the remaining real reranker probe without using a fixture or synthetic substitute.
+
+**Inferred user intent:** Exhaust safe local discovery before reporting that human/service lifecycle action is required.
+
+**Commit (code):** N/A — host reachability investigation only.
+
+### What I did
+- Checked running SSH/llama processes and TCP listeners.
+- Checked environment variables for Mac, SSH, reranker, and RAG endpoints.
+- Checked local SSH configuration and repository reranker documentation.
+- Checked for local reranker GGUF/model artifacts and `llama-server` availability.
+
+### Why
+- P4.3 requires a real reranker response and complete `RerankingTrace`; a fixture, fake HTTP server, or arbitrary alternate model would violate the frozen provider policy.
+
+### What worked
+- The existing implementation and conformance tests remain available and green.
+- The absence was reproduced consistently: neither `127.0.0.1:8012` nor `127.0.0.1:18012` accepted a connection.
+
+### What didn't work
+- No reachable Mac host, tunnel, server process, or local reranker model was found.
+
+### What I learned
+- The documented path is an operator-created SSH tunnel from local port 18012 to Mac port 8012; this environment has no configured host alias or active tunnel to start autonomously.
+
+### What was tricky to build
+- It is unsafe to guess a Mac hostname, SSH user, or key from unrelated known-host entries. The endpoint must be supplied by the operator/service environment rather than inferred.
+
+### What warrants a second pair of eyes
+- An operator with the Mac host should start llama.cpp with the exact BGE reranker model, establish the documented tunnel, and verify `/v1/rerank` before rerunning the probe.
+
+### What should be done in the future
+- Run P4.3 immediately after `curl http://127.0.0.1:18012/health` or an equivalent `/v1/rerank` probe succeeds.
+
+### Code review instructions
+- No code changed. Review the P4.3 blocker in `tasks.md` and the reranker operator section in `cmd/rag-eval/doc/07-real-provider-rag-v2-operator-playbook.md`.
+
+### Technical details
+- P4.3 remains the only unchecked ticket task.
+- No fallback, fixture, or alternate provider was used.
 - Full tests and race tests passed; security scan is the explicit acceptance blocker in this step.
