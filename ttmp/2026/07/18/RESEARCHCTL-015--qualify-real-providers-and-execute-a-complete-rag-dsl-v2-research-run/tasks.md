@@ -21,7 +21,7 @@
 - [x] P2.2 Add embedding conformance tests for order, count, dimensions, finite values, cancellation, and usage <!-- t:hy72 -->
 - [x] P2.3 Execute and record a bounded real embedding operator probe <!-- t:c5cj -->
 - [x] P3.1 Implement Geppetto engine construction from explicit host profile settings <!-- t:2ja8 -->
-- [ ] P3.2 Implement exact summary, synthetic-question, and grounded-answer prompt renderers <!-- t:rwc0 -->
+- [x] P3.2 Implement exact summary, synthetic-question, and grounded-answer prompt renderers <!-- t:rwc0 -->
 - [x] P3.3 Implement structured generation response decoding, usage, finish reason, abstention, and cost mapping <!-- t:ksht -->
 - [x] P3.4 Add generation schema, cardinality, citation, context, cancellation, refusal, and secret tests <!-- t:w0lk -->
 - [x] P3.5 Execute and record real probes for all three generation request kinds <!-- t:hfr7 -->

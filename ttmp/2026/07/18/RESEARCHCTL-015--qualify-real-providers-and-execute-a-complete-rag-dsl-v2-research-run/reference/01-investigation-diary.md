@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T10:05:00-04:00
+LastUpdated: 2026-07-19T10:20:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1514,3 +1514,59 @@ I then extracted the run export from the study result, verified exact input-file
 - P6.3, P6.4, and P6.5 are complete for the bounded one-record candidate execution.
 - Run metrics: query `244099 ms`; input `3754`; output `1547`; embedding `0`; provider cost `{}`; storage `1274749` bytes.
 - The run is candidate-labeled and `benchmarkClaim: false`; it is not evidence for ranking quality.
+
+## Step 23: Make generation prompt rendering explicit
+
+I closed the remaining prompt-renderer task after the bounded candidate run. The generator previously used one switch with inline string assembly; it now routes each supported request kind through a named renderer for summary, synthetic questions, grounded answers, and unknown/default text. The rendered layouts are unchanged for the three canonical RAG kinds, but are now directly testable and reviewable.
+
+The repository hook passed after the initial test caught an escaping mistake in the new string literals. The correction restored actual newline characters instead of the literal `\\n` sequence.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue closing the remaining provider contract work after the bounded candidate run.
+
+**Inferred user intent:** Eliminate implicit prompt formatting behavior before treating generation as complete.
+
+**Commit (code):** `6560b48` — "feat(rag): make generation prompt renderers explicit"
+
+### What I did
+- Split `buildUserPrompt` into explicit summary, synthetic-question, answer, labeled-text, and default renderers.
+- Added exact string tests for source prompts, default text prompts, question/evidence ordering, and durable evidence IDs.
+- Ran the focused provider test suite and the full pre-commit lint, vet, and package tests.
+- Checked off P3.2.
+
+### Why
+- Prompt text is part of the immutable model/prompt contract; a generic switch hidden inside transport code made exact request construction harder to audit.
+- Stable renderer tests prevent accidental changes to evidence labels, ordering, or citation IDs.
+
+### What worked
+- Summary and question prompts retain the exact `template + SOURCE TEXT` layout used by the live candidate run.
+- Answer prompts preserve the question and ordered `[chunk-id]` evidence blocks.
+- Full lint, vet, and tests passed.
+
+### What didn't work
+- The first implementation emitted literal `\\n` text because the replacement used escaped source text. Prompt tests failed with strings such as `"Return JSON only.\\n\\nSOURCE TEXT"`; replacing those literals with Go newline escapes fixed the issue.
+
+### What I learned
+- The existing live provider behavior already depended on simple newline-delimited layouts; explicit naming can improve auditability without changing the canonical prompt bytes.
+
+### What was tricky to build
+- The renderer refactor had to preserve exact bytes for summary/questions and exact evidence ordering for answers while separating the branches into named functions. Tests compare full strings rather than only checking substrings.
+
+### What warrants a second pair of eyes
+- Review whether the default/unknown request kind should be rejected instead of receiving a labeled text prompt; canonical RAG kinds are explicit and tested.
+- Review prompt manifest versioning if wording changes are made after this candidate run.
+
+### What should be done in the future
+- Re-run the bounded candidate only if prompt bytes change; the current refactor preserves the three canonical layouts.
+- Complete P4.3 once the Mac-hosted reranker is reachable.
+
+### Code review instructions
+- Review `buildUserPrompt` and the five renderer helpers in `pkg/ragproviders/geppetto/generation.go`.
+- Run `GOWORK=off go test ./pkg/ragproviders/geppetto -count=1` and the repository lint/vet/test targets.
+
+### Technical details
+- P3.2 is complete.
+- Code commit: `6560b48d81a5bf78d17fca1c981057d07666f4f1`.

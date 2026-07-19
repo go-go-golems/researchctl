@@ -183,3 +183,11 @@ P6.3-P6.5: executed a bounded one-record candidate-labeled real-provider study t
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2/study.js — Bounded candidate execution
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Researchctl execution/export integration
+## 2026-07-18
+
+P3.2: made summary, synthetic-question, grounded-answer, and default generation prompt layouts explicit with stable renderer tests; full lint/vet/test hook passed.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/generation.go — Exact generation prompt renderers
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/geppetto/prompt_test.go — Prompt layout conformance tests
