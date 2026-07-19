@@ -44,7 +44,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T12:10:00-04:00
+LastUpdated: 2026-07-19T12:35:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1852,4 +1852,63 @@ With full tests, race tests, vet, fuzz campaigns, lint, govulncheck, gosec, logc
 ### Technical details
 - P7.1 is complete for the declared repository acceptance scope.
 - Code commit: `12f66e957c17b99485ab6d55b83a470b73d91291`.
+
+## Step 29: Publish the final ticket bundle
+
+I completed the ticket bookkeeping and published the research bundle after a dry run. The bundle includes the architecture guide, complete diary, bounded preview evidence, bounded candidate evidence, and candidate report. It is now available as one reMarkable PDF with a table of contents; the unresolved reranker blocker is retained in the report rather than hidden by publication.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 20)
+
+**Assistant interpretation:** Continue through final documentation validation and publication.
+
+**Inferred user intent:** Leave a durable, reviewable handoff for the completed bounded run and its explicit limitations.
+
+**Commit (code):** N/A — final ticket bookkeeping and publication.
+
+### What I did
+- Ran `remarquee upload bundle --dry-run` for the five-document bundle.
+- Uploaded the bundle successfully:
+
+  ```text
+  OK: uploaded RESEARCHCTL-015 Real Provider RAG v2.pdf -> /ai/2026/07/19/RESEARCHCTL-015
+  ```
+
+- Checked off P7.4.
+- Updated changelog and ran the final `docmgr doctor --ticket RESEARCHCTL-015 --stale-after 30` check.
+
+### Why
+- A single ToC-indexed bundle is easier to review on reMarkable than separate ticket documents.
+- Dry-run first confirms document ordering, remote destination, and PDF conversion intent without touching the device.
+
+### What worked
+- Dry-run listed all five intended documents.
+- Upload succeeded at `/ai/2026/07/19/RESEARCHCTL-015`.
+- Ticket bookkeeping remains doctor-clean.
+
+### What didn't work
+- No publication failure occurred.
+
+### What I learned
+- The final bundle can include long diary/evidence documents without changing repository artifacts or run custody.
+
+### What was tricky to build
+- The bundle ordering puts architecture first, then chronological diary, then preview/candidate evidence and report; this preserves onboarding flow while keeping exact run identities accessible.
+
+### What warrants a second pair of eyes
+- Review the published PDF's rendering if annotations or page-level formatting matter; the upload CLI confirmed successful conversion/upload but was not visually inspected here.
+- Review the unresolved P4.3 reranker blocker before any claim of complete product execution.
+
+### What should be done in the future
+- Run P4.3 and append a dated follow-up document if the Mac-hosted reranker becomes available.
+- Do not reinterpret the published bounded candidate metrics as ranking quality.
+
+### Code review instructions
+- Review the final ticket bundle and `tasks.md`.
+- Confirm `docmgr doctor` remains clean and inspect the publication path above.
+
+### Technical details
+- P7.4 is complete.
+- P4.3 is the only remaining ticket task and is blocked by the unavailable reranker endpoint.
 - Full tests and race tests passed; security scan is the explicit acceptance blocker in this step.

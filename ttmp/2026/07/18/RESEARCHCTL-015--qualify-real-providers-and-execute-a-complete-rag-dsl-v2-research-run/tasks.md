@@ -42,4 +42,4 @@
 - [x] P7.1 Run full unit, race, module-isolation, lint, vet, schema, fuzz, vulnerability, and dependency checks <!-- t:gybb -->
 - [x] P7.2 Add Glazed help and an operator playbook for provider configuration and safe service lifecycle <!-- t:zany -->
 - [x] P7.3 Run the final acceptance script and prove retired runtimes and fixture fallbacks remain absent <!-- t:axfy -->
-- [ ] P7.4 Complete ticket diary, changelog, tasks, doctor validation, and final reMarkable publication <!-- t:jbab -->
+- [x] P7.4 Complete ticket diary, changelog, tasks, doctor validation, and final reMarkable publication <!-- t:jbab -->

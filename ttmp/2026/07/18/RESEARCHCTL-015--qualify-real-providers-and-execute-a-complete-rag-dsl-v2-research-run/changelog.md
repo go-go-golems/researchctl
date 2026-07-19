@@ -224,3 +224,10 @@ P7.1: completed declared-scope acceptance gates after adding justified security 
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/adapter.go — Validated artifact-root boundary
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/run.go — Explicit subprocess boundary
+## 2026-07-18
+
+P7.4: completed diary/changelog/tasks bookkeeping, docmgr doctor validation, and uploaded the final research bundle to reMarkable at /ai/2026/07/19/RESEARCHCTL-015. P4.3 remains explicitly blocked by unavailable reranker service.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-eval/doc/07-real-provider-rag-v2-operator-playbook.md — Published operator playbook
