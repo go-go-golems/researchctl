@@ -49,3 +49,12 @@ Step 9 (Fix D revisited): CodeQL go/path-injection - use CodeQL-recognized abs+p
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/paths.go — resolveWorkspacePath now uses hasWorkspacePrefix abs+prefix containment check
 
+
+## 2026-07-19
+
+Step 10: reverted paths.go to 5aa29e4 original; CodeQL go/path-injection accepted as known non-passing check on this foundational PR (commit 973fc46)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/workbench/server/paths.go — restored to original with accepted // codeql[go/path-injection] comment
+
