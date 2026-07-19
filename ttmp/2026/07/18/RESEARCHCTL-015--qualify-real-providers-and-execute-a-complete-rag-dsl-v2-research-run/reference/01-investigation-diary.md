@@ -42,7 +42,7 @@ RelatedFiles:
       Note: Process runner uses explicit fixture profile only
 ExternalSources: []
 Summary: Chronological record of the real-provider RAG DSL v2 qualification design, evidence gathering, ticket setup, validation, and delivery.
-LastUpdated: 2026-07-19T07:20:00-04:00
+LastUpdated: 2026-07-19T07:35:00-04:00
 WhatFor: Preserve the reasoning, commands, evidence, gaps, and continuation instructions behind RESEARCHCTL-015.
 WhenToUse: Read before implementing or resuming any RESEARCHCTL-015 phase.
 ---
@@ -1133,3 +1133,56 @@ This closes the generation contract phase without changing the remaining provide
 ### Technical details
 - P3.1, P3.3, P3.4, and P3.5 are complete.
 - P3.2 prompt renderer work remains open because exact prompt template rendering is separate from transport and operator contract validation.
+
+## Step 17: Revalidate real-provider requirements inside the worker
+
+I added a ProviderSet execution preflight and made the real worker invoke it after loading host configuration but before calling the engine. The check resolves every provider-backed node against the loaded model, prompt, schema, cache, embedding, and reranker capabilities, so an invalid real profile fails before a provider request or pipeline artifact is produced.
+
+This is intentionally worker-authoritative. A later researchctl capability descriptor can improve early feedback, but it must not replace this in-process check because the worker owns the resolved operational profile.
+
+### Prompt Context
+
+**User prompt (verbatim):** "keep going babe <3 <3"
+
+**Assistant interpretation:** Continue the next ticket phase autonomously after generation and basic worker wiring.
+
+**Inferred user intent:** Move the real-provider worker toward safe candidate execution while retaining explicit, reviewable failure boundaries.
+
+**Commit (code):** `a43b68d` — "feat(rag): revalidate provider requirements in worker"
+
+### What I did
+- Added `ProviderSet.CheckExecution` for generated representations, embeddings, reranking, and grounded answers.
+- Checked model/prompt resolution, output schemas, cache/generator availability, embedding dimensions, and reranker tokenization/truncation against the loaded manifests.
+- Called the check in `rag-worker` after loading the real ProviderSet and before `ragengine.Execute`.
+- Added a provider-set test covering accepted embedding requirements and a dimensions mismatch rejection.
+- Ran `make lint`, `make test`, and `make logcopter-check`; all passed. Checked P5.3.
+
+### Why
+- Host configuration validity alone does not prove it can satisfy a particular canonical pipeline.
+- Revalidation in the worker prevents a generic process runner or caller from bypassing exact RAG provider requirements.
+
+### What worked
+- Focused provider and worker tests passed, as did the full repository suite and pre-commit hook.
+
+### What didn't work
+- No implementation failure occurred in this step.
+
+### What I learned
+- The canonical node configuration contains enough public information for a host-side preflight without exposing endpoints or credentials.
+
+### What was tricky to build
+- The check must be stricter than a non-nil provider test but must not reproduce operator execution. It resolves public manifests and compares declared dimensions/policy fields while leaving request data and semantic output validation to the existing operators.
+
+### What warrants a second pair of eyes
+- Review whether execution requirements should be extracted into a shared descriptor for researchctl preflight (P5.2) instead of duplicating any future node parsing.
+
+### What should be done in the future
+- Implement P5.2's non-secret capability descriptor and adapter-side preflight.
+
+### Code review instructions
+- Start at `ProviderSet.CheckExecution` and its call in the real worker profile branch.
+- Run `GOWORK=off go test ./pkg/ragproviders ./cmd/rag-worker -count=1` plus the full make targets.
+
+### Technical details
+- P5.3 is complete; P5.2 remains the next worker-related task.
+- New failures are stable RAG provider requirement identifiers and do not include endpoint or credential values.

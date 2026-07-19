@@ -113,3 +113,12 @@ P3.4: completed generation contract edge coverage for question cardinality misma
 ### Related Files
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/operators_test.go — Generation operator cardinality, context, citation, and abstention contract coverage
+
+## 2026-07-18
+
+P5.3: real worker now revalidates provider-backed execution requirements after loading ProviderSet and before engine execution (commit a43b68d).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-worker/main.go — Enforces ProviderSet requirements before engine execution
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragproviders/provider_set.go — Checks model, prompt, schema, cache, dimensions, and reranker policy requirements
