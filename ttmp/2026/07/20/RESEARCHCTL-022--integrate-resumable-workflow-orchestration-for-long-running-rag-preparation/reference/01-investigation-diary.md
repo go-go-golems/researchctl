@@ -20,6 +20,10 @@ RelatedFiles:
       Note: |-
         Scraper-backed durable batch graph and artifact persistence
         Explicit immutable representation cardinality bounds each durable embedding provider request (f8154e8)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared.go
+      Note: Safe construction from durable validated static values (a97a0a3)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared_store.go
+      Note: Atomic publication and post-write index rebuild validation (5ec7ca5)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/combined_batch.go
       Note: Extracted deterministic validated one-batch combined preparation API
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/embedding_batch.go
@@ -44,6 +48,7 @@ LastUpdated: 2026-07-20T20:35:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 
@@ -738,3 +743,79 @@ GOWORK=off go vet ./internal/preparationworkflow ./pkg/ragoperators
 - Queue: `rag:embedding`
 - Bound condition: `combinedChunkCount × maxRepresentationsPerChunk ≤ embeddingNode.config.batchSize`
 - Real smoke evidence database: `/tmp/rag-preparation-real-embedding-smoke-4.sqlite`
+
+## Step 7: Add Atomic Prepared-Corpus Publication and Index-Rebuild Verification
+
+I added the RAG-engine publication primitive required by the workflow finalizer. `PublishPreparedCorpus` accepts only validated static values plus a complete prepared-corpus identity, constructs a prepared corpus, publishes through the existing atomic `PreparedCorpusStore.Put` path, and immediately reopens the bundle. Reopening rebuilds required in-memory indexes, so publication is not treated as successful merely because a JSON bundle was written.
+
+This is intentionally an engine-layer primitive rather than a new scraper store or a provider callback. It preserves the existing content-addressed bundle, temporary-file sync, and atomic rename semantics while keeping provider clients process-local in `ragengine.Options`. The remaining workflow wiring must supply exact static-output keys and validated values to this primitive; it must not re-run providers in the finalizer.
+
+### Prompt Context
+
+**User prompt (verbatim):** "don't forget to write a detailed diary as you work !"
+
+**Assistant interpretation:** Record implementation decisions, validation, and failures as they happen rather than leaving the ticket diary stale.
+
+**Inferred user intent:** Make the implementation reviewable and resumable with fresh, concrete evidence.
+
+**Commit (code):** `a97a0a3` — "feat(rag): construct prepared corpus from durable values"; `5ec7ca5` — "feat(rag): atomically publish durable prepared corpora"
+
+### What I did
+
+- Added `ragengine.NewPreparedFromStaticValues`, which rejects non-canonical pipelines, nil values, and empty selected static values.
+- Added `ragengine.PreparedCorpusPublication` and `ragengine.PublishPreparedCorpus`.
+- Validated publication identity against the canonical pipeline digest and required corpus digest before writing.
+- Published through `PreparedCorpusStore.Put`, reopened through `PreparedCorpusStore.Open`, and closed the rebuilt index before returning success.
+- Extended `pkg/ragengine/checkpoints_test.go` with a publish → reopen regression test that exercises static-value reconstruction and index rebuilding.
+- Ran `GOWORK=off go test ./pkg/ragengine -count=1`; it passed.
+- Committed through the repository hook; configured lint, glazed vet, and package tests all passed.
+
+### Why
+
+The prepared store is the established atomic publication boundary. Creating a parallel workflow-specific output ledger would duplicate integrity and recovery behavior. A successful finalizer must mean both that the complete durable representation/embedding values are persisted and that the query-time index can be rebuilt from them.
+
+### What worked
+
+- The new round-trip test passed.
+- The commit hook passed all configured RAG validation:
+
+```text
+GOWORK=off go test ./pkg/... ./internal/chunking ./internal/db ./internal/ingest ./internal/services/... ./internal/web -count=1
+```
+
+### What didn't work
+
+N/A in this step.
+
+### What I learned
+
+`FilePreparedCorpusStore` intentionally does not serialize live `MultiIndex` objects. It serializes durable units, chunks, representations, and embeddings, then rebuilds indexes during `Open`. Therefore index verification belongs directly after publication, not in a separate persisted index artifact.
+
+### What was tricky to build
+
+The store accepts a private `Prepared` value, while the workflow will have durable static outputs rather than the result of `Engine.Prepare`. Exposing construction was necessary, but it had to preserve canonical pipeline validation and static-node filtering. `NewPreparedFromStaticValues` provides that narrow boundary instead of exposing mutable internals or bypassing `selectPrepared`.
+
+### What warrants a second pair of eyes
+
+- Check that finalizer wiring maps every required static pipeline output key exactly once and verifies exact shard coverage before calling `PublishPreparedCorpus`.
+- Check memory behavior for full-corpus publication: the current primitive takes an in-memory values map; the full TTC run remains paused and should not be used to validate memory capacity.
+
+### What should be done in the future
+
+- Wire `PublishPreparedCorpus` into the scraper finalizer with a process-local publication resolver and exact durable output mapping.
+- Add finalizer recovery/failure-isolation tests and a small real publication smoke before attaching it to normal `rag-worker` execution.
+
+### Code review instructions
+
+- Start with `pkg/ragengine/prepared_store.go: PreparedCorpusPublication` and `PublishPreparedCorpus`.
+- Review `pkg/ragengine/prepared.go: NewPreparedFromStaticValues` for canonical/static-value invariants.
+- Run:
+
+```text
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./pkg/ragengine -count=1
+```
+
+### Technical details
+
+`PublishPreparedCorpus` validates the identity pipeline digest, calls `FilePreparedCorpusStore.Put` through the interface, then calls `Open`. `Open` reconstructs `index.bleve-multi` nodes from serialized representations/embeddings and process-local operator configuration; no provider call is made by the publication primitive.
