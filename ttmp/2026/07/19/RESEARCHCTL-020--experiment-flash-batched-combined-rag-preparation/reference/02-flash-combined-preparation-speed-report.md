@@ -42,25 +42,31 @@ The configured Flash host uses Flash for `generator-primary` in this first verti
 
 ## Measured runs
 
-| Case | Run | Outcome | Wall time | Notes |
-|---|---|---|---:|---|
-| One-document combined Flash cold | `run_01KXYPKPK25DH8V2HPQ81BF42M` | succeeded | 14.45 s | End-to-end Flash vertical slice. |
-| Ten-document combined Flash cold | `run_01KXYPMN3PGRVJ937050HQ4X9Y` | succeeded | 152.72 s | Ten query completions totalled 119.288 s. Implied preparation/process remainder: about 33.43 s. |
-| Ten-document combined Flash warm | `run_01KXYPSHW9P5780AMCA30SSQ85` | succeeded | 0.20 s | Prepared corpus and query checkpoints reused. |
+The matrix uses isolated empty cache/checkpoint hosts and the compact canonical 10-document/10-query TTC subset. To avoid the slow primary answer path while measuring preparation, the matrix routes both preparation and answers to Flash; the report subtracts completed query times from cold wall time as an approximate preparation/process remainder. This remains a speed-only proxy, not a quality comparison.
 
-The cold ten-document run stayed within the four-minute bounded cap. The warm result confirms the combined operator participates in prepared-corpus/checkpoint flow rather than bypassing it.
+| Batch | Run | Outcome | Cold wall | Completed query time | Approx. preparation/process remainder |
+|---:|---|---|---:|---:|---:|
+| 1 | `run_01KXYQQQCJQNE0BNXHP5Q7CR4G` | succeeded | 137.57 s | 83.254 s | **54.316 s** |
+| 2 | `run_01KXYQVY53V1NW9570VVFR2QWX` | succeeded | 116.93 s | 79.173 s | **37.757 s** |
+| 4 | `run_01KXYQZGRYTE19WCEHXVV912JR` | query-time failure | 28.77 s | 0 | N/A; preparation completed before an answer citation validation failure |
 
-## Baseline context
+Warm confirmation:
 
-The earlier primary-GLM compact ten-document cold matrix completed in 119.06 s, with roughly 82.26 s of query work and approximately 36.8 s of preparation/process time. The combined Flash vertical slice has approximately 33.43 s of preparation/process time. This suggests preparation-time parity/slight improvement in this tiny corpus, but it is **not sufficient evidence of a speedup** because:
+| Batch | Run | Outcome | Wall time |
+|---:|---|---|---:|
+| 1 | `run_01KXYR1AHABXA25R6Y79G58TJ7` | succeeded | 0.21 s |
+| 2 | `run_01KXYR1AV539M33KX29GWRY88T` | succeeded | 0.20 s |
 
-1. provider profiles differ;
-2. query-time generation differs;
-3. only batch size 2 was measured;
-4. one bounded corpus is too small to expose the intended round-trip reduction.
+Batch 2 reduced the approximate cold preparation/process remainder by **16.559 seconds (30.5%)** versus batch 1 on this bounded corpus. Batch 4 did not fail during combined preparation; it reached `generate.answer` and then failed because Flash returned a citation string formatted as `[chunk:...]`, which strict citation validation rejected. No retry/fallback was used.
 
-No quality conclusion is made.
+## Baseline context and limits
+
+The earlier primary-GLM compact ten-document cold matrix completed in 119.06 s, with roughly 82.26 s of query work and approximately 36.8 s of preparation/process time. This cannot be treated as a provider-normalized baseline because Flash handled all generation in the speed matrix. The named routing prototype exists, but its primary-answer attempt `run_01KXYQ5672HS5NX12W56GC1HXJ` timed out at the 120-second query cap.
+
+No quality conclusion is made. The combined operator also currently has no per-batch generation-cache envelope; prepared-corpus persistence supplies warm reuse, but a production adoption needs explicit batch cache identity and malformed-output/cancellation coverage.
 
 ## Result and recommendation
 
-The combined schema/operator is operational and speed-safe enough to continue the experiment. Do not replace the primary preparation path yet. A follow-up routing prototype added a named Flash generator while keeping the primary model route; its one-document run `run_01KXYQ5672HS5NX12W56GC1HXJ` reached the 120-second attempt limit during query-time generation, so it does not supply a clean comparison. Next work is to validate named routing with a provider-identity test and a preparation-only execution mode, then measure batch sizes 1, 2, and 4 on the same corpus with isolated empty-host cold runs and report only preparation-stage/call-count differences.
+**Result:** batch 2 is the successful bounded speed configuration. It demonstrates an approximately 30.5% reduction in the cold preparation/process remainder over batch 1 and warm reuse under one second.
+
+**Recommendation:** retain batch 2 as an experimental preparation variant only. Do not replace the primary preparation path yet. Before adoption, add batch cache identity, strict malformed/cancellation tests, provider call-count observations, and a preparation-only benchmark path that preserves the primary GLM answer provider. Batch 4 remains inconclusive because its query-time Flash citation failure prevents a comparable complete run.

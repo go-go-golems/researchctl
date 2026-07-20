@@ -30,3 +30,8 @@ Added named model-ID generator routing in RAG commit 6403add so Flash preparatio
 
 Attempted isolated batch-size-1 Flash cold run with named generator routing and Flash preparation/answer model identity. Run run_01KXYQFPGXPXDKZEGTPRM71WZ8 failed after 23.76s because Flash returned an invalid combined response for chunk:9c5743f84a0d7ecc (RAG_COMBINED_RESPONSE_ITEM). Strict cardinality/identity behavior correctly rejected it; no retry or fallback occurred.
 
+
+## 2026-07-19
+
+Completed strict-schema Flash batch matrix. Batch 1 cold succeeded in 137.57s; batch 2 in 116.93s (approximate preparation/process remainder 37.757s vs 54.316s, 30.5% reduction); both warm runs were ~0.20s. Batch 4 reached query-time Flash citation validation failure after preparation. Updated strict combined schema/prompt and diagnostic errors in RAG commit c99f214.
+
