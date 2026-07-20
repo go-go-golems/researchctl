@@ -367,6 +367,10 @@ func TestLaboratoryImportWalkingSkeleton(t *testing.T) {
 	if err != nil || !strings.Contains(out, `"externalRunId": "run-test"`) {
 		t.Fatalf("run show failed: %v\n%s", err, out)
 	}
+	out, err = execute("lab", "runs", "follow", "run_01JZ0000000000000000000000", "--project", project, "--database", database, "--interval", "1ms")
+	if err != nil || !strings.Contains(out, `"schemaVersion":"researchctl-lab-follow/v1"`) {
+		t.Fatalf("run follow failed: %v\n%s", err, out)
+	}
 }
 
 func TestExperimentImportManifestCommand(t *testing.T) {

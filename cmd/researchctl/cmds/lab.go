@@ -2,7 +2,9 @@ package cmds
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/go-go-golems/researchctl/internal/labsqlite"
 	"github.com/go-go-golems/researchctl/pkg/research/projectio"
@@ -105,7 +107,7 @@ func newLabStatusCommand() *cobra.Command {
 
 func newLabRunsCommand() *cobra.Command {
 	command := &cobra.Command{Use: "runs", Short: "Query immutable laboratory runs"}
-	command.AddCommand(newLabRunsListCommand(), newLabRunsShowCommand())
+	command.AddCommand(newLabRunsListCommand(), newLabRunsShowCommand(), newLabRunsFollowCommand())
 	return command
 }
 
@@ -157,6 +159,69 @@ func newLabRunsShowCommand() *cobra.Command {
 	}
 	addLabPathFlags(command, &projectPath, &databasePath)
 	command.Flags().StringVarP(&output, "output", "o", "yaml", "Output format: yaml or json")
+	return command
+}
+
+// newLabRunsFollowCommand emits newly persisted events as NDJSON until the run
+// reaches a terminal summary. It deliberately reads the immutable laboratory
+// rather than worker stderr, so it can reconnect after a CLI interruption.
+func newLabRunsFollowCommand() *cobra.Command {
+	var projectPath, databasePath, interval string
+	command := &cobra.Command{
+		Use: "follow RUN_ID", Short: "Follow newly persisted laboratory events as NDJSON", Args: cobra.ExactArgs(1),
+		RunE: func(command *cobra.Command, args []string) error {
+			project, err := loadValidProject(projectPath)
+			if err != nil {
+				return err
+			}
+			database, err := resolveLabDatabase(projectPath, databasePath)
+			if err != nil {
+				return err
+			}
+			delay, err := time.ParseDuration(interval)
+			if err != nil || delay <= 0 {
+				return fmt.Errorf("interval must be a positive duration")
+			}
+			encoder := json.NewEncoder(command.OutOrStdout())
+			seen := map[string]int64{}
+			for {
+				store, err := labsqlite.Open(command.Context(), database, labsqlite.ModeReadOnly)
+				if err != nil {
+					return err
+				}
+				if err = store.RequireProject(command.Context(), string(project.ID)); err != nil {
+					_ = store.Close()
+					return err
+				}
+				state, err := store.GetRunFollowState(command.Context(), args[0])
+				_ = store.Close()
+				if err != nil {
+					return err
+				}
+				for _, attempt := range state.Attempts {
+					for _, event := range attempt.Events {
+						if event.Sequence <= seen[attempt.ID] {
+							continue
+						}
+						if err := encoder.Encode(map[string]any{"schemaVersion": "researchctl-lab-follow/v1", "runId": args[0], "attemptId": attempt.ID, "event": event}); err != nil {
+							return err
+						}
+						seen[attempt.ID] = event.Sequence
+					}
+				}
+				if state.TerminalStatus == "succeeded" || state.TerminalStatus == "failed" || state.TerminalStatus == "cancelled" || state.TerminalStatus == "abandoned" {
+					return nil
+				}
+				select {
+				case <-command.Context().Done():
+					return command.Context().Err()
+				case <-time.After(delay):
+				}
+			}
+		},
+	}
+	addLabPathFlags(command, &projectPath, &databasePath)
+	command.Flags().StringVar(&interval, "interval", "1s", "Polling interval")
 	return command
 }
 

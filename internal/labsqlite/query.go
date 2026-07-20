@@ -21,6 +21,19 @@ type RunDetails struct {
 	ProjectLinks []ProjectRunLink `json:"projectLinks" yaml:"projectLinks"`
 }
 
+// RunFollowState is the minimum immutable state needed to tail an active run.
+// Unlike RunDetails, it does not require attempt or run summaries, which are
+// written only when execution reaches a terminal state.
+type RunFollowState struct {
+	Attempts       []FollowAttempt `json:"attempts" yaml:"attempts"`
+	TerminalStatus string          `json:"terminalStatus,omitempty" yaml:"terminalStatus,omitempty"`
+}
+
+type FollowAttempt struct {
+	ID     string            `json:"id" yaml:"id"`
+	Events []lab.EventRecord `json:"events" yaml:"events"`
+}
+
 type RunListItem struct {
 	RunID            string `json:"runId" yaml:"runId"`
 	SpecificationID  string `json:"specificationId" yaml:"specificationId"`
@@ -61,6 +74,58 @@ ORDER BY r.created_at DESC,r.id`)
 		result = append(result, item)
 	}
 	return result, rows.Err()
+}
+
+// GetRunFollowState loads events for a run whether it is active or terminal.
+func (s *Store) GetRunFollowState(ctx context.Context, runID string) (*RunFollowState, error) {
+	var exists int
+	if err := s.db.QueryRowContext(ctx, `SELECT 1 FROM lab_runs WHERE id=?`, runID).Scan(&exists); err != nil {
+		return nil, err
+	}
+	state := &RunFollowState{Attempts: []FollowAttempt{}}
+	attempts, err := s.db.QueryContext(ctx, `SELECT id FROM lab_run_attempts WHERE run_id=? ORDER BY attempt_index`, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = attempts.Close() }()
+	for attempts.Next() {
+		var attempt FollowAttempt
+		if err := attempts.Scan(&attempt.ID); err != nil {
+			return nil, err
+		}
+		events, err := s.db.QueryContext(ctx, `SELECT sequence,event_type,producer_sequence,COALESCE(producer_occurred_at,''),recorded_at,payload_json FROM lab_events WHERE attempt_id=? ORDER BY sequence`, attempt.ID)
+		if err != nil {
+			return nil, err
+		}
+		for events.Next() {
+			var event lab.EventRecord
+			var producerSequence sql.NullInt64
+			var payload string
+			if err := events.Scan(&event.Sequence, &event.Type, &producerSequence, &event.ProducerOccurredAt, &event.RecordedAt, &payload); err != nil {
+				_ = events.Close()
+				return nil, err
+			}
+			if producerSequence.Valid {
+				event.ProducerSequence = &producerSequence.Int64
+			}
+			event.Payload = json.RawMessage(payload)
+			attempt.Events = append(attempt.Events, event)
+		}
+		if err := events.Close(); err != nil {
+			return nil, err
+		}
+		if err := events.Err(); err != nil {
+			return nil, err
+		}
+		state.Attempts = append(state.Attempts, attempt)
+	}
+	if err := attempts.Err(); err != nil {
+		return nil, err
+	}
+	if err := s.db.QueryRowContext(ctx, `SELECT status FROM lab_run_summaries WHERE run_id=?`, runID).Scan(&state.TerminalStatus); err != nil && err != sql.ErrNoRows {
+		return nil, err
+	}
+	return state, nil
 }
 
 func (s *Store) GetRunDetails(ctx context.Context, runID string) (*RunDetails, error) {
