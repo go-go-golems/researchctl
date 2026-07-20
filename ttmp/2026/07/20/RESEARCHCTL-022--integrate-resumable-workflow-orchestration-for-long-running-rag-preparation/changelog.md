@@ -58,3 +58,13 @@ Validated the reopened ticket and published the revised architecture bundle, inc
 
 Ticket closed
 
+
+## 2026-07-20
+
+Backfilled implementation diary: durable RAG combined-preparation workflow, real Flash smoke evidence, typed progress contract, and verified scraper PR #9.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/labprogress/progress.go — Researchctl progress contract
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/workflow.go — Durable RAG batch workflow
+

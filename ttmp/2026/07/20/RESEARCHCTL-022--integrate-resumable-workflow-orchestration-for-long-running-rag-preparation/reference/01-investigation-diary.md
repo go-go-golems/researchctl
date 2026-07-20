@@ -10,18 +10,29 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-preparation-smoke/main.go
+      Note: Bounded real-provider durable workflow smoke command
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/recovery_test.go
+      Note: Restart and failed-sibling recovery regression coverage
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/workflow.go
+      Note: Scraper-backed durable batch graph and artifact persistence
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/combined_batch.go
+      Note: Extracted deterministic validated one-batch combined preparation API
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/ttmp/2026/05/29/RAGEVAL-006--workflow-scraper-integration-for-modular-retryable-intake/design-doc/01-workflow-scraper-intake-integration-design-and-implementation-guide.md
       Note: Prior design whose scraper-backed intake integration is now implemented
+    - Path: repo://pkg/labprogress/progress.go
+      Note: Typed redacted preparation progress envelope
     - Path: repo://ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/scripts/01-probe-scraper-retry-descendants.go
       Note: Reproduces finalizer remaining canceled after failed dependency is manually repaired
     - Path: repo://ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/scripts/02-probe-scraper-single-process-concurrency.go
       Note: Measures scraper v0.0.4 single-process scheduler max active execution
 ExternalSources: []
 Summary: Chronological evidence for the scraper workflow integration and Goja EventEmitter/live progress architecture studies.
-LastUpdated: 2026-07-20T19:30:00Z
+LastUpdated: 2026-07-20T20:15:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 # Diary
@@ -384,3 +395,136 @@ GOWORK=off go test ./modules/events ./pkg/jsevents ./pkg/runtimeowner -count=1
 - Optional scale-out: committed-row tailer/outbox -> Watermill -> Redis Streams.
 - Explicitly not chosen initially: global JS bus, direct worker WebSocket, Redis Pub/Sub as ledger, or JavaScript listeners with implicit retry/cancel authority.
 - Revised reMarkable bundle: `/ai/2026/07/20/RESEARCHCTL-022/RESEARCHCTL-022 Event Progress Architecture Revision.pdf`.
+
+## Step 4: Implement and Smoke-Test Durable Combined Preparation
+
+I implemented the RAG-side durable combined-preparation path and ran it against the real `umans-flash` provider using one deliberately small source chunk. The run created a scraper workflow, completed one provider-backed combined batch and one dependent finalizer, and persisted the validated batch result as a scraper artifact. No 200-document TTC workload was started.
+
+The implementation keeps the ownership boundary from the design: scraper owns workflow state, leases, dependency blocking, and retry; RAG owns deterministic batch planning, provider resolution, response validation, cache writes, and representation materialization; researchctl owns the versioned redacted event contract and adaptation to its existing laboratory event input. I also opened scraper PR #9, fixed its CI findings, and pinned the verified PR revision in RAG.
+
+### Prompt Context
+
+**User prompt (verbatim):** "perfect, let's implement the rag-eval / researchctl side then. No need to try it out on 200 docs first though, just a small amount, once we are that far.
+
+Also, open a PR on scraper."
+
+**Assistant interpretation:** Implement the durable RAG/researchctl preparation foundation, validate it only with a small real-provider workflow, and publish the completed scraper hardening branch as a pull request.
+
+**Inferred user intent:** Prove the new workflow architecture with durable real work before considering expensive full-corpus processing, while keeping generic scheduler fixes reviewable upstream.
+
+**Commit (code):** `054953f` — "feat(rag): extract validated combined batch execution"; `28e15b3` — "feat(rag): add durable combined preparation workflow"; `dc8b54e` — "feat(rag): add real-provider preparation smoke command"; `e9c3cb4` — "test(rag): cover preparation workflow recovery"; `d524751` — "feat(rag): map preparation progress to lab events"; `882dd85` — "feat(rag): persist validated preparation batch artifacts"; `35bbb27` — "chore(rag): pin verified scraper workflow revision"; `7de40d4` — "feat(lab): add typed preparation progress contract".
+
+### What I did
+
+- Pinned RAG to scraper revision `63c1027`, the verified head of scraper PR #9.
+- Extracted `PlanCombinedPreparation` and `ExecuteCombinedPreparationBatch` from the existing in-memory combined operator.
+- Changed generation-cache ordering to validate strict cardinality, IDs, summaries, and question counts before cache persistence.
+- Added `internal/preparationworkflow`, which creates one scraper operation per deterministic combined provider batch and a dependent finalizer under an immutable `EnsureRun` identity.
+- Persisted each validated batch output as `combined-batch-result.json` in scraper's durable artifact table.
+- Added fixture coverage proving a failed batch does not stop an independent sibling, restart preserves durable state, explicit retry reopens the blocked finalizer, and successful siblings are not recomputed.
+- Added `researchctl/pkg/labprogress` and a RAG adapter that maps a validated, redacted envelope to `lab.EventInput` without source text, prompt text, credentials, or provider headers.
+- Added and documented `cmd/rag-preparation-smoke`.
+- Ran two one-chunk real-provider smoke workflows. The artifact-bearing evidence database is `/tmp/rag-preparation-real-smoke-artifact.sqlite`; workflow `rag-preparation-smoke-5adac225f54236d9` completed `combined-0000` and `finalize` successfully and persisted a 1925-byte `rag-preparation-batch-result` artifact.
+- Re-ran the original smoke identity and observed `created=false`, confirming attach rather than a new provider operation.
+- Opened scraper PR `https://github.com/go-go-golems/scraper/pull/9`. CI initially found missing exhaustive cases and a Go 1.26.4 TLS vulnerability; I added the missing observer/queue status handling and raised scraper's toolchain declaration to Go 1.26.5. All PR checks then passed.
+
+### Why
+
+The old combined operator was intentionally fail-fast and in-memory. That was appropriate for a small atomic call but not for a corpus-sized collection of provider batches: a malformed response canceled siblings and left no durable operation-level recovery path. The extracted batch API makes the provider-request boundary the durable workflow boundary while preserving the existing strict response contract.
+
+A real one-chunk run was required to prove that provider profiles, manifests, prompt/schema selection, scraper leasing, durable completion, and artifact persistence work together. It was intentionally not a quality evaluation or an index build, and it did not exercise the 200-document corpus.
+
+### What worked
+
+- The real Flash smoke completed in roughly thirteen seconds of provider work and produced a durable succeeded workflow with two succeeded operations.
+- SQLite inspection confirmed the workflow state and artifact:
+
+```text
+workflow=rag-preparation-smoke-5adac225f54236d9 created=true total=2 succeeded=2 provider=real
+op_id          name                        kind                          bytes
+combined-0000  combined-batch-result.json  rag-preparation-batch-result  1925
+```
+
+- Reopening the same identity returned `created=false`, so completed durable work was attached rather than resubmitted.
+- Focused recovery coverage passed, including restart, failed-sibling isolation, blocked-finalizer reopening, and no recomputation of a successful sibling.
+- `GOWORK=off go test ./... -count=1` and `GOWORK=off go vet ./...` passed in RAG after the final scraper pin.
+- Researchctl's focused laboratory validation passed:
+
+```text
+GOWORK=off go test ./pkg/labprogress ./pkg/lab/... ./internal/labsqlite -count=1
+GOWORK=off go vet ./pkg/labprogress ./pkg/lab/... ./internal/labsqlite
+```
+
+- Scraper PR #9 is open, clean, and passed test, lint, Go vulnerability, GoSec, CodeQL, dependency review, and secret-scan checks.
+
+### What didn't work
+
+- The first RAG-wide test after pinning scraper exposed an obsolete assertion in `internal/workflow/echo_runner_test.go`: it expected `CycleResult.Succeeded == 0`, whereas the hardened scheduler now correctly reports `Succeeded == 1`. I updated the assertion and reran the full suite.
+- The first scraper PR CI run failed exhaustive lint because the new `EventOpLeaseLost` and `OpStatusBlocked` cases were not represented in two observer switches and queue status aggregation. I added explicit handling.
+- The first scraper PR vulnerability check failed on Go standard-library advisory `GO-2026-5856` because CI used Go 1.26.4. Updating `go.mod` to 1.26.5 resolved it; the final vulnerability check passed.
+- `GOWORK=off go test ./...` in researchctl still tries to compile archived ticket probe programs under `ttmp/` that intentionally import non-module dependencies. It failed with errors such as:
+
+```text
+no required module provides package github.com/go-go-golems/scraper/pkg/engine/model
+```
+
+  This is pre-existing ticket-script discovery behavior, not a failure of `pkg/labprogress`; the focused active laboratory packages and vet checks passed.
+
+### What I learned
+
+- The hardened scraper scheduler now reports successful cycle counts, so downstream tests must no longer encode the previous zero-counter behavior.
+- A real provider call can be isolated to one durable operation while preserving the exact same RAG validation and cache identity logic as larger runs.
+- Durable operation results alone are enough for a finalizer to assemble dependency output, but explicit batch artifacts make review and external evidence inspection practical.
+- Provider-profile configuration can resolve the existing local Pinocchio profile chain without persisting credentials in workflow inputs.
+- A validated `labprogress.Envelope` is sufficient to produce a researchctl-compatible event input; committing it remains the responsibility of the existing observation sink.
+
+### What was tricky to build
+
+The sharpest implementation boundary was preserving strict RAG behavior while splitting an in-memory operator across durable operations. The workflow cannot persist a provider client, prompt text, or credentials. Instead, durable input contains the canonical plan, batch membership, and identity; an in-process resolver recreates the RAG environment from provider profiles. The batch executor invokes the extracted RAG function, which validates the complete response before either cache or artifact writes.
+
+Recovery ordering also needed attention. A failed generation batch should leave only its finalizer branch blocked; it must not cancel the independent batch. After process restart, `RetryStep` must reactivate the repaired path without rerunning already-successful siblings. The fixture test exercises that exact sequence across a closed and reopened SQLite runtime.
+
+### What warrants a second pair of eyes
+
+- Review whether representation batch artifacts should eventually move from SQLite artifact rows to the configured external artifact store for larger corpus output sizes.
+- Review the eventual finalizer's prepared-corpus publication and embedding/index stages before enabling a larger corpus; this smoke scope deliberately stops after combined preparation and finalization counts.
+- Review how the normal `rag-worker` path should opt into this workflow and serialize `labprogress` events through its existing stdio observer.
+- Review model/prompt/schema selection flags for the smoke command before making alternate-model runs an operator-facing public surface.
+
+### What should be done in the future
+
+- Integrate the preparation runtime into the normal `rag-worker` execution path and commit attachment/progress events through researchctl's observation sink.
+- Add deterministic embedding-batch operations, prepared-corpus publication, and index finalization before treating this as full TTC preparation.
+- Add controlled-root external shard storage before increasing artifact volume.
+- Run a bounded multi-batch real-provider interruption/retry smoke only when explicitly requested; keep the full 200-document run paused.
+
+### Code review instructions
+
+- Start in `pkg/ragoperators/combined_batch.go` and `pkg/ragoperators/combined_prepare.go` to review plan/execution extraction and validation-before-cache ordering.
+- Review `internal/preparationworkflow/workflow.go` and `recovery_test.go` for durable graph construction, artifact persistence, and restart/retry behavior.
+- Review `cmd/rag-preparation-smoke/main.go` and `experiments/real-provider-v2/README.md` for the deliberately bounded real-provider command.
+- Review `pkg/labprogress/progress.go` in researchctl and `pkg/researchctladapter/progress.go` in RAG for the redacted event boundary.
+- Validate RAG:
+
+```bash
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./... -count=1
+GOWORK=off go vet ./...
+```
+
+- Inspect the real smoke ledger without exposing its result payload:
+
+```bash
+sqlite3 -header -column /tmp/rag-preparation-real-smoke-artifact.sqlite \
+  "SELECT workflow_id, status, COUNT(*) FROM ops GROUP BY workflow_id, status;"
+```
+
+### Technical details
+
+- Scraper PR: `https://github.com/go-go-golems/scraper/pull/9`, verified revision `63c1027`.
+- RAG workflow package: `rag-preparation/v1`.
+- Durable operation kinds: `rag-preparation/combined-batch/v1` and `rag-preparation/finalize/v1`.
+- Progress schema: `researchctl-progress-envelope/v1`.
+- Real smoke provider: `umans-flash`; it processed one source chunk and four synthetic questions under `rag-combined-preparation/v2`.
+- Smoke artifact database: `/tmp/rag-preparation-real-smoke-artifact.sqlite`.
+- Full 200-document TTC preparation was not invoked.
