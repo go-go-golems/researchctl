@@ -25,3 +25,8 @@ Implemented combined Flash summary/question preparation in RAG commit af06136. A
 
 Added named model-ID generator routing in RAG commit 6403add so Flash preparation and primary answer providers can coexist. Focused/full RAG lint/vet/tests passed. The first routed one-document live attempt timed out at 120s in primary query-time generation, so no clean speed comparison yet; report updated.
 
+
+## 2026-07-19
+
+Attempted isolated batch-size-1 Flash cold run with named generator routing and Flash preparation/answer model identity. Run run_01KXYQFPGXPXDKZEGTPRM71WZ8 failed after 23.76s because Flash returned an invalid combined response for chunk:9c5743f84a0d7ecc (RAG_COMBINED_RESPONSE_ITEM). Strict cardinality/identity behavior correctly rejected it; no retry or fallback occurred.
+
