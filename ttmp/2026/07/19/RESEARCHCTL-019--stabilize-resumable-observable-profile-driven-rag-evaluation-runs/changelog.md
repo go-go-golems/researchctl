@@ -91,3 +91,8 @@ Implemented researchctl lab runs follow RUN_ID: an NDJSON reader for newly persi
 
 Attempted researchctl GOWORK=off go test ./... validation. Core packages, command tests, lab, processrunner, and SQLite packages passed, but repository-wide traversal is blocked by pre-existing RESEARCHCTL-016 user-work scripts importing rag/geppetto modules not declared by researchctl. No user script or dependency was changed. Task 40 remains open.
 
+
+## 2026-07-19
+
+Exact canonical ten-query Umans Flash cold run also hit the four-minute cap without persisted phase/query events. Fresh RAG full test suite, focused race suite, and vet pass; this reinforces the blocked authorization decision.
+

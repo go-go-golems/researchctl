@@ -48,6 +48,7 @@ The exact ten-query IDs are `ttc-expand-015`, `ttc-expand-016`, `ttc-expand-019`
 | Replacement after interrupt | `run_01KXYCC7T3948Y7GN2FRFFXGGR` | succeeded | 80.61 s | First two queries emitted `resumed`; remaining seven completed. |
 | Exact ten-query cold, primary GLM | `run_01KXYCJ5CMCVHY999TDPMKPEBN` | failed | 59.24 s | `RAG_STRUCTURED_OUTPUT_INVALID` during summary preparation. No retry/fallback. |
 | One-doc Umans Flash | `run_01KXYCPS33X1SHRABZ2JRFTGMP` | succeeded | 12.36 s | Query latency 2.611 s; MRR 1. |
+| Exact ten-query cold, Umans Flash | `run_01KXYCY57ZFK6Q9BH4QJYS91FX` | timed out | 240.08 s | No preparation/query event was persisted before the four-minute cap. |
 | One-doc GPT-5 nano low | `run_01KXYCP9HDNH5050PYDFMZBYQ5` | failed | 0.46 s | Geppetto generator provider failure during summary preparation. No retry/fallback. |
 
 All successful runs reported unknown provider cost as `{}`; no unknown cost was converted to numeric zero. The GLM host configuration declares `maxInFlight: 3`; the implementation’s bounded-worker and provider-gate tests independently prove this cap.
@@ -67,3 +68,7 @@ The observed query distribution includes 61.765 s at its slowest. A deliberately
 **REJECT / KEEP RESEARCHCTL-016 BLOCKED.**
 
 The one-document cold/warm path, durable events, and two-checkpoint interruption/replacement path are real evidence. They are not enough to authorize a 148-query run because the exact canonical ten-document/ten-query primary profile failed before query execution, the controlled interruption occurred after query two rather than the required after-query-three point, GPT-5 nano low failed in actual pipeline preparation, and the live event-following command/wrapper remains unimplemented. A new authorization review requires a successful exact ten-query cold/warm/interrupted-after-three/resumed matrix and a resolved GPT pipeline failure (or an explicitly narrowed approved study scope).
+
+## Fresh code-validation evidence
+
+After the benchmark work, `GOWORK=off go test ./... -count=1`, `GOWORK=off go test -race ./pkg/ragoperators ./pkg/ragproviders ./pkg/ragengine -count=1`, and `GOWORK=off go vet ./...` all passed in the RAG repository. The researchctl core command/lab packages passed their focused suite. Its blanket `go test ./...` remains blocked by preserved RESEARCHCTL-016 exploratory Go scripts that import RAG and Geppetto modules not declared in researchctl's module; this was recorded without editing unrelated user work.
