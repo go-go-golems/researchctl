@@ -29,6 +29,8 @@ RelatedFiles:
       Note: Extracted deterministic validated one-batch combined preparation API
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/embedding_batch.go
       Note: Deterministic validated embedding batch planning and execution (81fa3e4)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/researchctladapter/progress.go
+      Note: Ordered redacted preparation event emission into existing researchctl runner frames (e4eb4fe)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/ttmp/2026/05/29/RAGEVAL-006--workflow-scraper-integration-for-modular-retryable-intake/design-doc/01-workflow-scraper-intake-integration-design-and-implementation-guide.md
       Note: Prior design whose scraper-backed intake integration is now implemented
     - Path: repo://pkg/labprogress/progress.go
@@ -49,6 +51,7 @@ LastUpdated: 2026-07-20T20:35:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 
@@ -892,3 +895,82 @@ GOWORK=off go test ./internal/preparationworkflow -count=1
 ### Technical details
 
 The durable publication specification contains only `PreparedCorpusIdentity`, `RepresentationOutputKey`, and optional `EmbeddingOutputKey`. `PublicationTarget` is resolved only in-process and supplies the store, engine, pipeline, corpus, and options. Publication output artifact payload excludes provider configuration, source text, and credentials.
+
+## Step 9: Add Ordered Redacted Progress Event Emission
+
+I added the missing ordered-emission bridge between typed, redacted preparation facts and researchctl's existing runner event protocol. `PreparationProgressEmitter` owns a mutex-protected producer sequence and turns valid `labprogress.Envelope` values into `lab.EventInput` values using the existing adapter. Its sink is intentionally an injected callback: in the normal worker it will encode an stdio event frame, and researchctl's existing process runner will commit that frame through `ObservationSink.AppendEvent` into `lab_events`.
+
+This does not create another event ledger or a Redis dependency. The emitter is a small in-process sequencer; durable truth remains researchctl's committed events and scraper workflow state. The next worker-attachment implementation must instantiate this emitter only in the opt-in workflow path and pass it post-commit workflow snapshots, not provider text or internal request payloads.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Complete the durable researchctl integration using the established observation sink, rather than introducing an unrelated progress store.
+
+**Inferred user intent:** Let dashboards replay committed, redacted preparation facts while preserving scraper and researchctl as their separate durable systems of record.
+
+**Commit (code):** `e4eb4fe` — "feat(rag): sequence committed preparation progress events"
+
+### What I did
+
+- Added `PreparationProgressEmitter` to `pkg/researchctladapter/progress.go`.
+- Added constructor validation, mutex-protected monotonic producer sequencing, and an injected `lab.EventInput` sink.
+- Preserved `PreparationProgressEvent` as the validation/redaction conversion function.
+- Added a regression test proving the first two emitted facts receive producer sequences one and two.
+- Initially wrote an invalid test envelope with `Succeeded: 1, Total: 2`; `labprogress.Envelope.Validate` rejected it because state counts must total two. Corrected the fixture by setting `Pending: 1`, then changed it to zero when `Succeeded` advanced to two.
+- Ran focused adapter tests and committed through the full configured RAG hook.
+
+### Why
+
+Producer sequence must be monotonic for attempt-event ordering and SSE replay. Leaving sequencing to ad hoc worker code risks duplicate or unordered facts when workflow scheduler callbacks are concurrent. The adapter already defines the redacted event schema, so the sequencer belongs beside it.
+
+### What worked
+
+```text
+GOWORK=off go test ./pkg/researchctladapter -count=1
+```
+
+passed after correcting the count invariant. The pre-commit hook passed configured lint, glazed vet, and package tests.
+
+### What didn't work
+
+The first test failed exactly as intended by the typed contract:
+
+```text
+progress total 2 does not equal state count 1
+```
+
+The failure confirmed the emitter cannot commit malformed progress states.
+
+### What I learned
+
+`labprogress` validates that `pending + running + succeeded + failed + blocked + canceled == total`. This is a useful invariant for snapshots and avoids publishing internally inconsistent dashboard totals.
+
+### What was tricky to build
+
+The event needs to be process-local until the worker's stdio writer accepts it, yet its producer sequence must remain deterministic even if callbacks race. The emitter locks only the increment/conversion/sink call; it does not own workflow execution, persistence, provider calls, or dashboard fan-out.
+
+### What warrants a second pair of eyes
+
+- Confirm worker attachment emits only post-commit snapshots/facts and handles an encoder write failure by failing the runner rather than silently losing evidence.
+- Confirm progress emission volume remains bounded for large workflows; the full TTC corpus is still paused and must not be used as a load test.
+
+### What should be done in the future
+
+- Instantiate this emitter in the opt-in `rag-worker` scraper attachment path.
+- Run a small real provider workflow through researchctl's process runner and inspect committed `lab_events` ordering and payload redaction.
+
+### Code review instructions
+
+- Start with `pkg/researchctladapter/progress.go` and the monotonic-sequence test in `pkg/researchctladapter/progress_test.go`.
+- Run:
+
+```text
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./pkg/researchctladapter -count=1
+```
+
+### Technical details
+
+The output event type remains `rag.preparation.progress/v1`; payload schema remains `researchctl-progress-envelope/v1`. `PreparationProgressEmitter` emits `lab.EventInput`, so existing `processrunner.Frame.Event` decoding and `ObservationSink.AppendEvent` perform the durable `lab_events` write.
