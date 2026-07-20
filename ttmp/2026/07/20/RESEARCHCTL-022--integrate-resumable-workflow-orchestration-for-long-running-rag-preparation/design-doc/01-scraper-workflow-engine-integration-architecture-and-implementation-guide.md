@@ -25,10 +25,10 @@ RelatedFiles:
     - Path: repo://internal/labsqlite/execute.go
       Note: Outer immutable experiment-attempt lifecycle
 ExternalSources: []
-Summary: Evidence-backed design for extending the existing scraper-backed rag-eval workflow integration to resumable, failure-isolated, full-corpus RAG preparation while keeping researchctl as the outer experiment ledger.
-LastUpdated: 2026-07-20T17:30:00Z
-WhatFor: Use when implementing durable batch preparation, selective failed-batch recovery, or researchctl-to-scraper workflow observation for long-running RAG studies.
-WhenToUse: Read before changing combined preparation, scraper scheduler semantics, rag-worker lifecycle, preparation cache behavior, or researchctl run/resume behavior.
+Summary: Evidence-backed design for resumable, failure-isolated RAG preparation using scraper, with a typed progress event plane for researchctl evidence, trusted Goja consumers, and live dashboards.
+LastUpdated: 2026-07-20T19:30:00Z
+WhatFor: Use when implementing durable batch preparation, selective failed-batch recovery, typed workflow progress, Goja EventEmitter observers, or dashboard replay.
+WhenToUse: Read before changing combined preparation, scraper scheduler semantics, rag-worker lifecycle, event delivery, preparation cache behavior, or researchctl run/resume behavior.
 ---
 
 
@@ -45,6 +45,7 @@ The recommended architecture has three layers with deliberately different respon
 1. **researchctl remains the outer experiment ledger.** It owns immutable experiment specifications, attempts, events, metrics, artifacts, and final evidence selection.
 2. **scraper becomes the inner durable execution ledger for preparation.** One workflow represents one immutable prepared-corpus identity; one durable operation represents one deterministic preparation batch; failed batches do not stop independent batches.
 3. **rag-evaluation-system remains the domain implementation.** It owns batching, model/prompt/schema identity, provider calls, response validation, representation materialization, embedding, indexing, and final `PreparedCorpusBundle` assembly.
+4. **A typed event plane spans those layers without replacing their stores.** Process-local Go hubs fan events to stdio, logs, trusted Goja EventEmitter listeners, and live clients. Researchctl's committed `lab_events` and scraper's persisted workflow state remain the replay authorities. The companion guide [EventEmitter progress events and live dashboard architecture](./02-eventemitter-progress-events-and-live-dashboard-architecture.md) defines this layer.
 
 The target preparation graph is:
 
@@ -798,7 +799,7 @@ RunCycle:
 
 A scheduler cycle API may need semantic revision because “run once” currently means “execute leased operations to completion.” Keep a synchronous `RunOnce` for tests and add a long-running concurrent `Run` implementation if that reduces API disruption.
 
-### 8.4 Observer and progress API
+### 8.4 Observer and progress event plane
 
 Expose `scheduler.Observer` through `workflow.Config`:
 
@@ -809,25 +810,51 @@ type Config struct {
 }
 ```
 
-The RAG adapter maps events to safe researchctl events without source text:
+Do not wire that observer directly to JavaScript, WebSocket, Redis, or researchctl. Scheduler callbacks are ephemeral and happen on execution-sensitive paths. Map them into a typed RAG progress event, then publish through a bounded process-local hub:
+
+```text
+scheduler.Observer
+    -> ScraperProgressAdapter
+    -> progress.Hub
+       -> serialized rag-worker stdio sink
+       -> trusted Goja EventEmitter adapter
+       -> logs/operational metrics
+```
+
+The adapter reads aggregate counts from persisted scraper workflow state after meaningful transitions. Callback increments alone cannot reconstruct correct state after restart or a dropped event. The hub uses bounded per-subscriber mailboxes, snapshot coalescing, and explicit gap/disconnect behavior; a slow dashboard or JavaScript listener must never delay lease heartbeat or provider completion.
+
+The RAG adapter maps events to a versioned, redacted payload without source text:
 
 ```json
 {
   "type": "rag.preparation.workflow.progress/v1",
+  "producerSequence": 724,
+  "producerOccurredAt": "2026-07-20T18:32:15.123456Z",
   "payload": {
-    "workflowId": "rag-prep-...",
+    "schemaVersion": "researchctl-progress-envelope/v1",
+    "eventId": "evt_01KXZ...",
+    "producer": {"name": "rag-worker", "instance": "worker-02", "version": "rag-worker/v2"},
+    "scope": {
+      "workflowId": "rag-prep-...",
+      "workflowIdentityDigest": "sha256:...",
+      "phase": "combined-preparation"
+    },
     "state": "running",
-    "total": 904,
-    "ready": 180,
-    "running": 3,
-    "succeeded": 719,
-    "failed": 2,
-    "blocked": 1,
-    "providerCalls": 717,
-    "cacheHits": 2
+    "counts": {
+      "total": 904,
+      "ready": 180,
+      "active": 3,
+      "succeeded": 719,
+      "failed": 2,
+      "blocked": 1,
+      "providerCalls": 717,
+      "cacheHits": 2
+    }
   }
 }
 ```
+
+Unknown counters remain absent rather than fabricated as zero. EventEmitter is only a process-local JavaScript adapter. Researchctl dashboards replay committed `lab_events`; standalone workflow dashboards reconstruct snapshots from scraper's store. See the companion EventEmitter guide for the envelope, Go hub, `progress.connect` helper, SSE transport, and optional Redis Streams bridge.
 
 ### 8.5 Idempotent ensure/start API
 
@@ -903,7 +930,11 @@ internal/preparationworkflow/
   combined_executor.go # one provider batch
   finalize.go          # shard coverage and PreparedStore.Put
   runtime.go           # scraper Runtime construction
-  observer.go          # researchctl event bridge
+  progress.go          # typed producer events and bounded hub adapter
+  scraper_observer.go  # scheduler.Observer normalization
+  goja_adapter.go      # optional trusted connected-EventEmitter sink
+  observer.go          # serialized researchctl stdio event bridge
+  snapshot.go          # aggregate counts from durable scraper state
   errors.go            # stable safe classifications
   status.go            # read model and attachment
   *_test.go
@@ -973,6 +1004,20 @@ researchctl rag preparation cancel WORKFLOW_ID
 ```
 
 These commands may initially live in `rag-eval workflow preparation ...` to avoid making researchctl domain-specific. Researchctl can continue to follow its own attempt events.
+
+### 10.5 Live visibility and durable replay
+
+The live dashboard follows the committed path, not worker stderr:
+
+```text
+rag-worker event -> process runner -> AppendEvent transaction -> post-commit notifier -> SSE
+```
+
+Add incremental `ListAttemptEventsAfter(attemptID, sequence, limit)` and progress snapshot queries. Serve initial visibility with REST snapshot/history plus Server-Sent Events using attempt sequence as the replay cursor. A missed in-process notification is recovered by polling the durable ledger. WebSocket is optional for future authenticated commands; Redis is unnecessary for the first single-host deployment and, if later needed, should use a committed-row tailer/outbox plus Redis Streams rather than ephemeral Pub/Sub.
+
+Trusted internal JavaScript processors use go-go-goja's existing `events` module and `pkg/jsevents`: JavaScript creates an `EventEmitter`, an application `progress.connect` helper adopts it on the runtime owner thread, and a bounded forwarding goroutine calls `EmitterRef.Emit`. Listener failure or slowness is isolated from provider and lease paths. JavaScript observers cannot retry, cancel, or rewrite canonical events without a separate audited command API.
+
+The full contract and implementation phases are in [EventEmitter progress events and live dashboard architecture](./02-eventemitter-progress-events-and-live-dashboard-architecture.md).
 
 ## 11. Security and provenance
 
@@ -1164,7 +1209,7 @@ Tasks:
 2. Add recoverable dependency blocking and transitive reactivation.
 3. Fix manual retry to preserve attempt history rather than resetting it blindly.
 4. Add real bounded concurrent worker execution or a supported multi-worker API.
-5. Expose observer through `workflow.Config`.
+5. Expose observer through `workflow.Config`; document that callbacks are ephemeral and must not block scheduler/lease paths.
 6. Add `EnsureRun` with canonical identity conflict detection.
 7. Fix `CycleResult` accounting.
 8. Add migrations and upgrade tests.
@@ -1207,8 +1252,8 @@ Tasks:
 2. Implement identity and `EnsureRun` attachment.
 3. Implement planner, combined-batch executor, and finalizer.
 4. Store batch shards in a file artifact store.
-5. Bridge workflow events to RAG progress events.
-6. Add status and retry-failed CLI commands.
+5. Bridge scheduler transitions and durable workflow snapshots into the typed, bounded RAG progress hub.
+6. Add status, follow, and retry-failed CLI commands.
 7. Test with fake generator and 20+ batches.
 
 Fault-injection matrix:
@@ -1236,10 +1281,13 @@ Tasks:
 
 1. Add opt-in orchestration mode to `rag-worker`.
 2. Derive workflow storage under a stable host/checkpoint root, not `/tmp`.
-3. Emit attachment and progress events through the existing stdio runner protocol.
-4. Record final workflow snapshot and prepared bundle artifacts.
-5. Ensure outer attempt cancellation stops leasing but preserves workflow by default.
-6. Add a new researchctl run attaching to an existing workflow in integration tests.
+3. Emit typed attachment and progress events through one serialized sink using the existing stdio runner protocol.
+4. Add researchctl post-commit notification plus incremental event replay queries; committed `lab_events` remain the dashboard authority.
+5. Add an opt-in Goja `progress.connect` helper built on go-go-goja `jsevents`, with bounded delivery and no control authority.
+6. Add REST snapshot/history and SSE live-tail endpoints before considering WebSocket or Redis.
+7. Record final workflow snapshot and prepared bundle artifacts.
+8. Ensure outer attempt cancellation stops leasing but preserves workflow by default.
+9. Add a new researchctl run attaching to an existing workflow in integration tests.
 
 Exit criteria:
 
@@ -1373,6 +1421,20 @@ make gosec
 
 Also scan exported workflow artifacts/events for a secret canary and source-text canary.
 
+### 15.5 Event-plane and dashboard tests
+
+- bounded hub isolates slow subscribers and coalesces only snapshot events;
+- operation transitions and terminal state are preserved or produce an explicit replay gap;
+- scheduler callbacks rebuild aggregate counts from durable scraper state;
+- rag-worker serializes concurrent event producers through one stdio writer;
+- researchctl announces events only after SQLite commit;
+- `ListAttemptEventsAfter` supports paged reconnect without loading a full export;
+- `Last-Event-ID` SSE reconnect replays committed sequences idempotently;
+- Go-originated events reach JavaScript only through `jsevents.EmitterRef` on the Goja owner thread;
+- listener throw, hang, close, and runtime shutdown do not fail or leak the provider operation;
+- WebSocket/Redis are absent from the initial critical path;
+- Redis Streams outage/duplicate/replay tests are required if the optional scale-out phase is enabled.
+
 ## 16. Operational runbook sketch
 
 ### Submit or attach
@@ -1498,7 +1560,9 @@ During review, ask:
 
 Proceed with scraper integration. More precisely, **extend the integration that already exists** in `rag-evaluation-system`.
 
-Do not begin by writing a new preparation checkpoint database. First harden scraper's generic workflow guarantees: lease heartbeat, recoverable dependency blocking, true bounded concurrency, observer wiring, idempotent run attachment, and accurate cycle accounting. Then extract one-batch RAG APIs and implement a fixture-backed preparation workflow. Keep researchctl as the evidence ledger and preserve the existing prepared-corpus bundle as the final atomic publication unit.
+Do not begin by writing a new preparation checkpoint database. First harden scraper's generic workflow guarantees: lease heartbeat, recoverable dependency blocking, true bounded concurrency, observer wiring, idempotent run attachment, and accurate cycle accounting. Then extract one-batch RAG APIs and implement a fixture-backed preparation workflow.
+
+Add observability as a separate typed event plane, not as callbacks embedded into provider semantics: bounded in-process fan-out, existing go-go-goja connected EventEmitters for trusted internal processors, committed researchctl events for replay, and SSE for the first dashboard. Keep researchctl as the evidence ledger, scraper as the durable work ledger, and the existing prepared-corpus bundle as the final atomic publication unit.
 
 This approach gives the desired optimistic behavior without weakening correctness:
 

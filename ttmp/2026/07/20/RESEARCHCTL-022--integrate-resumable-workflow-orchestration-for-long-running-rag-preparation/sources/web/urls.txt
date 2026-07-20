@@ -1,0 +1,4 @@
+https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events
+https://developer.mozilla.org/en-US/docs/Web/API/WebSocket
+https://redis.io/docs/latest/develop/pubsub/
+https://redis.io/docs/latest/develop/data-types/streams/

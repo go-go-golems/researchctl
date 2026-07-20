@@ -31,3 +31,30 @@ Validated frontmatter and ticket structure; docmgr doctor passed. Dry-run and fi
 
 Ticket closed
 
+
+## 2026-07-20
+
+Added a second architecture guide for typed progress events, existing go-go-goja connected EventEmitters, researchctl post-commit replay, SSE dashboards, and optional Redis Streams/Watermill scale-out. Revised the scraper integration design to add the four-layer event plane, bounded fan-out, Goja safety, replay, transport, and event-specific implementation/test phases.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/design-doc/01-scraper-workflow-engine-integration-architecture-and-implementation-guide.md — Revised scraper integration design
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/design-doc/02-eventemitter-progress-events-and-live-dashboard-architecture.md — New EventEmitter progress and live dashboard architecture guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/reference/01-investigation-diary.md — Recorded event architecture research and failures
+
+
+## 2026-07-20
+
+Validated the reopened ticket and published the revised architecture bundle, including both scraper and EventEmitter/dashboard guides plus the diary, to /ai/2026/07/20/RESEARCHCTL-022/RESEARCHCTL-022 Event Progress Architecture Revision.pdf without overwriting the original bundle.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/design-doc/01-scraper-workflow-engine-integration-architecture-and-implementation-guide.md — Validated revised primary design
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/design-doc/02-eventemitter-progress-events-and-live-dashboard-architecture.md — Validated and delivered new progress architecture
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/reference/01-investigation-diary.md — Recorded validation and upload evidence
+
+
+## 2026-07-20
+
+Ticket closed
+

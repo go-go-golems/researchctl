@@ -17,10 +17,10 @@ RelatedFiles:
     - Path: repo://ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/scripts/02-probe-scraper-single-process-concurrency.go
       Note: Measures scraper v0.0.4 single-process scheduler max active execution
 ExternalSources: []
-Summary: Chronological evidence and reasoning for the scraper workflow-engine integration study.
-LastUpdated: 2026-07-20T17:30:00Z
-WhatFor: Resume or review the workflow-orchestration investigation, including commands, probes, findings, and delivery evidence.
-WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper and RAG integration decisions.
+Summary: Chronological evidence for the scraper workflow integration and Goja EventEmitter/live progress architecture studies.
+LastUpdated: 2026-07-20T19:30:00Z
+WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
+WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
 
 
@@ -28,7 +28,7 @@ WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper an
 
 ## Goal
 
-This diary records the RESEARCHCTL-022 investigation into using scraper's durable workflow engine for resumable, failure-isolated, long-running RAG preparation. It captures architecture evidence, executable probes, design conclusions, documentation bookkeeping, and final delivery.
+This diary records the RESEARCHCTL-022 investigation into scraper-backed resumable RAG preparation and its typed progress event plane. It captures architecture evidence, executable probes, Goja EventEmitter integration, dashboard transport decisions, documentation bookkeeping, and delivery.
 
 ## Step 1: Map the Existing Workflow Engine and Design the Preparation Integration
 
@@ -246,3 +246,141 @@ The delivery had to preserve the exact prompt text while also applying normal re
 - Remote directory: `/ai/2026/07/20/RESEARCHCTL-022`.
 - Bundle: `RESEARCHCTL-022 Workflow Orchestration Integration Guide.pdf`.
 - ToC depth: 2.
+
+## Step 3: Design Goja EventEmitter Progress and Dashboard Delivery
+
+I reopened the ticket for a second architecture study and traced progress from scraper scheduler callbacks through RAG's existing event callback, rag-worker's stdio frames, and researchctl's committed SQLite records. The key discovery is that both applications already pin a go-go-goja release containing the complete EventEmitter and connected-emitter machinery needed for internal JavaScript processing.
+
+I wrote a second design that keeps JavaScript EventEmitter deliberately process-local, introduces a bounded typed Go event hub, and makes durable researchctl/scraper state the replay authority. The recommended first dashboard transport is SSE rather than WebSocket or Redis: progress is one-way, SSE reconnects naturally, and current SQLite sequences already provide a cursor. Redis Streams remains an optional scale-out adapter after committed events; Redis Pub/Sub alone is explicitly rejected for durable progress.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Research also with go-go-goja how to introduce an EventEmitter that allows researchctl and rag-eval to expose progress events to the outside world / process them internally. Create a second doc inside the ticket for that feature, and if it requires revising your intiial design, update that document as well. For example, it would be nice to have a dashboard track progress (over websocket or maybe over redis or such) as things go, so that long runs are not so opaque."
+
+**Assistant interpretation:** Research the existing go-go-goja event infrastructure, design internal and external progress delivery across researchctl/RAG/scraper, add a second implementation guide, and revise the initial scraper design where observability assumptions were incomplete.
+
+**Inferred user intent:** Make long-running work understandable in real time without sacrificing resumability, evidence integrity, or internal JavaScript extensibility.
+
+### What I did
+
+- Reopened RESEARCHCTL-022 by returning its index status to `active` and added seven tracking tasks.
+- Inspected go-go-goja's:
+  - Go-native `events`/`node:events` module;
+  - connected-emitter manager and `EmitterRef`;
+  - Watermill helper and tests;
+  - runtime owner scheduling and shutdown;
+  - core xgoja provider module selection;
+  - EVT-001 implementation research.
+- Confirmed both researchctl and rag-evaluation-system pin `go-go-goja v0.10.3`, and confirmed that tag contains the event module, manager, Watermill helper, and guide.
+- Ran:
+
+```text
+GOWORK=off go test ./modules/events ./pkg/jsevents ./pkg/runtimeowner -count=1
+```
+
+- Mapped current sources:
+  - scraper `scheduler.Observer` transitions;
+  - RAG `Environment.EmitEvent` and `rag.phase.progress/v1`;
+  - rag-worker's `researchctl-runner-stdio/v1` event frames;
+  - researchctl `ObservationSink.AppendEvent`, transactional attempt sequencing, and `lab runs follow` polling.
+- Researched SSE reconnect/event-ID behavior, WebSocket backpressure limits, Redis Pub/Sub delivery semantics, Redis Streams persistence, and Watermill publisher/subscriber patterns.
+- Added `design-doc/02-eventemitter-progress-events-and-live-dashboard-architecture.md`.
+- Revised the original design's executive architecture, observer API, package layout, researchctl integration, implementation phases, tests, and conclusion.
+- Added stable source extracts under `sources/web/`.
+- Revalidated current event boundaries with:
+
+```text
+GOWORK=off go test ./internal/labsqlite ./pkg/lab/processrunner -count=1
+GOWORK=off go test ./pkg/ragoperators ./cmd/rag-worker -count=1
+```
+
+- Validated all ticket frontmatter and ran `docmgr doctor` successfully.
+- Dry-ran and uploaded the revised two-design bundle plus diary to reMarkable without overwriting the original bundle.
+
+### Why
+
+The original observer sketch jumped directly from scraper callbacks to researchctl events. That omitted subscriber isolation, Goja runtime ownership, commit ordering, reconnect replay, browser transport, and overflow policy. Those details determine whether observability remains harmless or can stall lease heartbeats, duplicate provider work, leak data, or show events that never became evidence.
+
+### What worked
+
+- go-go-goja already supplies the correct owner-safe connected-emitter abstraction; no new EventEmitter is required.
+- Focused go-go-goja, researchctl ledger/process-runner, and RAG operator/worker tests passed.
+- RAG already emits typed-enough aggregate progress to bootstrap the shared envelope.
+- researchctl already commits producer sequence/time and attempt-local sequence/time, which naturally support durable cursors.
+- Existing `lab runs follow` proves the desired reconnect principle, although its query path needs optimization.
+- Existing RAG `net/http` workflow routes provide a straightforward SSE integration seam.
+- Revised bundle upload returned:
+
+```text
+OK: uploaded RESEARCHCTL-022 Event Progress Architecture Revision.pdf -> /ai/2026/07/20/RESEARCHCTL-022
+```
+
+### What didn't work
+
+- `docmgr ticket reopen --ticket RESEARCHCTL-022` failed because no reopen command exists:
+
+```text
+Error: unknown flag: --ticket
+```
+
+  I updated the ticket index status explicitly and documented the resumed work through tasks/changelog instead.
+- Defuddle could not extract the Redis Streams page because the source page exceeded its 5 MB limit:
+
+```text
+Error: Page too large (7MB, max 5MB)
+```
+
+  I retained the authoritative URL and used Redis's Pub/Sub documentation and search result summary for the delivery-semantics comparison.
+
+### What I learned
+
+- `EventEmitter` is synchronous and runtime-local; `EmitterRef` solves goroutine ownership but not durability or backpressure.
+- The canonical dashboard path is `worker event -> researchctl commit -> replay/live tail`, not direct worker stderr.
+- Scheduler callbacks are useful latency hints; persisted scraper workflow state is the source for restart-safe aggregate snapshots.
+- SSE is the simplest fit for read-only progress. WebSocket becomes useful only for multiplexing or authenticated control, and classic browser WebSocket requires explicit queue bounds.
+- Redis Pub/Sub is at-most-once. If scale-out needs replay, committed events should be tailed/outboxed to Redis Streams.
+- A JavaScript progress listener must be observational by default. Retry/cancel requires a separate audited command API.
+
+### What was tricky to build
+
+The central difficulty was avoiding a false “one event bus” abstraction across three processes and two databases. A JavaScript listener in rag-worker can see an event before researchctl commits it, while a dashboard must show only replayable committed evidence. The design resolves this by naming observed versus committed paths explicitly and using separate event coordinates: producer event ID, producer sequence, and researchctl attempt sequence.
+
+Backpressure was the second sharp edge. `EmitterRef.Emit` safely posts onto the runtime owner, but posting every event does not itself bound queue growth. The application needs bounded per-subscriber mailboxes, snapshot coalescing, priority terminal events, and explicit gap/replay behavior before invoking `EmitterRef` or writing to a network client.
+
+### What warrants a second pair of eyes
+
+- Review whether the shared envelope should live in `researchctl/pkg/labprogress` or a future standalone package.
+- Review the recommendation that dashboards consume committed researchctl events while standalone scraper workflow views read scraper state.
+- Review post-commit notification semantics: notification failure must not make an already committed append appear retryable.
+- Review Goja listener timeout/runtime-recycling policy; `RuntimeOwner.MaxWait` is not a JavaScript CPU quota.
+- Review whether the first dashboard belongs in researchctl's workbench or rag-eval's existing workflow UI.
+- Review SSE authentication before exposing beyond loopback.
+
+### What should be done in the future
+
+- Implement event-contract fixtures and redaction tests before any transport.
+- Add bounded hub and serialized rag-worker stdio sink before concurrent scraper execution.
+- Add incremental researchctl event queries and SSE before Redis or WebSocket.
+- Keep Redis/Watermill scale-out contingent on a demonstrated multi-process deployment need.
+
+### Code review instructions
+
+- Start with Sections 3, 5, 8, 9, and 14 of the second design.
+- Compare the updated Section 8.4 and Section 10.5 in the original scraper design.
+- Validate go-go-goja evidence with:
+
+```bash
+cd /home/manuel/code/wesen/go-go-golems/go-go-goja
+GOWORK=off go test ./modules/events ./pkg/jsevents ./pkg/runtimeowner -count=1
+```
+
+- Inspect `modules/events/events.go`, `pkg/jsevents/manager.go`, RAG `cmd/rag-worker/main.go`, and researchctl `internal/labsqlite/execution.go` in that order.
+
+### Technical details
+
+- Shared payload proposal: `researchctl-progress-envelope/v1`.
+- JavaScript API proposal: `progress.connect(emitter, options)`.
+- Initial browser delivery: REST snapshot/history plus SSE live tail.
+- Optional scale-out: committed-row tailer/outbox -> Watermill -> Redis Streams.
+- Explicitly not chosen initially: global JS bus, direct worker WebSocket, Redis Pub/Sub as ledger, or JavaScript listeners with implicit retry/cancel authority.
+- Revised reMarkable bundle: `/ai/2026/07/20/RESEARCHCTL-022/RESEARCHCTL-022 Event Progress Architecture Revision.pdf`.
