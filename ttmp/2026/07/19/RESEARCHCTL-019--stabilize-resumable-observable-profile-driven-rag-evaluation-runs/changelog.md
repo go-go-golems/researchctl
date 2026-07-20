@@ -111,3 +111,8 @@ Tried a versioned stronger answer prompt and conditional answer schema against t
 
 Implemented explicit citationFailurePolicy=abstain in RAG commit 8df455f. It discards an ungrounded provider answer as a safe abstention rather than retrying/falling back; default remains strict error. Fresh exact compact 10-doc/10-query primary GLM cold/warm/interrupted-after-three/resumed runs passed (119.06s, 0.20s, 18.07s timeout after exactly three checkpoints, 65.22s resume). RESEARCHCTL-016 is now authorized narrowly for the primary GLM candidate configuration only; GPT and Flash stay excluded.
 
+
+## 2026-07-19
+
+Uploaded authorization-updated evidence bundle v3: /ai/2026/07/19/RESEARCHCTL-019/RESEARCHCTL-019 Stabilization Evidence Bundle v3.pdf.
+
