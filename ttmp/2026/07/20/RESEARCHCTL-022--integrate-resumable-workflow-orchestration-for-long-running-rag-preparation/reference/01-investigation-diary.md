@@ -1374,3 +1374,82 @@ The goal asks for control/status surfaces, but existing lab commands already pro
 ### Technical details
 
 No code change was made in this validation step. Existing controls: `researchctl lab status` and `researchctl lab runs`; durable event storage: `lab_events`, keyed by attempt and sequence.
+
+## Step 16: Prove Bounded Durable Worker Preparation End to End
+
+I added the missing bounded integration fixture for the normal worker attachment. It compiles a canonical pipeline with the exact admitted durable shape—raw plus combined-summary/questions representations, merge, embedding, and index—then invokes the external `rag-worker` with `--provider-profile fixtures` and a temporary `--preparation-state-db`. The worker creates and drives the scraper workflow to success, emits four ordered redacted progress frames, publishes the prepared corpus, reopens it, and completes a query through the canonical pipeline.
+
+The test exposed a real publication omission: the finalizer had persisted raw, derived, merged, and embedding values but not the canonical chunk output. The post-publication query then failed at hydration with `RAG_RUNTIME_INPUT: <chunk-node>.chunks`. I corrected the finalizer/output mapping to persist chunks as a first-class canonical value. The successful rerun proves hydration has the durable chunk value after reopening rather than relying on an in-memory preparation result.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Produce bounded end-to-end evidence for worker attachment and durable prepared-corpus semantics.
+
+**Inferred user intent:** Verify the actual normal execution path, not only isolated workflow and publication primitives.
+
+**Commit (code):** `bd5821c` — "test(rag): verify durable worker preparation flow"
+
+### What I did
+
+- Added `TestExternalWorkerDurablyPreparesCombinedPipeline` in `cmd/rag-worker/main_test.go`.
+- Added a compiled fixture pipeline using `RawRepresentation`, `CombinedPreparation`, `ComposeRepresentations`, `EmbeddingModel`, and `BleveMulti`.
+- Extended the worker test helper to pass opt-in command arguments.
+- Added deterministic fixture support for `representations.combined-summary-questions` provider requests.
+- Added `ChunksOutputKey` to canonical mapping/publication specs and persisted aggregate batch chunks in embedding output/finalization.
+- Updated mapping and workflow test expectations.
+- Ran the new external worker test, then committed through full configured RAG validation.
+
+### Why
+
+A published index alone is not enough: later query hydration needs the canonical chunks. The worker path must prove all values required by query-time static execution survive durable publication/reopen.
+
+### What worked
+
+The final bounded test passed:
+
+```text
+GOWORK=off go test ./cmd/rag-worker -run TestExternalWorkerDurablyPreparesCombinedPipeline -count=1 -v
+--- PASS: TestExternalWorkerDurablyPreparesCombinedPipeline
+```
+
+It emitted four progress frames with producer sequences one through four, transitioning from pending/ready state to `succeeded=3,total=3` before query execution completed.
+
+### What didn't work
+
+The first test run failed after durable workflow success because chunk values were absent from publication. The query trace reported:
+
+```text
+RAG_RUNTIME_INPUT: n-def6987d6b5550f69e98.chunks
+```
+
+The finalizer mapping was extended with `ChunksOutputKey`, and the rerun passed.
+
+### What I learned
+
+Prepared-corpus completeness includes static upstream values required by query-time operators, not merely values needed to rebuild the index. The canonical mapping is now five values: chunks, raw, combined-derived, merged, and embeddings.
+
+### What was tricky to build
+
+The error appeared only after all provider work and publication had succeeded, during the later hydrate operator. The workflow artifact was not obviously malformed. The integration test made the missing graph value visible and ensured the correction is tested through the external stdio worker boundary.
+
+### What warrants a second pair of eyes
+
+- Confirm future static query operators do not require additional canonical values beyond the five currently mapped.
+- Add an explicit mapping-version test if new pipeline shapes introduce unit-level or auxiliary static outputs.
+
+### What should be done in the future
+
+- Run the same bounded worker framing through researchctl `processrunner` and inspect actual `lab_events` rows.
+- Add restart/attach coverage using the same temporary state database.
+
+### Code review instructions
+
+- Start with `cmd/rag-worker/main_test.go: TestExternalWorkerDurablyPreparesCombinedPipeline`.
+- Review `internal/preparationworkflow/workflow.go` finalizer publication values and `mapping.go` chunk output derivation.
+- Run the focused command above, then `GOWORK=off go test ./cmd/rag-worker -count=1`.
+
+### Technical details
+
+The durable finalizer now publishes `ChunksOutputKey → []Chunk`, `RawOutputKey → raw representations`, `DerivedOutputKey → combined-derived representations`, `MergedOutputKey → merged representations`, and `EmbeddingOutputKey → embeddings`.
