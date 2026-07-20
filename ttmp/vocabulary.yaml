@@ -43,6 +43,10 @@ topics:
       description: Retrieval-augmented generation evaluation and pipelines
     - slug: evaluation
       description: Quality evaluation, metrics, and benchmarking
+    - slug: ci
+      description: Continuous integration workflows, GitHub Actions, and build/lint/test gates
+    - slug: code-review
+      description: Pull request code review feedback and remediation
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

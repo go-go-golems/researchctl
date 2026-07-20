@@ -1,0 +1,24 @@
+schemaVersion: rag-provider-host-config/v1
+profileId: ttc-real-all-profiles-v1
+manifests:
+  modelsDir: manifests/models
+  promptsDir: manifests/prompts
+schemas:
+  directory: schemas
+cache:
+  kind: filesystem-content-addressed/v1
+  directory: cache
+  maxEntryBytes: 4194304
+providers:
+  embedding-primary:
+    kind: geppetto-embedding/v1
+    modelManifest: embedding-primary
+    profile: mac-ollama-embedding
+  generator-primary:
+    kind: geppetto-generation/v1
+    modelManifest: generator-umans
+    profile: umans-flash
+  reranker-primary:
+    kind: geppetto-reranker/v1
+    modelManifest: reranker-primary
+    profile: mac-bge-reranker

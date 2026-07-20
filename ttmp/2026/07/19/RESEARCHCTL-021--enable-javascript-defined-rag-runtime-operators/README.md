@@ -2,9 +2,14 @@
 
 This is the document workspace for ticket RESEARCHCTL-021.
 
+## Primary documents
+
+- [JavaScript-defined RAG runtime operators — architecture, contracts, and implementation guide](./design-doc/01-goja-runtime-operator-extensibility-architecture-guide.md)
+- [Investigation diary](./reference/01-investigation-diary.md)
+
 ## Structure
 
-- **design/**: Design documents and architecture notes
+- **design-doc/**: Design documents and architecture notes
 - **reference/**: Reference documentation and API contracts
 - **playbooks/**: Operational playbooks and procedures
 - **scripts/**: Utility scripts and automation

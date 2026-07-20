@@ -2,11 +2,11 @@
 
 ## TODO
 
-- [ ] T1.1 Verify study-full.js validates with full catalog inputs and TTC database <!-- t:t016 -->
-- [ ] T1.2 Verify SSH tunnel to Mac reranker and local Ollama availability <!-- t:t017 -->
-- [ ] T1.3 Initialize fresh researchctl laboratory and copy provider config <!-- t:t018 -->
-- [ ] T2.1 Run bounded preview with study-full.js to verify rerank+answer through researchctl <!-- t:t019 -->
-- [ ] T2.2 Inspect bounded preview trace for reranking and generation stages <!-- t:t020 -->
+- [x] T1.1 Verify study-full.js validates with full catalog inputs and TTC database <!-- t:t016 -->
+- [x] T1.2 Verify SSH tunnel to Mac reranker and local Ollama availability <!-- t:t017 -->
+- [x] T1.3 Initialize fresh researchctl laboratory and copy provider config <!-- t:t018 -->
+- [x] T2.1 Run bounded preview with study-full.js to verify rerank+answer through researchctl <!-- t:t019 -->
+- [x] T2.2 Inspect bounded preview trace for reranking and generation stages <!-- t:t020 -->
 - [ ] T3.1 Run full 148-query study with real providers through researchctl <!-- t:t021 -->
 - [ ] T3.2 Monitor progress and record run/attempt/specification identity <!-- t:t022 -->
 - [ ] T4.1 Export the run and verify byte-identical specification reconstruction <!-- t:t023 -->
