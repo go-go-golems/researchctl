@@ -1453,3 +1453,58 @@ The error appeared only after all provider work and publication had succeeded, d
 ### Technical details
 
 The durable finalizer now publishes `ChunksOutputKey → []Chunk`, `RawOutputKey → raw representations`, `DerivedOutputKey → combined-derived representations`, `MergedOutputKey → merged representations`, and `EmbeddingOutputKey → embeddings`.
+
+## Step 17: Commit Real Durable-Preparation Events Through the Laboratory
+
+I executed the bounded canonical fixture through the actual researchctl SQLite laboratory and generic `processrunner`, rather than invoking the worker directly. The fixture worker ran with `--provider-profile fixtures` and a temporary `--preparation-state-db`; no real provider or full TTC corpus was invoked. The laboratory completed successfully and persisted the worker's committed durable preparation progress facts in its immutable `lab_events` table.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Obtain concrete, database-level evidence that worker progress crosses the generic process boundary and is committed by researchctl.
+
+### What I did
+
+- Generated an ephemeral one-record corpus, one-query evaluation artifact, and admitted canonical raw + combined + merge + embedding pipeline execution.
+- Copied the artifacts under the laboratory's verified artifact root with SHA-256 digests and size declarations.
+- Used `labsqlite.Migrate`, `labsqlite.NewLaboratory`, and `processrunner.New` to execute the compiled `rag-worker` binary.
+- Passed only fixture profile and temporary preparation state DB arguments.
+- Queried the resulting SQLite database at `/tmp/rag-lab-event-evidence/lab.sqlite` and removed all ephemeral generator/runner source afterward.
+
+### What worked
+
+The execution completed successfully:
+
+```text
+result=succeeded err=<nil> db=/tmp/rag-lab-event-evidence/lab.sqlite
+```
+
+The committed event evidence was:
+
+```text
+sequence  event_type                   producer_sequence  workflow_id                       phase
+1         rag.preparation.progress/v1  1                  rag-preparation-361c66aee4faa540  running
+2         rag.preparation.progress/v1  2                  rag-preparation-361c66aee4faa540  running
+3         rag.preparation.progress/v1  3                  rag-preparation-361c66aee4faa540  running
+4         rag.preparation.progress/v1  4                  rag-preparation-361c66aee4faa540  succeeded
+```
+
+Subsequent generic query/operator events were also committed in sequence. This verifies the worker's redacted snapshot-derived payload reaches `ObservationSink.AppendEvent` and the SQLite immutable ledger, preserving producer ordering.
+
+### What I learned
+
+The end-to-end event path requires no RAG-specific researchctl extension: the established `processrunner` generic frame handling and `lab_events` storage provide exactly the required ledger custody.
+
+### What warrants a second pair of eyes
+
+- Verify the PR CI's vulnerability check outcome independently; it was previously transient/pending during branch updates.
+
+### What should be done in the future
+
+- Keep the `/tmp/rag-lab-event-evidence` database only as bounded local evidence; it is not a full TTC run or a repository artifact.
+
+### Code review instructions
+
+- Inspect `pkg/researchctladapter/progress.go` for event construction and researchctl `pkg/lab/processrunner/runner.go` for observation persistence.
+- Run a bounded equivalent using the artifact/specification interfaces; query `lab_events` by `event_type='rag.preparation.progress/v1'`.
