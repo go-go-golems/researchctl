@@ -1508,3 +1508,31 @@ The end-to-end event path requires no RAG-specific researchctl extension: the es
 
 - Inspect `pkg/researchctladapter/progress.go` for event construction and researchctl `pkg/lab/processrunner/runner.go` for observation persistence.
 - Run a bounded equivalent using the artifact/specification interfaces; query `lab_events` by `event_type='rag.preparation.progress/v1'`.
+
+## Step 18: Final CI, Ticket-Workspace, and Secret-Safety Audit
+
+The final cross-repository audit found two CI integration problems unrelated to durable workflow semantics, both corrected without weakening the evidence model. RAG's CI could not resolve its developer-machine-only researchctl replacement; it now resolves the exact published fork revision containing this branch's adapter contract. Researchctl's root Go tooling was discovering ticket workspace probes as product packages. A nested `ttmp/go.mod`, golangci path exclusion, and CodeQL path configuration keep ticket workspaces outside the production package/lint scope.
+
+CodeQL then identified three actual unsafe historical profile-probe diagnostics under `ttmp`: they printed API-key prefixes, base URLs, or metadata. I removed the sensitive values rather than merely suppressing findings; each diagnostic now emits only an `api_key_configured` boolean. This preserves the global no-secret-persistence/logging invariant even for retained exploratory material.
+
+### Final validation evidence
+
+- RAG PR #29 (`task/rag-eval-ttc`) is clean and all checks pass: unit tests, lint, Go vulnerability, GoSec, TruffleHog, dependency review, CodeQL, and analysis.
+- Researchctl PR #2 (`task/benchmark-cpu-inference`) is clean and all checks pass: unit tests, lint, Go vulnerability, GoSec, TruffleHog, dependency review, CodeQL, and analysis.
+- Researchctl locally passed `GOWORK=off go test ./... -count=1` and `GOWORK=off golangci-lint run ./...` after ticket-workspace isolation.
+- RAG pre-push passed lint/vet, configured tests, site typecheck, and GoReleaser snapshot build at `937e79d`.
+- The bounded laboratory smoke at `/tmp/rag-lab-event-evidence/lab.sqlite` contains four committed `rag.preparation.progress/v1` events with producer sequence 1–4 and a terminal `succeeded` phase.
+
+### Final requirement audit
+
+| Requirement | Evidence |
+| --- | --- |
+| Durable deterministic embedding, cardinality and validation | embedding-batch implementation/tests; bounded Flash + local Nomic smoke recorded in earlier diary steps |
+| Durable preparation/index/finalization | workflow, mapping, prepared store tests and external combined worker test; canonical chunks/raw/derived/merged/embedding values reopen successfully |
+| Opt-in worker attach/restart | `--preparation-state-db`; twice-invoked external worker test confirms the same immutable workflow ID |
+| Redacted ledger progress | bounded real laboratory/processrunner smoke, SQLite `lab_events` rows sequences 1–4 |
+| Control/status surfaces | existing `researchctl lab status` and `lab runs` verified, no duplicate RAG control plane |
+| Secrets/source/prompt/provider header safety | redacted event payload contract plus CodeQL-cleared probe diagnostics; no full TTC run |
+| Final branch/CI status | both PRs clean/green as stated above |
+
+No full 200-document TTC operation was initiated. The original real-provider smoke remains deliberately bounded.
