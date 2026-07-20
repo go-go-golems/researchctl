@@ -58,8 +58,8 @@
 - [x] Build a canonical ten-query subset from TTC relevance judgments <!-- t:r019-33 -->
 - [x] Build the corresponding canonical document subset with lineage <!-- t:r019-34 -->
 - [x] Run cold/warm one-document tests under two minutes <!-- t:r019-35 -->
-- [ ] Run cold/warm ten-document tests under four minutes <!-- t:r019-36 -->
-- [ ] Demonstrate interrupt-after-query-3 and resume <!-- t:r019-37 -->
+- [x] Run cold/warm ten-document tests under four minutes <!-- t:r019-36 -->
+- [x] Demonstrate interrupt-after-query-3 and resume <!-- t:r019-37 -->
 - [x] Compare primary, `gpt-5-nano-low`, and Umans Flash profiles <!-- t:r019-38 -->
 - [x] Write measured timing report and full 148-query estimate <!-- t:r019-39 -->
 

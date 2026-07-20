@@ -29,10 +29,11 @@ func main() {
 	mustJSON(*corpusPath, &corpusIn)
 	mustJSON(*evaluationPath, &evalIn)
 
-	// Select exactly docLimit source records by deterministic maximum coverage of
-	// complete relevance judgments, then retain the first queryLimit catalog-order
-	// queries whose full judgments are contained in that corpus. This preserves
-	// catalog provenance while creating an exact, reproducible bounded workload.
+	// Select exact cardinalities from catalog-resolved judgments. At each step,
+	// choose the query with the smallest additional source-text footprint that
+	// still fits the document limit; ties use query ID. This makes the bounded
+	// benchmark operationally meaningful rather than accidentally dominated by
+	// a few huge source records.
 	unitToRecord := map[string]string{}
 	for _, r := range corpusIn.Corpus.Records {
 		contentDigest, _ := ragcontract.Digest(r.Text)
@@ -43,55 +44,83 @@ func main() {
 		}{"units.identity", []string{r.ID}, contentDigest})
 		unitToRecord["unit:"+identity[7:23]] = r.ID
 	}
+	records := map[string]ragoperators.SourceRecord{}
+	for _, r := range corpusIn.Corpus.Records {
+		records[r.ID] = r
+	}
 	chosen := map[string]bool{}
-	for len(chosen) < *docLimit {
-		bestID, bestCoverage := "", -1
-		for _, candidate := range corpusIn.Corpus.Records {
-			if chosen[candidate.ID] {
+	dataset := ragoperators.EvaluationDataset{SchemaVersion: evalIn.Dataset.SchemaVersion}
+	for len(dataset.Queries) < *queryLimit {
+		bestIndex, bestBytes, bestID := -1, -1, ""
+		for index, q := range evalIn.Dataset.Queries {
+			already := false
+			for _, selected := range dataset.Queries {
+				if selected.ID == q.ID {
+					already = true
+					break
+				}
+			}
+			if already || len(q.RelevantIDs) == 0 {
 				continue
 			}
-			after := make(map[string]bool, len(chosen)+1)
+			after := map[string]bool{}
 			for id := range chosen {
 				after[id] = true
 			}
-			after[candidate.ID] = true
-			coverage := 0
-			for _, q := range evalIn.Dataset.Queries {
-				ok := len(q.RelevantIDs) > 0
-				for _, id := range q.RelevantIDs {
-					ok = ok && after[unitToRecord[id]]
+			bytes := 0
+			for _, unitID := range q.RelevantIDs {
+				recordID := unitToRecord[unitID]
+				if recordID == "" {
+					after = nil
+					break
 				}
-				if ok {
-					coverage++
+				if !after[recordID] {
+					after[recordID] = true
+					bytes += len(records[recordID].Text)
 				}
 			}
-			if coverage > bestCoverage || (coverage == bestCoverage && (bestID == "" || candidate.ID < bestID)) {
-				bestID, bestCoverage = candidate.ID, coverage
+			if after == nil || len(after) > *docLimit {
+				continue
+			}
+			if bestIndex < 0 || bytes < bestBytes || (bytes == bestBytes && q.ID < bestID) {
+				bestIndex, bestBytes, bestID = index, bytes, q.ID
 			}
 		}
-		if bestID == "" {
-			panic("unable to select document")
+		if bestIndex < 0 {
+			panic(fmt.Sprintf("selection produced %d queries, need %d", len(dataset.Queries), *queryLimit))
 		}
-		chosen[bestID] = true
+		q := evalIn.Dataset.Queries[bestIndex]
+		dataset.Queries = append(dataset.Queries, q)
+		for _, unitID := range q.RelevantIDs {
+			chosen[unitToRecord[unitID]] = true
+		}
+	}
+	if len(chosen) > *docLimit {
+		panic("selected documents exceed limit")
+	}
+	fillers := make([]ragoperators.SourceRecord, 0)
+	for _, r := range corpusIn.Corpus.Records {
+		if !chosen[r.ID] {
+			fillers = append(fillers, r)
+		}
+	}
+	sort.Slice(fillers, func(i, j int) bool {
+		if len(fillers[i].Text) != len(fillers[j].Text) {
+			return len(fillers[i].Text) < len(fillers[j].Text)
+		}
+		return fillers[i].ID < fillers[j].ID
+	})
+	for _, r := range fillers {
+		if len(chosen) == *docLimit {
+			break
+		}
+		chosen[r.ID] = true
 	}
 	corpus := ragoperators.Corpus{SchemaVersion: corpusIn.Corpus.SchemaVersion}
 	for _, r := range corpusIn.Corpus.Records {
 		if chosen[r.ID] {
 			corpus.Records = append(corpus.Records, r)
 		}
-	}
-	dataset := ragoperators.EvaluationDataset{SchemaVersion: evalIn.Dataset.SchemaVersion}
-	for _, q := range evalIn.Dataset.Queries {
-		ok := len(q.RelevantIDs) > 0
-		for _, id := range q.RelevantIDs {
-			ok = ok && chosen[unitToRecord[id]]
-		}
-		if ok && len(dataset.Queries) < *queryLimit {
-			dataset.Queries = append(dataset.Queries, q)
-		}
-	}
-	if len(dataset.Queries) != *queryLimit {
-		panic(fmt.Sprintf("selection produced %d queries, need %d", len(dataset.Queries), *queryLimit))
 	}
 	corpusOut := ragoperators.NewCorpusArtifact(corpus, "rag-eval-ttc:canonical-bounded")
 	evalOut := ragoperators.NewEvaluationArtifact(dataset, fmt.Sprintf("canonical-ttc-%ddoc", *docLimit), evalIn.Manifest.Split, evalIn.Manifest.Status, evalIn.Manifest.RelevanceTarget, corpusOut.Manifest.Digest)

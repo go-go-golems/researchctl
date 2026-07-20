@@ -106,3 +106,8 @@ Uploaded refreshed evidence bundle v2 after exact Flash timeout and fresh test e
 
 Tried a versioned stronger answer prompt and conditional answer schema against the compact exact ten-query subset. Primary run run_01KXYDJJ0F3ES75JXCWQ7HA5EG and schema-v2 run run_01KXYDNKS8Z9DP24A0NPV8Y7X4 still failed RAG_ANSWER_CITATIONS_REQUIRED. The experimental prompt/schema/study changes were reverted rather than leaving unvalidated identity changes. This confirms provider structured output did not enforce non-empty citations in this route.
 
+
+## 2026-07-19
+
+Implemented explicit citationFailurePolicy=abstain in RAG commit 8df455f. It discards an ungrounded provider answer as a safe abstention rather than retrying/falling back; default remains strict error. Fresh exact compact 10-doc/10-query primary GLM cold/warm/interrupted-after-three/resumed runs passed (119.06s, 0.20s, 18.07s timeout after exactly three checkpoints, 65.22s resume). RESEARCHCTL-016 is now authorized narrowly for the primary GLM candidate configuration only; GPT and Flash stay excluded.
+

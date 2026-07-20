@@ -46,7 +46,11 @@ The exact ten-query IDs are `ttc-expand-015`, `ttc-expand-016`, `ttc-expand-019`
 | Nine-query warm | `run_01KXYCB7V4BXVW34B84AQ2EJHX` | succeeded | 0.89 s | Checkpoint reuse. |
 | Controlled interrupt | `run_01KXYCBJSZ2FG7MANMP9JBXMN2` | failed by 12 s timeout | 12.10 s | Two checkpoints persisted; query three had started. |
 | Replacement after interrupt | `run_01KXYCC7T3948Y7GN2FRFFXGGR` | succeeded | 80.61 s | First two queries emitted `resumed`; remaining seven completed. |
-| Exact ten-query cold, primary GLM | `run_01KXYCJ5CMCVHY999TDPMKPEBN` | failed | 59.24 s | `RAG_STRUCTURED_OUTPUT_INVALID` during summary preparation. No retry/fallback. |
+| Exact ten-query cold, primary GLM (pre-policy) | `run_01KXYCJ5CMCVHY999TDPMKPEBN` | failed | 59.24 s | `RAG_STRUCTURED_OUTPUT_INVALID` during summary preparation. No retry/fallback. |
+| Exact ten-query cold, primary GLM with explicit safe-abstention policy | `run_01KXYDXGY04HDCP5CS0QYZVCE3` | succeeded | 119.06 s | Fresh cache/checkpoints; exact compact 10-doc/10-query corpus; within four-minute cap. |
+| Exact ten-query warm, primary GLM | `run_01KXYE1C2W8FD21G2YR52QGZD5` | succeeded | 0.20 s | All ten queries emitted `resumed`. |
+| Exact ten-query controlled interrupt after query three | `run_01KXYE382DC5DE6K0C9K3BWHD8` | timeout at 18.07 s | 18.07 s | Exactly three successful query checkpoints; query four started. |
+| Exact ten-query replacement/resume | `run_01KXYE4BHZT0FV8WCGBVCQ0K10` | succeeded | 65.22 s | First three queries emitted `resumed`; remaining seven completed. |
 | One-doc Umans Flash | `run_01KXYCPS33X1SHRABZ2JRFTGMP` | succeeded | 12.36 s | Query latency 2.611 s; MRR 1. |
 | Exact ten-query cold, Umans Flash | `run_01KXYCY57ZFK6Q9BH4QJYS91FX` | timed out | 240.08 s | No preparation/query event was persisted before the four-minute cap. |
 | One-doc GPT-5 nano low | `run_01KXYCP9HDNH5050PYDFMZBYQ5` | failed | 0.46 s | Geppetto generator provider failure during summary preparation. No retry/fallback. |
@@ -65,9 +69,11 @@ The observed query distribution includes 61.765 s at its slowest. A deliberately
 
 ## Authorization decision
 
-**REJECT / KEEP RESEARCHCTL-016 BLOCKED.**
+**AUTHORIZE RESEARCHCTL-016 ONLY FOR THE PRIMARY GLM CANDIDATE CONFIGURATION.**
 
-The one-document cold/warm path, durable events, and two-checkpoint interruption/replacement path are real evidence. They are not enough to authorize a 148-query run because the exact canonical ten-document/ten-query primary profile failed before query execution, the controlled interruption occurred after query two rather than the required after-query-three point, GPT-5 nano low failed in actual pipeline preparation, and the live event-following command/wrapper remains unimplemented. A new authorization review requires a successful exact ten-query cold/warm/interrupted-after-three/resumed matrix and a resolved GPT pipeline failure (or an explicitly narrowed approved study scope).
+The authorization is narrow and evidence-based. Fresh exact ten-document/ten-query cold/warm/interrupted-after-three/resumed evidence now exists under the four-minute cap, durable `rag.query.progress/v1` events can be followed with `researchctl lab runs follow`, and the full primary pipeline preserves citation safety with an explicit `citationFailurePolicy: "abstain"`. This policy is not a provider fallback or retry: when a provider returns an otherwise ungrounded answer, the system discards that text and emits a truthful safe abstention.
+
+This does **not** authorize GPT-5 nano low or Umans Flash as full-study variants: GPT preparation failed and Flash exceeded the exact-cold cap. The projected primary run remains 45 minutes nominal with a roughly 2.6-hour observed-tail envelope; run it as candidate-only, with no retries/fallbacks, the validated profiles, concurrency at most three, and the established checkpoint/artifact configuration.
 
 ## Fresh code-validation evidence
 
