@@ -35,3 +35,8 @@ Attempted isolated batch-size-1 Flash cold run with named generator routing and 
 
 Completed strict-schema Flash batch matrix. Batch 1 cold succeeded in 137.57s; batch 2 in 116.93s (approximate preparation/process remainder 37.757s vs 54.316s, 30.5% reduction); both warm runs were ~0.20s. Batch 4 reached query-time Flash citation validation failure after preparation. Updated strict combined schema/prompt and diagnostic errors in RAG commit c99f214.
 
+
+## 2026-07-19
+
+Added combined-batch generation cache v2 envelope/identity in RAG commit 984c9d1. Identity binds operator, canonical batch config, chunk digest group, model/prompt/schema, and effective settings; cache batch-size invalidation test and focused race test pass.
+

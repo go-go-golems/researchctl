@@ -10,7 +10,7 @@
 - [x] Add batch-size factor with 1, 2, 4, and bounded token-budget variants <!-- t:ptjz -->
 - [x] Preserve one output summary and configured question count per input chunk <!-- t:1ixh -->
 - [ ] Add unit tests for batching, ordering, cardinality, malformed output, cancellation, and cache identity <!-- t:qgo0 -->
-- [ ] Add prepared-corpus/cache identity fields for combined schema, batch configuration, and Flash effective settings <!-- t:x5nk -->
+- [x] Add prepared-corpus/cache identity fields for combined schema, batch configuration, and Flash effective settings <!-- t:x5nk -->
 - [x] Create canonical speed-only TTC corpus subsets and run cold/warm preparation matrix <!-- t:j2xy -->
 - [ ] Measure provider calls, preparation wall time, per-stage timing, throughput, cache behavior, and failures <!-- t:kxpc -->
 - [x] Compare single-chunk baseline against combined and multi-document batch configurations <!-- t:aheq -->
