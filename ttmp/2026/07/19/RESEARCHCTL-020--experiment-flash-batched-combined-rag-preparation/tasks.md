@@ -15,5 +15,5 @@
 - [x] Measure provider calls, preparation wall time, per-stage timing, throughput, cache behavior, and failures <!-- t:kxpc -->
 - [x] Compare single-chunk baseline against combined and multi-document batch configurations <!-- t:aheq -->
 - [x] Write speed report and adoption recommendation without quality claims <!-- t:8cg2 -->
-- [ ] Run focused/full/race/lint/vet/security validation and update diary/changelog <!-- t:9nz1 -->
-- [ ] Validate ticket documentation and publish final evidence bundle <!-- t:ye5i -->
+- [x] Run focused/full/race/lint/vet/security validation and update diary/changelog <!-- t:9nz1 -->
+- [x] Validate ticket documentation and publish final evidence bundle <!-- t:ye5i -->

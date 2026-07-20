@@ -45,3 +45,13 @@ Added combined-batch generation cache v2 envelope/identity in RAG commit 984c9d1
 
 Completed named Flash generator routing, strict malformed/cancellation/cache/race tests, and durable combined-preparation provider-call events. Observation run run_01KXYRN6N9CRK4WPDH367BK9CG recorded one cold cache miss and one provider call without source text. Speed report updated with batch matrix and recommendation.
 
+
+## 2026-07-19
+
+Final validation passed: full RAG go test, focused race suites, vet, lint, and gosec (zero issues). Uploaded RESEARCHCTL-020 Flash Preparation Speed Report bundle to /ai/2026/07/19/RESEARCHCTL-020. Report records batch-2 30.5% bounded speed result and limits.
+
+
+## 2026-07-19
+
+Ticket closed
+

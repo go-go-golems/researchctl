@@ -1,7 +1,7 @@
 ---
 Title: Experiment Flash Batched Combined RAG Preparation
 Ticket: RESEARCHCTL-020
-Status: active
+Status: complete
 Topics:
     - rag
     - evaluation
@@ -13,10 +13,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-19T20:40:00.07958597-04:00
+LastUpdated: 2026-07-19T23:23:09.342169067-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Experiment Flash Batched Combined RAG Preparation
 
