@@ -1307,3 +1307,70 @@ Progress could have been emitted from scheduler observer callbacks, but those ar
 ### Technical details
 
 Emitted type: `rag.preparation.progress/v1`; payload schema: `researchctl-progress-envelope/v1`. The envelope contains workflow ID, workflow identity digest, phase/status, and pending/ready/running/succeeded/failed/blocked/canceled totals only.
+
+## Step 15: Verify Researchctl Control Surfaces and Focused Laboratory Validation
+
+I re-ran the researchctl command discovery and focused laboratory validation using `GOWORK=off`, which bypasses the known unrelated workspace Goja/goja_nodejs API mismatch. The established laboratory control/status surfaces are already present: `researchctl lab status` reports ownership/schema/row counts and `researchctl lab runs` exposes immutable run details. Adding an overlapping control API would duplicate the existing architecture, so no redundant command was introduced.
+
+The focused laboratory packages passed, including the process runner that receives worker stdio event frames and calls `ObservationSink.AppendEvent`. This validates the durable event sink mechanism used by the new worker emitter. A full process-runner execution of the canonical combined worker pipeline remains the next integration test, not a reason to weaken the event protocol.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Verify existing researchctl controls and the committed-event execution path before adding new surface area.
+
+**Inferred user intent:** Preserve established control/status architecture and obtain fresh validation evidence.
+
+### What I did
+
+- Ran `GOWORK=off go run ./cmd/researchctl lab --help` and `GOWORK=off go run ./cmd/researchctl experiment run --help`.
+- Confirmed existing `lab init`, `lab migrate`, `lab runs`, and `lab status` command surfaces.
+- Ran:
+
+```text
+GOWORK=off go test ./pkg/labprogress ./pkg/lab/... ./internal/labsqlite -count=1
+GOWORK=off go vet ./pkg/labprogress ./pkg/lab/... ./internal/labsqlite
+```
+
+- Confirmed both RAG and researchctl branches are synchronized with their remotes.
+- Inspected RAG PR #29; GitHub security checks are successful while other CI checks are still pending.
+
+### Why
+
+Researchctl already has durable run listing and status controls. The requirement is to expose correct control/status facts, not to multiply commands. The focused tests verify the exact event persistence boundary the worker uses.
+
+### What worked
+
+All focused laboratory packages and vet checks passed. `GOWORK=off` command discovery succeeded.
+
+### What didn't work
+
+Workspace-mode `go run ./cmd/researchctl ...` remains blocked by a pre-existing dependency mismatch in `github.com/dop251/goja_nodejs/goutil` (`goja.IsNumber`, `IsBigInt`, and `IsString` undefined). This is unrelated to the RAG/researchctl changes; `GOWORK=off` is the documented validation mode until workspace alignment is intentionally addressed.
+
+### What I learned
+
+The lab event contract is already owned by `processrunner.Frame.Event` and `ObservationSink.AppendEvent`; the worker emits into that contract rather than importing or writing researchctl SQLite directly.
+
+### What was tricky to build
+
+The goal asks for control/status surfaces, but existing lab commands already provide them. Adding a RAG-specific database control command would make scraper and researchctl ownership less clear. The correct integration is typed RAG event data through existing immutable lab surfaces.
+
+### What warrants a second pair of eyes
+
+- Review eventual process-runner smoke output to ensure the worker emits valid event frames before its terminal completion frame.
+- Review pending RAG PR #29 CI results once GitHub completes them.
+
+### What should be done in the future
+
+- Execute the bounded canonical combined pipeline through processrunner and inspect actual committed `lab_events` rows.
+- Add an integration test that exercises worker attachment, restart/attach behavior, and event sequencing.
+
+### Code review instructions
+
+- Review `researchctl/pkg/lab/processrunner/runner.go` event dispatch and `researchctl/internal/labsqlite/execution.go` sink persistence.
+- Run the focused `GOWORK=off` laboratory commands above.
+
+### Technical details
+
+No code change was made in this validation step. Existing controls: `researchctl lab status` and `researchctl lab runs`; durable event storage: `lab_events`, keyed by attempt and sequence.
