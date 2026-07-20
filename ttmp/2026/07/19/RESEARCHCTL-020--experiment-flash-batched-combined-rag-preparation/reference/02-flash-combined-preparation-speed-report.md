@@ -63,4 +63,4 @@ No quality conclusion is made.
 
 ## Result and recommendation
 
-The combined schema/operator is operational and speed-safe enough to continue the experiment. Do not replace the primary preparation path yet. Next work is to add a separately named Flash preparation generator while retaining primary GLM query-time generation, then measure batch sizes 1, 2, and 4 on the same corpus with isolated empty-host cold runs and report only preparation-stage/call-count differences.
+The combined schema/operator is operational and speed-safe enough to continue the experiment. Do not replace the primary preparation path yet. A follow-up routing prototype added a named Flash generator while keeping the primary model route; its one-document run `run_01KXYQ5672HS5NX12W56GC1HXJ` reached the 120-second attempt limit during query-time generation, so it does not supply a clean comparison. Next work is to validate named routing with a provider-identity test and a preparation-only execution mode, then measure batch sizes 1, 2, and 4 on the same corpus with isolated empty-host cold runs and report only preparation-stage/call-count differences.
