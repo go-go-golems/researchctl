@@ -21,8 +21,12 @@ RelatedFiles:
         Scraper-backed durable batch graph and artifact persistence
         Explicit immutable representation cardinality bounds each durable embedding provider request (f8154e8)
         Opt-in process-local publication resolver and identity-bound finalization (9f4cbd0, f464acc)
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/engine_test.go
+      Note: Static predecessor and unknown target regression coverage (258f384)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared.go
-      Note: Safe construction from durable validated static values (a97a0a3)
+      Note: |-
+        Safe construction from durable validated static values (a97a0a3)
+        Canonical provider-free static input materialization for worker workflow planning (258f384)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared_store.go
       Note: Atomic publication and post-write index rebuild validation (5ec7ca5)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/combined_batch.go
@@ -51,6 +55,7 @@ LastUpdated: 2026-07-20T20:35:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 
@@ -974,3 +979,73 @@ GOWORK=off go test ./pkg/researchctladapter -count=1
 ### Technical details
 
 The output event type remains `rag.preparation.progress/v1`; payload schema remains `researchctl-progress-envelope/v1`. `PreparationProgressEmitter` emits `lab.EventInput`, so existing `processrunner.Frame.Event` decoding and `ObservationSink.AppendEvent` perform the durable `lab_events` write.
+
+## Step 10: Materialize Provider-Free Static Inputs for Worker Attachment
+
+I added the missing engine boundary for durable worker orchestration: `Engine.StaticInputs` executes canonical static predecessors of a named target node but never executes the target itself. An opt-in worker can now locate a combined-preparation node, materialize its deterministic upstream chunks, and hand those chunks to the scraper workflow without first invoking the provider-backed target through `Engine.Prepare`.
+
+The implementation refactors static execution into shared helpers used by both `Prepare` and `StaticInputs`, preserving canonical pipeline validation, operator-output validation, cancellation, and index cleanup. The new test locates the raw-representation target in a compiled canonical pipeline, proves that its static chunk inputs materialize, and proves an unknown target is rejected.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Continue the normal-worker workflow attachment without using provider calls as an accidental planning mechanism.
+
+**Inferred user intent:** Make immutable workflow planning reproducible from canonical pipeline inputs and avoid duplicate provider execution before scraper obtains ownership.
+
+**Commit (code):** `258f384` — "feat(rag): materialize static preparation inputs"
+
+### What I did
+
+- Refactored canonical static-node execution in `pkg/ragengine/prepared.go` into `executeStatic`, `staticNodeInputs`, `storeStaticOutputs`, and canonical validation helpers.
+- Added `Engine.StaticInputs(ctx, pipeline, corpus, options, targetNodeID)`.
+- Preserved `Prepare` behavior while ensuring live indexes are closed on error.
+- Added `TestStaticInputsMaterializesCanonicalChunkPredecessors` in `pkg/ragengine/engine_test.go`.
+- Ran focused engine tests, then committed through the full RAG pre-commit hook.
+
+### Why
+
+The normal worker cannot safely call `Engine.Prepare` merely to discover chunks for a durable combined-preparation plan: `Prepare` may execute the combined node and issue provider calls outside scraper leases, retries, and artifacts. The planner needs only the target's already-computed static inputs.
+
+### What worked
+
+- `GOWORK=off go test ./pkg/ragengine -count=1` passed.
+- The full configured lint, glazed vet, and package suite passed in the pre-commit hook.
+
+### What didn't work
+
+N/A in this step.
+
+### What I learned
+
+A prepared corpus is a selected snapshot of static values, while worker planning needs a narrower intermediate boundary: input bindings for a single static node. Making that boundary explicit avoids exposing mutable engine internals or calling remote providers during planning.
+
+### What was tricky to build
+
+The original `Prepare` implementation combined canonical validation, predecessor execution, output checking, and final selection in one method. Adding another implementation would risk drift. The refactor shares those invariants and explicitly closes any temporary live indexes when `StaticInputs` returns or fails.
+
+### What warrants a second pair of eyes
+
+- Verify that worker attachment limits `StaticInputs` targets to the intended combined-preparation node and rejects pipelines where provider-backed nodes precede it.
+- Review whether static inputs containing live indexes should ever be supported; current attachment target is chunk-oriented and the method closes temporary indexes deliberately.
+
+### What should be done in the future
+
+- Add the opt-in `rag-worker` preparation configuration, locate/validate the combined node, and call `StaticInputs` to produce the deterministic plan.
+- Integrate post-commit scraper snapshots with the ordered progress emitter and researchctl stdio events.
+
+### Code review instructions
+
+- Start at `pkg/ragengine/prepared.go: StaticInputs` and `executeStatic`.
+- Review the target-node test in `pkg/ragengine/engine_test.go`.
+- Run:
+
+```text
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./pkg/ragengine -count=1
+```
+
+### Technical details
+
+`StaticInputs` validates a canonical `PipelineIR`, seeds `corpus/out`, executes only static predecessors in order, assembles the target's bound input map, and does not call the target operator. It returns `RAG_STATIC_INPUT_TARGET` for an absent/empty target and retains the existing `RAG_RUNTIME_INPUT` and operator-output validation errors.
