@@ -101,3 +101,8 @@ Exact canonical ten-query Umans Flash cold run also hit the four-minute cap with
 
 Uploaded refreshed evidence bundle v2 after exact Flash timeout and fresh test evidence: /ai/2026/07/19/RESEARCHCTL-019/RESEARCHCTL-019 Stabilization Evidence Bundle v2.pdf.
 
+
+## 2026-07-19
+
+Tried a versioned stronger answer prompt and conditional answer schema against the compact exact ten-query subset. Primary run run_01KXYDJJ0F3ES75JXCWQ7HA5EG and schema-v2 run run_01KXYDNKS8Z9DP24A0NPV8Y7X4 still failed RAG_ANSWER_CITATIONS_REQUIRED. The experimental prompt/schema/study changes were reverted rather than leaving unvalidated identity changes. This confirms provider structured output did not enforce non-empty citations in this route.
+
