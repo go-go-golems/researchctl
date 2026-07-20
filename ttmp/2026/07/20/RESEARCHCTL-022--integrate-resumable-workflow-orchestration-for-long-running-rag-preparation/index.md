@@ -1,7 +1,7 @@
 ---
 Title: Integrate resumable workflow orchestration for long-running RAG preparation
 Ticket: RESEARCHCTL-022
-Status: active
+Status: complete
 Topics:
     - architecture
     - implementation-guide
@@ -11,22 +11,27 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
-LastUpdated: 2026-07-20T13:41:39.509055224-04:00
-WhatFor: ""
-WhenToUse: ""
+Summary: Study and implementation guide for extending rag-evaluation-system's existing scraper-backed workflow integration to long-running resumable RAG preparation.
+LastUpdated: 2026-07-20T13:54:04.268575012-04:00
+WhatFor: Plan durable batch preparation, selective recovery, and researchctl workflow observation without inventing another orchestration ledger.
+WhenToUse: Use before implementing scraper hardening or RAG preparation workflow phases described by RESEARCHCTL-022.
 ---
+
 
 # Integrate resumable workflow orchestration for long-running RAG preparation
 
 ## Overview
 
-<!-- Provide a brief overview of the ticket, its goals, and current status -->
+This ticket analyzes scraper v0.0.4 and the current researchctl/RAG execution stack, then designs a durable preparation workflow for long provider-backed batches. The central recommendation is to extend the scraper integration already present in `rag-evaluation-system`: researchctl remains the immutable experiment ledger, scraper owns granular work state, and RAG code owns provider/domain semantics.
+
+The design identifies mandatory scraper hardening before live adoption: automatic lease heartbeat, recoverable dependency blocking after manual retry, true bounded single-process concurrency, observer wiring, idempotent run attachment, and accurate cycle accounting.
 
 ## Key Links
 
-- **Related Files**: See frontmatter RelatedFiles field
-- **External Sources**: See frontmatter ExternalSources field
+- [Scraper workflow engine integration architecture and implementation guide](./design-doc/01-scraper-workflow-engine-integration-architecture-and-implementation-guide.md)
+- [Investigation diary](./reference/01-investigation-diary.md)
+- [Tasks](./tasks.md)
+- [Changelog](./changelog.md)
 
 ## Status
 
