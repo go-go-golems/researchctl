@@ -78,3 +78,12 @@ Addressed scraper PR #9 review findings, verified all CI checks, advanced RAG to
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/scraper/pkg/engine/store/sqlite/migrations/004_workflow_snapshot_touches.sql — Review fix
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/go.mod — Reviewed scraper pin
 
+
+## 2026-07-20
+
+Backfilled durable embedding implementation, real provider artifact evidence, and explicit one-provider-request embedding cardinality bound (RAG commits 81fa3e4 through f8154e8).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/workflow.go — Durable embedding operation bound
+

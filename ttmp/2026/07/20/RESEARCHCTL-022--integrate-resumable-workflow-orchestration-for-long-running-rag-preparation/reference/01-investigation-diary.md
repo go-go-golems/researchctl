@@ -11,13 +11,19 @@ Intent: long-term
 Owners: []
 RelatedFiles:
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/cmd/rag-preparation-smoke/main.go
-      Note: Bounded real-provider durable workflow smoke command
+      Note: |-
+        Bounded real-provider durable workflow smoke command
+        Small real combined-generation plus embedding smoke mode (37ec4e6)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/recovery_test.go
       Note: Restart and failed-sibling recovery regression coverage
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/workflow.go
-      Note: Scraper-backed durable batch graph and artifact persistence
+      Note: |-
+        Scraper-backed durable batch graph and artifact persistence
+        Explicit immutable representation cardinality bounds each durable embedding provider request (f8154e8)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/combined_batch.go
       Note: Extracted deterministic validated one-batch combined preparation API
+    - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragoperators/embedding_batch.go
+      Note: Deterministic validated embedding batch planning and execution (81fa3e4)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/ttmp/2026/05/29/RAGEVAL-006--workflow-scraper-integration-for-modular-retryable-intake/design-doc/01-workflow-scraper-intake-integration-design-and-implementation-guide.md
       Note: Prior design whose scraper-backed intake integration is now implemented
     - Path: repo://pkg/labprogress/progress.go
@@ -38,6 +44,7 @@ LastUpdated: 2026-07-20T20:35:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 
@@ -614,3 +621,120 @@ GOWORK=off gosec ./pkg/engine/store/sqlite
 - Reviewed scraper revision: `5f8a94d`.
 - RAG pin after review: `670ba32` references scraper pseudo-version `v0.0.5-0.20260720202952-5f8a94d29cc1`.
 - PR: `https://github.com/go-go-golems/scraper/pull/9`.
+
+
+## Step 6: Add Bounded Durable Embedding Batches and Real Provider Evidence
+
+I extended the durable preparation graph from generation-only execution to a generation → embedding → finalization graph. The embedding path validates deterministic representation ordering, vector cardinality, dimensions, finite numeric values, and normalization before its result is written as a scraper artifact. A deliberately tiny real workflow completed against Flash generation and local Nomic embeddings; it created one combined artifact and one embedding artifact without running the paused 200-document TTC corpus.
+
+During a follow-up review I found a correctness issue in the first graph shape: one durable embedding operation was derived from one combined operation, but a small `batchSize` could require multiple embedding-provider requests. Rejecting that configuration only at runner time was too late and left the planning contract implicit. The workflow now requires a declared maximum representation cardinality per source chunk and rejects a plan before it is persisted when any combined batch could exceed the single embedding request limit. The executor separately rejects actual provider output exceeding that declared bound. This preserves the operation boundary: one durable embedding step means exactly one bounded embedding-provider request.
+
+### Prompt Context
+
+**User prompt (verbatim):** "next phase in full"
+
+**Assistant interpretation:** Complete the remaining RAG/researchctl integration rather than treating generation-only durable preparation as sufficient, while keeping the full TTC corpus paused.
+
+**Inferred user intent:** Make long-running preparation genuinely resumable and safe across generation, embedding, indexing/publication, worker attachment, and durable research evidence rather than relying on informal local execution.
+
+**Commit (code):** `81fa3e4` — "feat(rag): extract deterministic embedding batches"; `0a3954e` — "feat(rag): run embedding batches after preparation"; `d1254f4` — "chore(rag): add preparation workflow logger"; `d5033c4` — "feat(rag): support embedding smoke workflow"; `bc6a52b` — "fix(rag): resolve embedder for preparation smoke"; `37ec4e6` — "fix(rag): include embedding mode in smoke identity"; `f8154e8` — "fix(rag): bound durable embedding batch cardinality"
+
+### What I did
+
+- Added `pkg/ragoperators/embedding_batch.go` and tests for deterministic representation-ID ordering, input rejection, bounded batch planning, strict vector validation, and optional L2 normalization.
+- Added `RawRepresentations` materialization so each embedding request receives both stable raw representations and validated derived representations.
+- Extended `internal/preparationworkflow/workflow.go` with `rag-preparation/embedding-batch/v1`, the `rag:embedding` queue, durable `embedding-batch-result.json` artifacts, and embedding-aware finalization counts.
+- Added recovery coverage proving embedding steps depend on their matching combined-generation step.
+- Added the opt-in `--with-embedding` mode to `cmd/rag-preparation-smoke`; corrected the resolver to inject `providers.Embedder`; and added the embedding-mode bit to its immutable workflow identity digest.
+- Ran the real smoke in `/tmp/rag-preparation-real-embedding-smoke-4.sqlite`. It reached `succeeded=3` and persisted `combined-batch-result.json` (1901 bytes) and `embedding-batch-result.json` (101286 bytes).
+- Replaced the implicit one-request assumption with `EmbeddingSpec.MaxRepresentationsPerChunk`; build-time validation now checks `len(combinedBatch.Chunks) * maxRepresentationsPerChunk <= embedding.batchSize`, and execution checks that actual output stays within the declared cardinality.
+- Ran focused checks after the boundary correction:
+
+```text
+GOWORK=off go test ./internal/preparationworkflow ./pkg/ragoperators -count=1
+```
+
+- Committed the correction through the repository hook, which passed the RAG lint, glazed vet, and configured package test suites.
+
+### Why
+
+Provider batching is part of execution identity and failure isolation, not a performance-only knob. A durable operation that silently issues two provider requests breaks the retry model: one retry can duplicate work that the scraper ledger believes is a single attempt. The declared cardinality bound makes the batching assumption visible in durable input and establishes a hard precondition before any provider call.
+
+### What worked
+
+- The real small workflow completed with a Flash generation batch, one Nomic embedding batch, and the finalizer:
+
+```text
+workflow=rag-preparation-smoke-b1f9a61d494b4217 created=true total=3 succeeded=3 provider=real
+```
+
+- Artifact evidence was durable in SQLite and no credentials, provider headers, prompts, or source text were added to operation inputs or artifact metadata.
+- `GOWORK=off go test ./internal/preparationworkflow ./pkg/ragoperators -count=1` passed after the explicit cardinality declaration was added.
+- The pre-commit hook for `f8154e8` passed RAG lint, glazed vet, and the configured package suite.
+
+### What didn't work
+
+The first real embedding smoke used the `mac-ollama-embedding` profile and failed because port 11435 was unavailable:
+
+```text
+RAG_EMBED_FAILED: RAG_GEPPETTO_EMBED: failed to send request: Post "http://127.0.0.1:11435/api/embeddings": dial tcp 127.0.0.1:11435: connect: connection refused
+```
+
+The standard `ollama-nomic-embedding` profile then failed strict profile/manifest matching because its engine was `nomic-embed-text` while the immutable manifest requires `nomic-embed-text:latest`:
+
+```text
+rag-preparation-smoke: RAG_PROVIDER_PROFILE_MODEL_MISMATCH
+```
+
+A temporary local-only profile with the exact model identity at 127.0.0.1:11434 solved this without changing durable configuration or committing secrets. A later attempt to restore the Mac tunnel with `ssh ... mac` failed because the local SSH configuration resolves `mac` literally and DNS had no such host:
+
+```text
+ssh: Could not resolve hostname mac: Name or service not known
+```
+
+The direct local Ollama endpoint remains usable, so the tunnel is not required for the bounded local Nomic smoke. The SSH hostname/connection decision remains to be supplied before relying on the Mac endpoint.
+
+### What I learned
+
+- Scraper's static graph requires batch cardinality to be known before operations are created; a provider result cannot safely cause the durable topology to expand after the fact.
+- Strict provider-profile versus immutable-manifest matching correctly prevented silently substituting `nomic-embed-text` for `nomic-embed-text:latest`.
+- The local Ollama service exposes both versions, but the durable manifest identity must remain exact.
+
+### What was tricky to build
+
+The combined-generation output has variable derived representation cardinality. The symptom was an executor-time `RAG_PREPARATION_EMBED_BATCH_CONFIG` error whenever the configured embedding batch was smaller than the actual raw-plus-derived output. Simply raising the smoke batch size would have hidden the defect. The solution was to make the upper bound an explicit immutable `EmbeddingSpec` field, validate it during graph construction, and enforce it again against actual provider output. The recovery fixture contains one raw representation, one summary, and one generated question per chunk, so its correct declared maximum is three rather than two.
+
+### What warrants a second pair of eyes
+
+- Confirm that each configured combined-generation schema has a documented, trustworthy `MaxRepresentationsPerChunk`; an underestimated value intentionally fails safely, while an overestimated value can reduce generation batching throughput.
+- Review whether future arbitrarily shaped generation schemas need a dynamic child-workflow design instead of the static one-request-per-combined-batch contract.
+- Verify the intended SSH hostname or bastion details before restoring dependence on the Mac Ollama tunnel.
+
+### What should be done in the future
+
+- Implement durable prepared-corpus publication and index finalization using the existing `ragengine.PreparedCorpusStore` contract.
+- Wire opt-in normal `rag-worker` attachment and researchctl committed observation events, then run a small end-to-end smoke with lab-event evidence.
+- If the Mac tunnel is required operationally, obtain the correct reachable host alias or hostname and document it in the non-secret provider deployment configuration.
+
+### Code review instructions
+
+- Start in `internal/preparationworkflow/workflow.go`, especially `EmbeddingSpec`, the embedding executor, and `build`.
+- Review `pkg/ragoperators/embedding_batch.go` for vector validation and deterministic ordering.
+- Run:
+
+```text
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./internal/preparationworkflow ./pkg/ragoperators -count=1
+GOWORK=off go vet ./internal/preparationworkflow ./pkg/ragoperators
+```
+
+- Inspect `/tmp/rag-preparation-real-embedding-smoke-4.sqlite` with SQLite if the retained local smoke evidence is still present.
+
+### Technical details
+
+- Durable package: `rag-preparation/v1`
+- Embedding operation kind: `rag-preparation/embedding-batch/v1`
+- Embedding artifact kind: `rag-preparation-embedding-batch-result`
+- Queue: `rag:embedding`
+- Bound condition: `combinedChunkCount × maxRepresentationsPerChunk ≤ embeddingNode.config.batchSize`
+- Real smoke evidence database: `/tmp/rag-preparation-real-embedding-smoke-4.sqlite`
