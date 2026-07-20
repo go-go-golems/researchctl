@@ -193,12 +193,12 @@ func newLabRunsFollowCommand() *cobra.Command {
 					_ = store.Close()
 					return err
 				}
-				details, err := store.GetRunDetails(command.Context(), args[0])
+				state, err := store.GetRunFollowState(command.Context(), args[0])
 				_ = store.Close()
 				if err != nil {
 					return err
 				}
-				for _, attempt := range details.Export.Attempts {
+				for _, attempt := range state.Attempts {
 					for _, event := range attempt.Events {
 						if event.Sequence <= seen[attempt.ID] {
 							continue
@@ -209,7 +209,7 @@ func newLabRunsFollowCommand() *cobra.Command {
 						seen[attempt.ID] = event.Sequence
 					}
 				}
-				if details.Export.RunSummary.Status == "succeeded" || details.Export.RunSummary.Status == "failed" || details.Export.RunSummary.Status == "cancelled" || details.Export.RunSummary.Status == "abandoned" {
+				if state.TerminalStatus == "succeeded" || state.TerminalStatus == "failed" || state.TerminalStatus == "cancelled" || state.TerminalStatus == "abandoned" {
 					return nil
 				}
 				select {
