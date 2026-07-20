@@ -1242,3 +1242,68 @@ The graph must prove that raw and combined values share the same chunk source, t
 ### Technical details
 
 The admitted dataflow is `chunks -> raw`, `chunks -> combined`, `(raw, combined) -> merge`, `merge -> embed`. Returned output keys are `<raw-id>/representations`, `<combined-id>/representations`, `<merge-id>/representations`, and `<embed-id>/embeddings`.
+
+## Step 14: Emit Post-Commit Worker Progress Through Researchctl
+
+I connected the opt-in `rag-worker` durable-preparation loop to the previously added ordered progress emitter. The worker now snapshots the scraper workflow before each scheduling cycle, converts only durable counts/status plus opaque identifiers into a typed progress envelope, and writes an existing `lab.EventInput` stdio frame. Researchctl's process runner already decodes that frame and commits it through `ObservationSink.AppendEvent`, so `lab_events` remains the durable progress ledger.
+
+The implementation intentionally emits from snapshots rather than scheduler callbacks. Scheduler callbacks are process-local and can race or be lost; the SQLite snapshot is post-commit truth. No provider request body, prompt, source text, provider headers, or credentials are representable in the emitted envelope.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Complete researchctl-visible durable progress for the normal worker attachment.
+
+**Inferred user intent:** Ensure progress dashboards can replay committed facts rather than depending on ephemeral in-process notifications.
+
+**Commit (code):** `9e8a25c` — "feat(rag): emit committed preparation progress"
+
+### What I did
+
+- Changed `executeDurablePreparation` to receive the worker's stdio encoder.
+- Constructed `PreparationProgressEmitter` with an encoder callback producing normal `frame{Type:"event"}` records.
+- Added `preparationProgress`, which maps `WorkflowSnapshot.Stats` and workflow status to a validated `labprogress.Envelope`.
+- Emitted one redacted fact after every durable snapshot read and before deciding whether to schedule another cycle or return a terminal status.
+- Ran `GOWORK=off go test ./cmd/rag-worker -count=1` and committed through the full RAG validation hook.
+
+### Why
+
+The event must be derived from post-commit state and use researchctl's established runner protocol. Adding direct database writes from RAG would bypass attempt ownership and duplicate the laboratory ledger.
+
+### What worked
+
+- `GOWORK=off go test ./cmd/rag-worker -count=1` passed.
+- The full configured RAG lint, glazed vet, and package test suite passed in the pre-commit hook.
+
+### What didn't work
+
+N/A in this step.
+
+### What I learned
+
+`processrunner.Frame.Event` already decodes `lab.EventInput` and calls `ObservationSink.AppendEvent`; the worker only needs to encode the typed event. No additional researchctl persistence API is required.
+
+### What was tricky to build
+
+Progress could have been emitted from scheduler observer callbacks, but those are not durable and may occur before/after a state change ambiguously. The final implementation reads a snapshot first, emits its exact durable counts, then handles terminal state or calls `RunOnce`.
+
+### What warrants a second pair of eyes
+
+- Check whether an idle pending workflow can cause tight polling; current `RunOnce` behavior is used unchanged and needs integration coverage for no-lease situations.
+- Verify a small process-runner smoke commits the emitted event payload exactly once per worker-emitted producer sequence.
+
+### What should be done in the future
+
+- Add attachment integration/restart/event-frame tests.
+- Run bounded real worker-through-researchctl smoke and inspect `lab_events`.
+- Add required researchctl status/control surface after evidence confirms the event shape.
+
+### Code review instructions
+
+- Start in `cmd/rag-worker/preparation.go`: emitter creation, snapshot loop, and `preparationProgress`.
+- Run `GOWORK=off go test ./cmd/rag-worker -count=1`.
+
+### Technical details
+
+Emitted type: `rag.preparation.progress/v1`; payload schema: `researchctl-progress-envelope/v1`. The envelope contains workflow ID, workflow identity digest, phase/status, and pending/ready/running/succeeded/failed/blocked/canceled totals only.
