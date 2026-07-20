@@ -1049,3 +1049,64 @@ GOWORK=off go test ./pkg/ragengine -count=1
 ### Technical details
 
 `StaticInputs` validates a canonical `PipelineIR`, seeds `corpus/out`, executes only static predecessors in order, assembles the target's bound input map, and does not call the target operator. It returns `RAG_STATIC_INPUT_TARGET` for an absent/empty target and retains the existing `RAG_RUNTIME_INPUT` and operator-output validation errors.
+
+## Step 11: Stop Unsafe Generic Worker Attachment at the Pipeline-Output Boundary
+
+I traced the normal worker's canonical pipeline shape against the durable preparation workflow before adding an opt-in flag. This uncovered a structural mismatch: the durable embedding operation currently creates one merged `raw + combined-derived` representation set, while a canonical pipeline can contain distinct raw, combined, merge, embedding, and index node outputs. A generic worker cannot safely assign the merged workflow value to one pipeline output key and claim that `PreparedCorpusStore.Open` can reconstruct the remaining static graph.
+
+I deliberately did not add a flag that would attach a workflow and then publish an invalid or incomplete prepared corpus. The next change requires an explicit canonical pipeline-to-workflow output mapping/finalization contract: it must say which durable shard output satisfies each pipeline port, which provider-backed node outputs are precomputed, and which remaining static local nodes may execute during finalization. That contract is a required architectural input, not a default that can be inferred without risking duplicate raw representations, duplicate embeddings, provider recomputation, or index inputs missing at reopen.
+
+### Prompt Context
+
+**User prompt (verbatim):** "next phase in full"
+
+**Assistant interpretation:** Complete the worker integration correctly rather than adding a superficial flag that bypasses the durable workflow guarantees.
+
+**Inferred user intent:** Preserve exact canonical RAG semantics while moving long-running preparation under scraper ownership.
+
+### What I did
+
+- Read `cmd/rag-worker/main.go` prepared-store behavior and its current direct `Engine.Prepare` fallback.
+- Read `ragengine.StaticInputs`, `ragoperators.combinedPreparationOperator`, and `embeddingOperator` input/output behavior.
+- Compared current workflow finalizer outputs with canonical `PipelineIR` node-port identities.
+- Verified that `embed.model/v1` embeds exactly its `representations` input, while the durable embedding operation currently always includes raw representations plus combined-derived representations.
+- Identified that raw representations may be produced by a separate canonical pipeline node and must not be injected again under a combined-node output key.
+
+### Why
+
+A prepared bundle must be exact: it is later reopened and used to rebuild an index. Incorrect key mapping can appear to succeed at `Put` yet later make `Open` rebuild an index with duplicate/missing representations or non-corresponding embeddings. That would violate identity, cardinality, and resumability guarantees.
+
+### What worked
+
+The new `Engine.StaticInputs` seam proved that upstream canonical chunks can be materialized without executing the target provider node. This isolates the remaining problem to output mapping/finalization, rather than planning input discovery.
+
+### What didn't work
+
+No safe generic attachment can be completed from the current contracts. The proposed simple path—find a combined node, plan it from chunks, put its merged durable result at that node's output key, and let normal prepared-store reopening continue—was rejected because it changes canonical output semantics.
+
+### What I learned
+
+The durable preparation workflow needs an explicit mapping layer, not heuristics based on operator names or adjacency. It must model raw, derived, merged, embedding, and index outputs independently and identify which local static operators remain valid to execute after durable work.
+
+### What was tricky to build
+
+The symptom is not a compilation error; it is a delayed semantic corruption risk. `PreparedCorpusStore` serializes durable values selectively and `Open` rebuilds indexes from keys. Therefore a wrong map can survive atomic publication and fail only at query time or yield incorrect retrieval. I stopped before encoding an implicit mapping assumption.
+
+### What warrants a second pair of eyes
+
+- Decide whether the mapping belongs in canonical `PipelineIR`, in a new durable preparation-plan contract, or in a process-local worker configuration resolved by immutable digest.
+- Decide whether the durable embedding unit should represent a pipeline embedding-node input exactly, or retain its current raw-plus-derived product-level behavior and require an explicit merge output.
+
+### What should be done in the future
+
+- Specify the canonical pipeline-to-workflow mapping contract before implementing generic worker attachment.
+- After that decision, implement provider-free local static continuation and an end-to-end worker/researchctl lab-event smoke.
+
+### Code review instructions
+
+- Compare `internal/preparationworkflow/workflow.go` embedding/finalizer outputs with `pkg/ragoperators/represent.go` (`embeddingOperator.Execute`) and canonical pipeline node bindings in `pkg/ragcontract/types.go`.
+- Verify no opt-in worker flag was added that would silently use an incomplete prepared corpus.
+
+### Technical details
+
+The current durable embedding output contains raw and combined-derived representations together. Canonical pipeline outputs are keyed as `<node-id>/<port>` and can distinguish raw representation nodes, combined preparation nodes, merge nodes, and embedding nodes. A safe finalizer must preserve that distinction before calling `PublishPreparedCorpus`.
