@@ -26,12 +26,19 @@ RelatedFiles:
       Note: Reproduces finalizer remaining canceled after failed dependency is manually repaired
     - Path: repo://ttmp/2026/07/20/RESEARCHCTL-022--integrate-resumable-workflow-orchestration-for-long-running-rag-preparation/scripts/02-probe-scraper-single-process-concurrency.go
       Note: Measures scraper v0.0.4 single-process scheduler max active execution
+    - Path: ws://scraper/pkg/engine/store/sqlite/migrations/004_workflow_snapshot_touches.sql
+      Note: Keeps snapshot cursor freshness aligned with operation transitions
+    - Path: ws://scraper/pkg/engine/store/sqlite/review_regression_test.go
+      Note: Review regression coverage for optional blocked dependencies and cursor boundary ties
+    - Path: ws://scraper/pkg/engine/store/sqlite/status.go
+      Note: Legacy-schema-compatible inspection query
 ExternalSources: []
 Summary: Chronological evidence for the scraper workflow integration and Goja EventEmitter/live progress architecture studies.
-LastUpdated: 2026-07-20T20:15:00Z
+LastUpdated: 2026-07-20T20:35:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 
@@ -528,3 +535,82 @@ sqlite3 -header -column /tmp/rag-preparation-real-smoke-artifact.sqlite \
 - Real smoke provider: `umans-flash`; it processed one source chunk and four synthetic questions under `rag-combined-preparation/v2`.
 - Smoke artifact database: `/tmp/rag-preparation-real-smoke-artifact.sqlite`.
 - Full 200-document TTC preparation was not invoked.
+
+## Step 5: Address Scraper Pull-Request Review Findings
+
+I reviewed all four inline findings on scraper PR #9, implemented each correction, added focused regression coverage for the two behavior defects, and pushed the resulting revision. The PR is now clean and its complete GitHub Actions suite passes.
+
+I also advanced RAG's scraper pin to the reviewed revision, so its durable preparation workflow uses the reviewed scheduler/store behavior rather than the earlier pre-review commit.
+
+### Prompt Context
+
+**User prompt (verbatim):** "https://github.com/go-go-golems/scraper/pull/9 <- address code review issues"
+
+**Assistant interpretation:** Inspect every actionable pull-request review finding, correct the implementation and tests, push the fixes, and verify the pull request.
+
+**Inferred user intent:** Resolve review-observed correctness gaps before scraper becomes the dependency used by durable RAG preparation.
+
+**Commit (code):** `5f8a94d` — "fix: address workflow snapshot review findings"; `670ba32` — "chore(rag): pin reviewed scraper workflow revision".
+
+### What I did
+
+- Treated `blocked` as terminal for optional dependencies, preventing a dependent operation from remaining pending forever.
+- Added migration `004_workflow_snapshot_touches.sql`, which updates the owning workflow cursor whenever durable operation rows are inserted or transition state.
+- Changed timestamp-only snapshot pagination to include every workflow tied at the final page microsecond instead of skipping same-time IDs beyond the requested limit.
+- Made `Inspect` select legacy RFC3339 lease columns for schema versions before migration 3, preserving read-only status inspection of v2 databases.
+- Added regression tests for blocked optional dependencies and timestamp-boundary snapshot ties; updated migration-count and snapshot tests for migration 004.
+- Replied to each inline GitHub review thread with the implementation and test evidence.
+- Ran full scraper tests, vet, and gosec locally; pushed PR revision `5f8a94d` and confirmed all remote checks pass.
+- Pinned RAG to `5f8a94d` and ran focused preparation/workflow/adapter/operator tests.
+
+### Why
+
+Each review finding affected a durable execution invariant: terminal dependency semantics, snapshot freshness, cursor completeness, or backward-compatible inspection. Leaving any one unresolved would make operational monitoring or workflow completion misleading under realistic multi-operation workloads.
+
+### What worked
+
+- `GOWORK=off go test ./... -count=1`, `GOWORK=off go vet ./...`, and `GOWORK=off gosec ./pkg/engine/store/sqlite` passed in scraper.
+- All scraper PR #9 checks passed: test, lint, Go vulnerability, GoSec, CodeQL, dependency review, and secret scan.
+- RAG's focused tests passed after pinning `5f8a94d`.
+
+### What didn't work
+
+- The first test run after adding migration 004 failed expected migration-count assertions and an incremental-snapshot assertion because operation-insert triggers correctly advanced the workflow timestamp. I updated those expectations to verify the new semantics instead.
+
+### What I learned
+
+- A timestamp-only cursor needs explicit boundary-tie behavior even with a stable ID sort order; ordering alone does not prevent loss across pages.
+- Workflow-level snapshot polling must advance on operation transitions, not only workflow-status transitions.
+- Read-only inspection needs schema-version-aware queries because it intentionally does not trigger migrations.
+
+### What was tricky to build
+
+The snapshot freshness fix needed to cover every store path that changes operation state, including lease, completion, failure, refresh, retry, and emitted operation paths. A migration-installed SQLite trigger is safer than duplicating workflow-touch calls across each mutation path, because the workflow update occurs in the same transaction as the operation transition.
+
+### What warrants a second pair of eyes
+
+- Review the migration 004 trigger behavior under high-volume emitted operations and its intended workflow timestamp semantics.
+- Review whether a future API should expose an explicit composite cursor even though boundary-tie inclusion makes the existing timestamp cursor lossless.
+
+### What should be done in the future
+
+- Merge scraper PR #9 when an authorized maintainer is ready.
+- Keep RAG's scraper pin aligned with the merged/released revision when a tagged release is published.
+
+### Code review instructions
+
+- Review `pkg/engine/store/sqlite/migrations/004_workflow_snapshot_touches.sql`, `workflow_store.go`, `op_store.go`, and `status.go`.
+- Run:
+
+```bash
+cd /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/scraper
+GOWORK=off go test ./... -count=1
+GOWORK=off go vet ./...
+GOWORK=off gosec ./pkg/engine/store/sqlite
+```
+
+### Technical details
+
+- Reviewed scraper revision: `5f8a94d`.
+- RAG pin after review: `670ba32` references scraper pseudo-version `v0.0.5-0.20260720202952-5f8a94d29cc1`.
+- PR: `https://github.com/go-go-golems/scraper/pull/9`.

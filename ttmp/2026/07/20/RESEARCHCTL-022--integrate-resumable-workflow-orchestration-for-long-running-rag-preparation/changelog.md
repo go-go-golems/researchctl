@@ -68,3 +68,13 @@ Backfilled implementation diary: durable RAG combined-preparation workflow, real
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/labprogress/progress.go — Researchctl progress contract
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/internal/preparationworkflow/workflow.go — Durable RAG batch workflow
 
+
+## 2026-07-20
+
+Addressed scraper PR #9 review findings, verified all CI checks, advanced RAG to reviewed scraper revision, and backfilled diary Step 5.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/scraper/pkg/engine/store/sqlite/migrations/004_workflow_snapshot_touches.sql — Review fix
+- /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/go.mod — Reviewed scraper pin
+
