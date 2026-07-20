@@ -27,6 +27,6 @@ func main() {
 		if ss.Chat != nil && ss.Chat.Engine != nil {
 			engine = *ss.Chat.Engine
 		}
-		fmt.Printf("%s: engine=%s base_url=%s key=%s...\n", slug, engine, ss.API.BaseUrls["openai-base-url"], ss.API.APIKeys["openai-api-key"][:20])
+		fmt.Printf("%s: engine=%s api_key_configured=%t\n", slug, engine, ss.API.APIKeys["openai-api-key"] != "")
 	}
 }

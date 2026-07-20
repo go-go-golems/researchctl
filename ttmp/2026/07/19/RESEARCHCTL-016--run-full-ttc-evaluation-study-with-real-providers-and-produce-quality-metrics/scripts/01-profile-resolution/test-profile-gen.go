@@ -30,8 +30,7 @@ func main() {
 	ss.Chat.Temperature = &temp
 
 	fmt.Printf("engine: %s\n", *ss.Chat.Engine)
-	fmt.Printf("base_url: %s\n", ss.API.BaseUrls["openai-base-url"])
-	fmt.Printf("api_key: %s...\n", ss.API.APIKeys["openai-api-key"][:20])
+	fmt.Printf("api_key_configured: %t\n", ss.API.APIKeys["openai-api-key"] != "")
 
 	eng, err := factory.NewEngineFromSettings(ss)
 	if err != nil {

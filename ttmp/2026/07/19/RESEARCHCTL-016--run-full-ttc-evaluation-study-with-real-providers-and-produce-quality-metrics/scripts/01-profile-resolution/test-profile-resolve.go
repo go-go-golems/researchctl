@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -50,14 +49,9 @@ func main() {
 	if ss.Chat != nil {
 		fmt.Printf("chat.engine: %s, api_type: %s\n", *ss.Chat.Engine, *ss.Chat.ApiType)
 	}
-	fmt.Printf("base_url: %s\n", ss.API.BaseUrls["openai-base-url"])
-	key := ss.API.APIKeys["openai-api-key"]
-	if len(key) > 10 {
-		fmt.Printf("api_key: %s...(redacted)\n", key[:20])
-	}
+	fmt.Printf("api_key_configured: %t\n", ss.API.APIKeys["openai-api-key"] != "")
 
 	// Build engine from settings
 	_ = settings.NewInferenceSettings // just to confirm import
-	b, _ := json.MarshalIndent(resolved.Metadata, "", "  ")
-	fmt.Printf("metadata: %s\n", string(b))
+	fmt.Printf("metadata_entries: %d\n", len(resolved.Metadata))
 }
