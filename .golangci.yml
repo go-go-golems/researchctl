@@ -26,6 +26,9 @@ linters:
     - predeclared
   # Exclusions configuration
   exclusions:
+    paths:
+      # Ticket workspaces contain preserved exploratory Go probes, not repository packages.
+      - ^ttmp/
     rules:
       - linters:
           - staticcheck
