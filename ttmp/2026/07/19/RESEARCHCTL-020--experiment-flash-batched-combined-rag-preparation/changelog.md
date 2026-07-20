@@ -55,3 +55,8 @@ Final validation passed: full RAG go test, focused race suites, vet, lint, and g
 
 Ticket closed
 
+
+## 2026-07-19
+
+Full-corpus batch-2 preparation candidate run run_01KXYSNZ39GAC2R3X4348YX6SB started against the full 2.15MB TTC corpus and emitted total=904 combined batches, but failed after 23.65s on strict Flash output cardinality (got 1 item, want 2). Successful earlier batch responses remain in the content-addressed cache (two entries); no automatic retry/fallback was performed.
+
