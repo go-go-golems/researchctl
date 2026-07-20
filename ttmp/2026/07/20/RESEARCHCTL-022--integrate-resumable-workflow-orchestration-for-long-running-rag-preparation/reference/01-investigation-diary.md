@@ -1110,3 +1110,69 @@ The symptom is not a compilation error; it is a delayed semantic corruption risk
 ### Technical details
 
 The current durable embedding output contains raw and combined-derived representations together. Canonical pipeline outputs are keyed as `<node-id>/<port>` and can distinguish raw representation nodes, combined preparation nodes, merge nodes, and embedding nodes. A safe finalizer must preserve that distinction before calling `PublishPreparedCorpus`.
+
+## Step 12: Preserve Explicit Canonical Outputs at Durable Publication
+
+I implemented the output-shape correction identified in Step 11. The finalizer no longer treats the merged representation set as a substitute for one canonical pipeline node. The durable embedding result now carries raw, combined-derived, and merged representations separately. An opt-in publication specification must name four exact canonical node-port keys: raw, derived, merged, and embeddings. Finalization publishes each value under its intended key.
+
+This makes the worker attachment mapping explicit and mechanically checkable. It prevents raw values from being injected under a combined node, prevents combined values from being mistaken for a merge result, and allows `PreparedCorpusStore.Open` to rebuild the index from the same durable key structure expected by canonical query execution.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Resolve the worker mapping mismatch correctly before enabling normal worker attachment.
+
+**Inferred user intent:** Preserve canonical pipeline semantics across durable preparation and later query-time reopening.
+
+**Commit (code):** `af6311d` — "feat(rag): preserve canonical publication outputs"
+
+### What I did
+
+- Replaced the ambiguous single publication representation key with explicit raw, derived, merged, and embedding output keys.
+- Extended durable embedding output/artifacts with raw and derived representation sets in addition to the existing merged set.
+- Aggregated each set separately in the finalizer.
+- Required all four keys and embedding mode for atomic publication.
+- Published the corresponding value map through the existing prepared-corpus publication path.
+- Updated the publication identity-mismatch test fixture.
+- Ran focused preparation-workflow tests and committed through full configured RAG validation.
+
+### Why
+
+Canonical RAG values are identified by `<node-id>/<port>`. A merged representation set cannot safely stand in for raw or combined-derived output. Publication must retain every distinct durable static output needed by later index rebuilding.
+
+### What worked
+
+- `GOWORK=off go test ./internal/preparationworkflow -count=1` passed.
+- The full RAG pre-commit lint, vet, and configured package suite passed.
+
+### What didn't work
+
+N/A in this step.
+
+### What I learned
+
+The desired mapping can be expressed entirely as immutable node-port keys without persisting pipeline content, provider profiles, source text, or credentials. The process-local publication resolver still supplies the pipeline and storage dependencies.
+
+### What was tricky to build
+
+Embedding needs merged representations, while publication needs both merged and its raw/derived components. Persisting only one collection loses provenance; recomputing it risks drift. Carrying the three validated collections in the embedding result retains exact cardinality and allows finalization to publish each canonical value directly.
+
+### What warrants a second pair of eyes
+
+- Verify worker graph validation requires the declared raw, combined, merge, and embedding nodes to have the claimed bindings before passing these keys to the workflow.
+- Verify artifact size growth from retaining three representation slices remains acceptable for bounded batches; no full TTC run was performed.
+
+### What should be done in the future
+
+- Implement worker graph validation and opt-in attachment using these four keys.
+- Emit its post-commit snapshots through the ordered progress emitter and run a small researchctl evidence smoke.
+
+### Code review instructions
+
+- Start at `internal/preparationworkflow/workflow.go`: `PublicationSpec`, `embeddingOutput`, and finalizer publication values.
+- Run `GOWORK=off go test ./internal/preparationworkflow -count=1` in the RAG repository.
+
+### Technical details
+
+Publication now maps: `RawOutputKey → raw representations`, `DerivedOutputKey → combined-derived representations`, `MergedOutputKey → raw-plus-derived representations`, and `EmbeddingOutputKey → vectors for the merged set`.
