@@ -1176,3 +1176,69 @@ Embedding needs merged representations, while publication needs both merged and 
 ### Technical details
 
 Publication now maps: `RawOutputKey → raw representations`, `DerivedOutputKey → combined-derived representations`, `MergedOutputKey → raw-plus-derived representations`, and `EmbeddingOutputKey → vectors for the merged set`.
+
+## Step 13: Derive and Validate the Supported Canonical Preparation Graph
+
+I converted the explicit mapping contract into executable validation. `DeriveCanonicalMapping` accepts only the canonical graph shape supported by durable combined preparation: a shared chunk source feeds one raw node and one combined-summary/questions node; their outputs feed a merge node; the merge feeds one embedding node. It returns the exact four node-port keys needed by final publication, the combined and embedding nodes, the raw representation name, and an explicit maximum representation count of `1 raw + 1 summary + questionsPerChunk` per chunk.
+
+The function rejects missing, duplicated, or disconnected graph stages instead of guessing. This gives the normal worker a precise opt-in admission test before it creates a scraper workflow. It is a narrow supported topology, not a compatibility shim: unsupported pipeline shapes remain on the existing normal preparation path until a separately specified durable mapping exists.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Implement the explicit worker graph validation required by the canonical output mapping.
+
+**Inferred user intent:** Attach only workflows whose durable output is exactly equivalent to the canonical pipeline, not merely similar.
+
+**Commit (code):** `dd8544a` — "feat(rag): derive canonical preparation mapping"
+
+### What I did
+
+- Added `internal/preparationworkflow/mapping.go` with `CanonicalMapping` and `DeriveCanonicalMapping`.
+- Validated combined, raw, merge, and embedding node connections using exact `nodeId/port` references.
+- Decoded and validated raw representation and combined-question configuration.
+- Derived raw, derived, merged, and embedding publication keys from the actual node IDs.
+- Added success and missing-merge regression tests.
+- Ran focused workflow tests and committed through full configured RAG validation.
+
+### Why
+
+Worker attachment cannot infer output meaning from output order or operator proximity. Node-port edges are the canonical identity. The mapper makes the supported durable topology explicit before any provider call or persistent workflow creation.
+
+### What worked
+
+- `GOWORK=off go test ./internal/preparationworkflow -count=1` passed.
+- The pre-commit hook passed configured RAG lint, glazed vet, and package tests.
+
+### What didn't work
+
+N/A in this step.
+
+### What I learned
+
+`questionsPerChunk` provides the only stable cardinality component needed for the current combined operator: each input chunk produces one raw representation, one summary, and exactly that many questions. The derived maximum is therefore deterministic and can be placed in immutable workflow input.
+
+### What was tricky to build
+
+The graph must prove that raw and combined values share the same chunk source, that merge consumes both exact outputs, and that embedding consumes that merge output. Checking only operator presence would admit a semantically unrelated graph. The helper functions retain exact `PortRef` equality throughout.
+
+### What warrants a second pair of eyes
+
+- Confirm that `representations.merge` port labels remain intentionally unconstrained while its input source references are exact.
+- Consider a future generalized mapping version if canonical products need multiple combined nodes or multiple embedding branches; do not weaken this current validator silently.
+
+### What should be done in the future
+
+- Use this mapper from the opt-in `rag-worker` path to construct `EmbeddingSpec` and `PublicationSpec`.
+- Add workflow attachment and post-commit researchctl progress emission tests, then run a bounded real evidence smoke.
+
+### Code review instructions
+
+- Start with `internal/preparationworkflow/mapping.go: DeriveCanonicalMapping`.
+- Review `mapping_test.go` for admitted and rejected topology evidence.
+- Run `GOWORK=off go test ./internal/preparationworkflow -count=1`.
+
+### Technical details
+
+The admitted dataflow is `chunks -> raw`, `chunks -> combined`, `(raw, combined) -> merge`, `merge -> embed`. Returned output keys are `<raw-id>/representations`, `<combined-id>/representations`, `<merge-id>/representations`, and `<embed-id>/embeddings`.
