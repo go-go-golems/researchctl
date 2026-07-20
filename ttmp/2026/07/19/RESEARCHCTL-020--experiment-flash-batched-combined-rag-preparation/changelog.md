@@ -40,3 +40,8 @@ Completed strict-schema Flash batch matrix. Batch 1 cold succeeded in 137.57s; b
 
 Added combined-batch generation cache v2 envelope/identity in RAG commit 984c9d1. Identity binds operator, canonical batch config, chunk digest group, model/prompt/schema, and effective settings; cache batch-size invalidation test and focused race test pass.
 
+
+## 2026-07-19
+
+Completed named Flash generator routing, strict malformed/cancellation/cache/race tests, and durable combined-preparation provider-call events. Observation run run_01KXYRN6N9CRK4WPDH367BK9CG recorded one cold cache miss and one provider call without source text. Speed report updated with batch matrix and recommendation.
+

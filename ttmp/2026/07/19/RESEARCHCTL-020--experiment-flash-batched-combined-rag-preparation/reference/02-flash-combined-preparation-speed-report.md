@@ -59,6 +59,8 @@ Warm confirmation:
 
 Batch 2 reduced the approximate cold preparation/process remainder by **16.559 seconds (30.5%)** versus batch 1 on this bounded corpus. Batch 4 did not fail during combined preparation; it reached `generate.answer` and then failed because Flash returned a citation string formatted as `[chunk:...]`, which strict citation validation rejected. No retry/fallback was used.
 
+A fresh one-document observation run `run_01KXYRN6N9CRK4WPDH367BK9CG` emitted durable `rag.phase.progress/v1` frames for `combined-preparation`: start (`total: 1`) and completion (`cacheMisses: 1`, `providerCalls: 1`). This proves provider-call/cold-cache observations are available without source-text leakage.
+
 ## Baseline context and limits
 
 The earlier primary-GLM compact ten-document cold matrix completed in 119.06 s, with roughly 82.26 s of query work and approximately 36.8 s of preparation/process time. This cannot be treated as a provider-normalized baseline because Flash handled all generation in the speed matrix. The named routing prototype exists, but its primary-answer attempt `run_01KXYQ5672HS5NX12W56GC1HXJ` timed out at the 120-second query cap.
