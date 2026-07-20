@@ -1,7 +1,7 @@
 ---
 Title: Stabilize resumable observable profile-driven RAG evaluation runs
 Ticket: RESEARCHCTL-019
-Status: active
+Status: complete
 Topics:
     - researchctl
     - rag
@@ -14,10 +14,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-19T18:40:54.23549061-04:00
+LastUpdated: 2026-07-19T20:21:54.161304778-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Stabilize resumable observable profile-driven RAG evaluation runs
 
