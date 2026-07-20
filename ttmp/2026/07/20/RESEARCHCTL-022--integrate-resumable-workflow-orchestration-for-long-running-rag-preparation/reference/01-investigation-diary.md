@@ -20,6 +20,7 @@ RelatedFiles:
       Note: |-
         Scraper-backed durable batch graph and artifact persistence
         Explicit immutable representation cardinality bounds each durable embedding provider request (f8154e8)
+        Opt-in process-local publication resolver and identity-bound finalization (9f4cbd0, f464acc)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared.go
       Note: Safe construction from durable validated static values (a97a0a3)
     - Path: abs:///home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/pkg/ragengine/prepared_store.go
@@ -48,6 +49,7 @@ LastUpdated: 2026-07-20T20:35:00Z
 WhatFor: Resume or review workflow orchestration, progress-event, dashboard transport, test, and delivery decisions.
 WhenToUse: Read before implementing RESEARCHCTL-022 or revisiting its scraper, RAG, researchctl, or Goja event decisions.
 ---
+
 
 
 
@@ -819,3 +821,74 @@ GOWORK=off go test ./pkg/ragengine -count=1
 ### Technical details
 
 `PublishPreparedCorpus` validates the identity pipeline digest, calls `FilePreparedCorpusStore.Put` through the interface, then calls `Open`. `Open` reconstructs `index.bleve-multi` nodes from serialized representations/embeddings and process-local operator configuration; no provider call is made by the publication primitive.
+
+## Step 8: Wire Finalization to Process-Local Atomic Publication
+
+I wired the scraper finalizer to the prepared-corpus publication primitive without placing provider configuration, corpus content, or storage credentials into durable operation input. The optional publication specification contains only the immutable prepared identity and static-output keys. A process-local `PublicationResolver` supplies the store, engine, pipeline, corpus, and options at execution time. The finalizer deterministically merges dependency values, rejects duplicate representation IDs, publishes atomically, reopens to rebuild the index, and persists a compact publication artifact containing only the prepared digest and identity.
+
+I also corrected a trust-boundary issue before accepting the wiring: a caller could otherwise provide a publication identity unrelated to the workflow's immutable identity. Build now computes the prepared-identity digest and requires it to match `Input.Identity.PreparedDigest`; a regression test confirms mismatches are rejected before a workflow is created.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 6)
+
+**Assistant interpretation:** Continue the full durable RAG/researchctl implementation while retaining exact identity and durable-publication semantics.
+
+**Inferred user intent:** Ensure finalization publishes exactly the prepared corpus that the workflow identity represents, without smuggling mutable execution dependencies into scraper state.
+
+**Commit (code):** `9f4cbd0` — "feat(rag): publish prepared corpus from workflow finalizer"; `f464acc` — "fix(rag): bind publication to workflow identity"
+
+### What I did
+
+- Added `PublicationSpec`, `PublicationTarget`, and `PublicationResolver` to `internal/preparationworkflow/workflow.go`.
+- Added `RegisterWithPublication`; the existing `Register` remains generation/embedding-only when publication is not opt-in.
+- Extended finalizer input with the workflow identity and optional publication spec.
+- Merged/sorted final dependency representations, rejected duplicates, and passed only validated values to `ragengine.PublishPreparedCorpus`.
+- Persisted `prepared-corpus-publication.json` with schema `rag-prepared-corpus-publication/v1` and artifact kind `rag-prepared-corpus-publication`.
+- Added `TestEnsureRunRejectsPublicationIdentityMismatch`.
+- Ran focused preparation-workflow tests and committed through the full RAG hook; lint, glazed vet, and configured package tests passed.
+
+### Why
+
+A final prepared corpus is an immutable claim. Its publication identity must be bound to the same immutable workflow identity that controls create-or-attach semantics. Provider/store configuration is operational state and must remain process-local; persisting it in scraper operations would violate credential and replay constraints.
+
+### What worked
+
+- `GOWORK=off go test ./internal/preparationworkflow -count=1` passed.
+- The `f464acc` pre-commit hook passed the configured lint, vet, and package test suites.
+
+### What didn't work
+
+N/A in this step.
+
+### What I learned
+
+The finalizer can verify the rebuilt index without provider calls because `PreparedCorpusStore.Open` reconstructs only static `index.bleve-multi` nodes from durable representations and embeddings. This makes index finalization a local integrity check rather than another remote execution phase.
+
+### What was tricky to build
+
+The workflow's public `Identity` and `PreparedCorpusIdentity` differ structurally. Passing the latter unverified would make the finalizer publish a bundle under an identity that did not match the scraper workflow. The solution was to derive the canonical digest of the full prepared identity at graph construction and require equality with the workflow prepared digest before any steps are stored.
+
+### What warrants a second pair of eyes
+
+- Confirm production callers use `RegisterWithPublication` only with exact static output keys from their canonical pipeline.
+- Add a full successful finalizer-publication integration test using a representative pipeline with generation-derived representations and embeddings; the current test covers the mismatch guard while the engine-level test covers store/index publication.
+
+### What should be done in the future
+
+- Add the production publication resolver to the opt-in normal `rag-worker` orchestration path.
+- Emit redacted post-commit attachment/progress facts to researchctl and prove them with a small real end-to-end smoke.
+
+### Code review instructions
+
+- Start in `internal/preparationworkflow/workflow.go`: `RegisterWithPublication`, finalizer execution, and the build-time publication identity guard.
+- Run:
+
+```text
+cd /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system
+GOWORK=off go test ./internal/preparationworkflow -count=1
+```
+
+### Technical details
+
+The durable publication specification contains only `PreparedCorpusIdentity`, `RepresentationOutputKey`, and optional `EmbeddingOutputKey`. `PublicationTarget` is resolved only in-process and supplies the store, engine, pipeline, corpus, and options. Publication output artifact payload excludes provider configuration, source text, and credentials.
