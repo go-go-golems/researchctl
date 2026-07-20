@@ -116,3 +116,8 @@ Implemented explicit citationFailurePolicy=abstain in RAG commit 8df455f. It dis
 
 Uploaded authorization-updated evidence bundle v3: /ai/2026/07/19/RESEARCHCTL-019/RESEARCHCTL-019 Stabilization Evidence Bundle v3.pdf.
 
+
+## 2026-07-19
+
+Fresh validation for authorization: RAG full go test, focused race suites, vet, lint, and make gosec passed (zero gosec issues); researchctl command/lab/processrunner/SQLite focused suites passed. Blanket researchctl traversal remains blocked only by preserved RESEARCHCTL-016 exploratory scripts with undeclared cross-repository imports, documented without modification.
+
