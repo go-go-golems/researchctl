@@ -96,3 +96,8 @@ Attempted researchctl GOWORK=off go test ./... validation. Core packages, comman
 
 Exact canonical ten-query Umans Flash cold run also hit the four-minute cap without persisted phase/query events. Fresh RAG full test suite, focused race suite, and vet pass; this reinforces the blocked authorization decision.
 
+
+## 2026-07-19
+
+Uploaded refreshed evidence bundle v2 after exact Flash timeout and fresh test evidence: /ai/2026/07/19/RESEARCHCTL-019/RESEARCHCTL-019 Stabilization Evidence Bundle v2.pdf.
+
