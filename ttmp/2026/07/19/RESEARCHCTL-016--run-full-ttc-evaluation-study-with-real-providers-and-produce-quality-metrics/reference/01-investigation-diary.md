@@ -108,7 +108,12 @@ The investigation also found a correctness-critical payload defect. Every operat
 
 ### Prompt Context
 
-**User prompt (verbatim):** "Figure out why this is all so slow, it looks like we have longer pauses in between jobs or so? no way this should take so long I think. Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.\n\n\nYou can write scripts and experiments in the scripts/ folder of the ticket"
+**User prompt (verbatim):**
+
+> Figure out why this is all so slow, it looks like we have longer pauses in between jobs or so? no way this should take so long I think. Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
+>
+>
+> You can write scripts and experiments in the scripts/ folder of the ticket
 
 **Assistant interpretation:** Measure the live preparation path, identify proven bottlenecks, explain the complete architecture to a new intern, and publish an actionable repair guide through the ticket and reMarkable.
 
@@ -121,6 +126,7 @@ The investigation also found a correctness-critical payload defect. Every operat
 - Measured SQLite main/WAL size, operation-input duplication, artifact sizes, host capacity, and error-code distribution.
 - Wrote `design-doc/02-why-full-ttc-durable-preparation-is-slow-analysis-and-optimization-guide.md`.
 - Stopped v9 with `kill -TERM $(cat /tmp/rag-ttc-full-v9.pid)` after finding persisted source text and twelve terminal malformed-JSON failures.
+- Dry-ran and uploaded the guide plus diary as one reMarkable bundle with a depth-two table of contents.
 
 ### Why
 - Cycle timestamps alone could be mistaken for intentional sleeps; source inspection was needed to establish the barrier semantics.
@@ -132,9 +138,11 @@ The investigation also found a correctness-critical payload defect. Every operat
 - 843 of 866 cycles completed exactly three operations; 865 cycles mixed generation and embedding; median gap was 33.69 seconds.
 - The synthetic embedding probe completed six 768-dimensional vectors in 1.637 seconds, ruling out ordinary embedding latency as the 34-second cycle bottleneck.
 - The scripts export no prompts, source text, generated text, vectors, endpoint, headers, or credentials.
+- reMarkable confirmed: `OK: uploaded RESEARCHCTL 016 Preparation Latency Analysis.pdf -> /ai/2026/07/21/RESEARCHCTL-016`.
 
 ### What didn't work
 - A first aggregate SQLite query timed out while scanning the oversized operation-input table: `Command timed out after 60 seconds`.
+- The first reMarkable upload failed because literal `\\n` sequences in the verbatim prompt reached LaTeX: `! Undefined control sequence. l.2137 and the nupload to remarkable.\\n`; the diary was corrected to use real Markdown line breaks before retrying.
 - v9 cannot be resumed as a valid study run because its durable operation inputs contain source text and its finalizer is blocked by `RAG_GENERATOR_COMBINED_JSON` failures.
 
 ### What I learned
@@ -166,6 +174,7 @@ The investigation also found a correctness-critical payload defect. Every operat
 - Final v9 diagnostic files remain local under `/tmp/rag-ttc-full-v9*` and must not be uploaded.
 - Safe report evidence is under ticket `scripts/02-preparation-latency/output/`.
 - Main SQLite measured 20,808,499,200 bytes; WAL measured 20,718,437,672 bytes.
+- reMarkable destination: `/ai/2026/07/21/RESEARCHCTL-016/RESEARCHCTL 016 Preparation Latency Analysis.pdf`.
 
 ## Related
 

@@ -42,3 +42,12 @@ Measured v9 preparation latency and storage growth, documented scheduler barrier
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/19/RESEARCHCTL-016--run-full-ttc-evaluation-study-with-real-providers-and-produce-quality-metrics/design-doc/02-why-full-ttc-durable-preparation-is-slow-analysis-and-optimization-guide.md — Primary analysis and implementation guide
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/19/RESEARCHCTL-016--run-full-ttc-evaluation-study-with-real-providers-and-produce-quality-metrics/scripts/02-preparation-latency/01-analyze-preparation.py — Reproducible evidence extraction
 
+
+## 2026-07-21
+
+Published the preparation latency analysis and investigation diary as a bundled PDF to reMarkable /ai/2026/07/21/RESEARCHCTL-016
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/19/RESEARCHCTL-016--run-full-ttc-evaluation-study-with-real-providers-and-produce-quality-metrics/design-doc/02-why-full-ttc-durable-preparation-is-slow-analysis-and-optimization-guide.md — Uploaded primary analysis guide
+
