@@ -32,3 +32,13 @@ T2.1-T2.2: bounded preview run_01KXXHMWZ0MRTQH8QF14BG7Y4M succeeded with 25 oper
 
 - /home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/experiments/real-provider-v2/study-full.js — Bounded preview confirmed rerank+answer through researchctl
 
+
+## 2026-07-21
+
+Measured v9 preparation latency and storage growth, documented scheduler barrier and source-bearing payload defect, stopped invalid run, and added an intern-ready repair guide plus redacted analysis scripts
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/19/RESEARCHCTL-016--run-full-ttc-evaluation-study-with-real-providers-and-produce-quality-metrics/design-doc/02-why-full-ttc-durable-preparation-is-slow-analysis-and-optimization-guide.md — Primary analysis and implementation guide
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/19/RESEARCHCTL-016--run-full-ttc-evaluation-study-with-real-providers-and-produce-quality-metrics/scripts/02-preparation-latency/01-analyze-preparation.py — Reproducible evidence extraction
+

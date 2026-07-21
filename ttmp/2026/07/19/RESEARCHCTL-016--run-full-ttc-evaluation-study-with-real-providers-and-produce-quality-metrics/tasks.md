@@ -15,3 +15,4 @@
 - [ ] T5.2 Inspect per-query traces for failure cases <!-- t:t026 -->
 - [ ] T5.3 Write quality report with identities, metrics, usage, cost, and limitations <!-- t:t027 -->
 - [ ] T6.1 Update ticket diary, changelog, tasks, and publish to reMarkable <!-- t:t028 -->
+- [x] Measure and explain full TTC durable preparation latency, identify bottlenecks, and propose validated optimizations <!-- t:6eke -->

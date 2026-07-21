@@ -1,0 +1,18 @@
+{
+  "dimensions": [
+    768
+  ],
+  "inputCharacters": 2426,
+  "inputCount": 6,
+  "model": "nomic-embed-text:latest",
+  "notice": "Synthetic strings only; vectors discarded; endpoint omitted from output.",
+  "providerTimings": {
+    "load_duration": 4190088,
+    "prompt_eval_count": 1144,
+    "total_duration": 1615369910
+  },
+  "recordedAt": "2026-07-21T13:56:14.659596+00:00",
+  "schemaVersion": "local-embedding-latency-probe/v1",
+  "vectorCount": 6,
+  "wallSeconds": 1.637065877992427
+}

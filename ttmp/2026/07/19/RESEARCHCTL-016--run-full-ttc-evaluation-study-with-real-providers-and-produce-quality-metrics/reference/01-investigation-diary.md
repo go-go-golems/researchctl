@@ -10,13 +10,16 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://ttmp/2026/07/19/RESEARCHCTL-016--run-full-ttc-evaluation-study-with-real-providers-and-produce-quality-metrics/design-doc/02-why-full-ttc-durable-preparation-is-slow-analysis-and-optimization-guide.md
+      Note: Detailed evidence and repair design produced in Step 2
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-07-21T04:58:20Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Investigation diary
 
@@ -96,6 +99,73 @@ A second scaling finding was that the worker's global concurrency did not propag
 ### Technical details
 - Active full-run state: lab `/tmp/rag-ttc-full-v7.sqlite`; workflow `/tmp/rag-ttc-full-v7-preparation.sqlite`; log `/tmp/rag-ttc-full-v7-run.log`; PID `/tmp/rag-ttc-full-v7.pid`.
 - The active worker uses `RAG_EMBEDDING_BASE_URL=http://127.0.0.1:11434`; this operational setting was not committed.
+
+## Step 2: Diagnose scheduler pauses and durable payload growth
+
+This investigation converted the visible 30–50 second pauses into concrete scheduler, provider, and storage measurements. The apparent idle periods are fixed scheduler-cycle barriers: a normal cycle runs two generation calls and one embedding call, then waits for the slowest before leasing replacements or emitting progress.
+
+The investigation also found a correctness-critical payload defect. Every operation duplicated the complete 1,807-batch plan, including source text. The main SQLite file and WAL each exceeded 20 GB, so v9 was stopped after redacted evidence was captured; it cannot be accepted as the final study run.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Figure out why this is all so slow, it looks like we have longer pauses in between jobs or so? no way this should take so long I think. Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.\n\n\nYou can write scripts and experiments in the scripts/ folder of the ticket"
+
+**Assistant interpretation:** Measure the live preparation path, identify proven bottlenecks, explain the complete architecture to a new intern, and publish an actionable repair guide through the ticket and reMarkable.
+
+**Inferred user intent:** Replace speculation about pauses with reproducible evidence and give a new engineer enough context to safely implement the fixes.
+
+### What I did
+- Added `scripts/02-preparation-latency/01-analyze-preparation.py`, which exports redacted timing, throughput, cache, failure, and artifact-size evidence plus two SVG charts.
+- Added `scripts/02-preparation-latency/02-benchmark-local-embedding.py` and ran one synthetic six-input probe; vectors were discarded.
+- Correlated 866 completion cycles with scraper's `RunOnce` implementation and the worker's queue configuration.
+- Measured SQLite main/WAL size, operation-input duplication, artifact sizes, host capacity, and error-code distribution.
+- Wrote `design-doc/02-why-full-ttc-durable-preparation-is-slow-analysis-and-optimization-guide.md`.
+- Stopped v9 with `kill -TERM $(cat /tmp/rag-ttc-full-v9.pid)` after finding persisted source text and twelve terminal malformed-JSON failures.
+
+### Why
+- Cycle timestamps alone could be mistaken for intentional sleeps; source inspection was needed to establish the barrier semantics.
+- The full-plan duplication violates both performance expectations and the explicit no-source-in-durable-input contract.
+- Continuing v9 would consume provider budget without producing admissible final evidence.
+
+### What worked
+- The final redacted checkpoint measured 1,710 generation successes, 865 embedding successes, 12 malformed-JSON failures, and 8.69 elapsed hours.
+- 843 of 866 cycles completed exactly three operations; 865 cycles mixed generation and embedding; median gap was 33.69 seconds.
+- The synthetic embedding probe completed six 768-dimensional vectors in 1.637 seconds, ruling out ordinary embedding latency as the 34-second cycle bottleneck.
+- The scripts export no prompts, source text, generated text, vectors, endpoint, headers, or credentials.
+
+### What didn't work
+- A first aggregate SQLite query timed out while scanning the oversized operation-input table: `Command timed out after 60 seconds`.
+- v9 cannot be resumed as a valid study run because its durable operation inputs contain source text and its finalizer is blocked by `RAG_GENERATOR_COMBINED_JSON` failures.
+
+### What I learned
+- `MaxWorkers: 3` does not mean three generation calls: one embedding queue lease consumes a global slot, leaving two generation slots.
+- `RunOnce` is a batch barrier, not a continuously replenished worker pool.
+- The plan embedded in each step input makes storage scale approximately with operation count times complete-plan size.
+- Progress event cadence mirrors cycle duration, so visible silence does not distinguish active calls from hangs.
+
+### What was tricky to build
+- Provider attempt start/end spans are not persisted. The analysis had to combine exact cycle groupings, source semantics, throughput ratios, and a source-free embedding probe while clearly stating that cycle gaps are not exact individual request durations.
+- Raw operation inputs contain source text and could not be copied into ticket evidence. The analysis script queries only whitelisted metadata and aggregate JSON fields.
+
+### What warrants a second pair of eyes
+- Review the proposed compact `ChunkRef` resolver boundary for restart and identity guarantees.
+- Review the work-conserving scheduler design for lease heartbeat, cancellation, queue fairness, and multi-process admission.
+- Confirm the proposed treatment of generated derived text versus prohibited source/prompt text.
+
+### What should be done in the future
+- Implement compact source-free durable inputs before any full rerun.
+- Add continuous slot replenishment and typed malformed-response retries.
+- Run a fresh exact-profile preflight and full study under a new durable identity/database.
+
+### Code review instructions
+- Begin with the new design doc, then compare `scraper/pkg/engine/scheduler/scheduler.go:223-319` with `rag-evaluation-system/cmd/rag-worker/preparation.go:72-110`.
+- Reproduce aggregates with the analysis script in read-only mode.
+- Compile scripts with `python3 -m py_compile scripts/02-preparation-latency/*.py`.
+
+### Technical details
+- Final v9 diagnostic files remain local under `/tmp/rag-ttc-full-v9*` and must not be uploaded.
+- Safe report evidence is under ticket `scripts/02-preparation-latency/output/`.
+- Main SQLite measured 20,808,499,200 bytes; WAL measured 20,718,437,672 bytes.
 
 ## Related
 

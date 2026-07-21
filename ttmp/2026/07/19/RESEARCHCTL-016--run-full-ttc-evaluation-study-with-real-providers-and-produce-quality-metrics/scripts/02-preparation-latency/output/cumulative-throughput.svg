@@ -1,0 +1,36 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='520' viewBox='0 0 1000 520'>
+<rect width='100%' height='100%' fill='white'/>
+<text x='500.0' y='30' text-anchor='middle' font-family='sans-serif' font-size='22'>Durable preparation completion over time</text>
+<line x1='85' y1='445.0' x2='965' y2='445.0' stroke='#ddd'/>
+<text x='75' y='449.0' text-anchor='end' font-family='sans-serif' font-size='12'>0</text>
+<line x1='85' y1='367.0' x2='965' y2='367.0' stroke='#ddd'/>
+<text x='75' y='371.0' text-anchor='end' font-family='sans-serif' font-size='12'>342</text>
+<line x1='85' y1='289.0' x2='965' y2='289.0' stroke='#ddd'/>
+<text x='75' y='293.0' text-anchor='end' font-family='sans-serif' font-size='12'>684</text>
+<line x1='85' y1='211.0' x2='965' y2='211.0' stroke='#ddd'/>
+<text x='75' y='215.0' text-anchor='end' font-family='sans-serif' font-size='12'>1026</text>
+<line x1='85' y1='133.0' x2='965' y2='133.0' stroke='#ddd'/>
+<text x='75' y='137.0' text-anchor='end' font-family='sans-serif' font-size='12'>1368</text>
+<line x1='85' y1='55.0' x2='965' y2='55.0' stroke='#ddd'/>
+<text x='75' y='59.0' text-anchor='end' font-family='sans-serif' font-size='12'>1710</text>
+<line x1='85.0' y1='55' x2='85.0' y2='445' stroke='#eee'/>
+<text x='85.0' y='467' text-anchor='middle' font-family='sans-serif' font-size='12'>0.0</text>
+<line x1='261.0' y1='55' x2='261.0' y2='445' stroke='#eee'/>
+<text x='261.0' y='467' text-anchor='middle' font-family='sans-serif' font-size='12'>1.8</text>
+<line x1='437.0' y1='55' x2='437.0' y2='445' stroke='#eee'/>
+<text x='437.0' y='467' text-anchor='middle' font-family='sans-serif' font-size='12'>3.6</text>
+<line x1='613.0' y1='55' x2='613.0' y2='445' stroke='#eee'/>
+<text x='613.0' y='467' text-anchor='middle' font-family='sans-serif' font-size='12'>5.4</text>
+<line x1='789.0' y1='55' x2='789.0' y2='445' stroke='#eee'/>
+<text x='789.0' y='467' text-anchor='middle' font-family='sans-serif' font-size='12'>7.2</text>
+<line x1='965.0' y1='55' x2='965.0' y2='445' stroke='#eee'/>
+<text x='965.0' y='467' text-anchor='middle' font-family='sans-serif' font-size='12'>9.0</text>
+<polyline fill='none' stroke='#1f77b4' stroke-width='2.5' points='133.9,430.6 182.8,410.8 231.7,390.3 280.6,369.5 329.4,348.5 378.3,328.7 427.2,311.6 476.1,292.6 525.0,268.9 573.9,245.0 622.8,219.2 671.7,193.0 720.6,166.1 769.4,142.8 818.3,116.8 867.2,87.8 916.1,58.6 965.0,55.0'/>
+<line x1='105' y1='496' x2='135' y2='496' stroke='#1f77b4' stroke-width='3'/>
+<text x='143' y='501' font-family='sans-serif' font-size='13'>combined</text>
+<polyline fill='none' stroke='#d62728' stroke-width='2.5' points='133.9,438.2 182.8,428.1 231.7,417.9 280.6,407.4 329.4,396.9 378.3,386.8 427.2,377.9 476.1,368.4 525.0,356.3 573.9,344.2 622.8,331.0 671.7,317.7 720.6,304.1 769.4,292.2 818.3,278.7 867.2,264.1 916.1,249.5 965.0,247.7'/>
+<line x1='295' y1='496' x2='325' y2='496' stroke='#d62728' stroke-width='3'/>
+<text x='333' y='501' font-family='sans-serif' font-size='13'>embedding</text>
+<text x='525.0' y='478' text-anchor='middle' font-family='sans-serif' font-size='14'>elapsed hours</text>
+<text transform='translate(20 250.0) rotate(-90)' text-anchor='middle' font-family='sans-serif' font-size='14'>successful operations</text>
+</svg>
