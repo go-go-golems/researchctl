@@ -1,7 +1,7 @@
 ---
 Title: "Full CLI research cycle with researchctl and codesign"
 Slug: "research-cycle-cli"
-Short: "Plan a research question, run a codesign experiment, attach generated evidence, and render a report from the CLI."
+Short: "Plan a research question, run a codesign experiment through the laboratory, and render a report from the CLI."
 Topics:
 - researchctl
 - codesign
@@ -13,7 +13,6 @@ Commands:
 - apply
 - render
 - experiment run
-- experiment import-manifest
 Flags:
 - project
 - out
@@ -28,7 +27,7 @@ SectionType: Tutorial
 
 A complete research cycle starts with a question, turns that question into a structured research graph, runs an executable experiment, records the generated evidence, and renders a report. `researchctl` owns the research graph and report workflow. `codesign` owns deterministic CPU/GPU simulation experiments that produce artifacts you can cite as evidence.
 
-This tutorial uses only CLI commands. It creates a small offload break-even study in `/tmp`, validates the project graph, runs a JavaScript codesign experiment, plans an evidence import from the generated run manifest, and renders the report skeleton. The same pattern scales to larger `experiments-js/ch*/` programs.
+This tutorial uses only CLI commands. It creates a small offload break-even study in `/tmp`, validates the project graph, runs a JavaScript codesign experiment through the authoritative laboratory, and renders the report skeleton. The same pattern scales to larger `experiments-js/ch*/` programs.
 
 ## What you will build
 

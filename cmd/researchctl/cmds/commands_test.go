@@ -28,7 +28,7 @@ func TestExperimentDoesNotRegisterRetiredDomainCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := map[string]bool{"run": true, "execute-spec": true, "import-manifest": true, "import-run": true}
+	expected := map[string]bool{"run": true, "execute-spec": true, "import-run": true}
 	for _, command := range experiment.Commands() {
 		if !expected[command.Name()] {
 			t.Fatalf("unexpected domain-specific experiment command %q", command.Name())
@@ -370,15 +370,5 @@ func TestLaboratoryImportWalkingSkeleton(t *testing.T) {
 	out, err = execute("lab", "runs", "follow", "run_01JZ0000000000000000000000", "--project", project, "--database", database, "--interval", "1ms")
 	if err != nil || !strings.Contains(out, `"schemaVersion":"researchctl-lab-follow/v1"`) {
 		t.Fatalf("run follow failed: %v\n%s", err, out)
-	}
-}
-
-func TestExperimentImportManifestCommand(t *testing.T) {
-	out, err := execute("experiment", "import-manifest", "../../../testdata/fixtures/codesign_manifest_project/project.yaml", "../../../pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.yaml", "--dry-run", "--output", "json")
-	if err != nil {
-		t.Fatalf("import manifest failed: %v\n%s", err, out)
-	}
-	if !strings.Contains(out, `"operation": "add-evidence"`) || !strings.Contains(out, `"operation": "update-experiment-status"`) {
-		t.Fatalf("bad import manifest output: %s", out)
 	}
 }

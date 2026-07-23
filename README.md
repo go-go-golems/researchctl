@@ -81,7 +81,6 @@ researchctl experiment run <experiment.js> --project <project> --max-attempts 2 
 researchctl experiment execute-spec <specification.json> --project <project> --experiment-id <id> --runner-command <worker>
 researchctl lab runs list --project <project> --output json
 researchctl lab runs show <run-id> --project <project> --output json
-researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
 ```
 
 ## Safe filesystem writer
@@ -119,8 +118,6 @@ researchctl experiment run examples/lab/codesign-reference.js \
 The JavaScript file is pure authoring input: it exports one `codesign.runSpec(...)` builder and does not call `.run()` or `writeArtifacts()`. The laboratory assigns the specification, run, attempt, event-sequence, and recorded-time identities; writes verified run-spec and event-stream artifacts beneath `.researchctl/artifacts`; records scalar or structured JSON metrics without flattening; and closes immutable attempt/run summaries. `--max-attempts` enables retry and `--timeout` bounds each in-process attempt.
 
 Interactive go-go-goja and workbench runtimes may still expose direct `codesign.run()` and comparison helpers for exploratory calculations. Those prototype APIs are not the authoritative CLI persistence path. Project loading remains side-effect-free and exposes only `require("researchctl")`.
-
-The older `experiment import-manifest --dry-run` command remains a codesign graph-patch preview during the later prototype cleanup phase. New authoritative evidence uses laboratory run links and canonical run exports.
 
 ## External domain workers
 

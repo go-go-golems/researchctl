@@ -10,7 +10,6 @@ import (
 
 	"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
 	codesignspec "github.com/go-go-golems/researchctl/pkg/codesign/spec"
-	"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
 	"github.com/go-go-golems/researchctl/pkg/research/filesystem"
 	"github.com/go-go-golems/researchctl/pkg/research/graph"
 	"github.com/go-go-golems/researchctl/pkg/research/projectio"
@@ -83,13 +82,6 @@ type scaffoldRunResponse struct {
 	Run  *codesignspec.RunSpec `json:"run"`
 }
 
-type importManifestRequest struct {
-	Path         string `json:"path"`
-	Source       string `json:"source"`
-	SourceKind   string `json:"sourceKind"`
-	ManifestPath string `json:"manifestPath"`
-}
-
 type eventsResponse struct {
 	Path   string `json:"path"`
 	Events any    `json:"events"`
@@ -106,7 +98,6 @@ func mountWorkbench(mux *http.ServeMux, config Config) {
 	mux.HandleFunc("POST /api/workbench/projects/render", handleProjectRender(config))
 	mux.HandleFunc("POST /api/workbench/projects/apply-plan", handleProjectApplyPlan(config))
 	mux.HandleFunc("POST /api/workbench/experiments/scaffold-run", handleExperimentScaffoldRun(config))
-	mux.HandleFunc("POST /api/workbench/experiments/import-manifest-plan", handleExperimentImportManifestPlan(config))
 	mux.HandleFunc("GET /api/workbench/artifacts/events", handleArtifactEvents(config))
 }
 
@@ -299,39 +290,6 @@ func handleExperimentScaffoldRun(config Config) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, scaffoldRunResponse{Path: filepath.ToSlash(filepath.Join(out, rel)), Run: runSpec})
-	}
-}
-
-func handleExperimentImportManifestPlan(config Config) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var req importManifestRequest
-		if !decodeJSON(w, r, &req) {
-			return
-		}
-		project, cleanup, err := loadProjectFromRequest(r.Context(), config, projectRequest{Path: req.Path, Source: req.Source, SourceKind: req.SourceKind})
-		if cleanup != nil {
-			defer cleanup()
-		}
-		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, err)
-			return
-		}
-		manifestPath, err := resolveWorkspacePath(config.Workspace, req.ManifestPath, false)
-		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, err)
-			return
-		}
-		manifest, err := artifacts.ReadManifest(manifestPath)
-		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, err)
-			return
-		}
-		plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: filepath.ToSlash(req.ManifestPath)})
-		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, plan)
 	}
 }
 
