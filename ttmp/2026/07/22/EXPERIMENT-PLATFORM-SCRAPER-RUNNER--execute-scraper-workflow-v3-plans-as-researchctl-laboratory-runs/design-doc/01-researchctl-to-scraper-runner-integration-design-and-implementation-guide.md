@@ -24,9 +24,13 @@ RelatedFiles:
     - Path: ws://scraper/cmd/scraper-workflow-runner/main.go
       Note: Implemented integration executable
     - Path: ws://scraper/pkg/researchrunner/types.go
-      Note: Implemented versioned portable contract
+      Note: |-
+        Implemented versioned portable contract
+        Hard execution contract v2 (commit 8a47500)
     - Path: ws://scraper/pkg/workflowv3/external_operation.go
       Note: Durable side-effect evidence
+    - Path: ws://scraper/pkg/workflowv3observations/types.go
+      Note: Successor canonical observation contract v1 (commit e818676)
     - Path: ws://scraper/pkg/workflowv3runtime/engine.go
       Note: Workflow submission and execution target
 ExternalSources: []
@@ -35,6 +39,7 @@ LastUpdated: 2026-07-22T23:15:00-04:00
 WhatFor: Build the first domain-neutral vertical slice between experiment custody and durable workflow execution.
 WhenToUse: Use after reading the convergence umbrella and before integrating RAG with either system.
 ---
+
 
 
 
@@ -59,6 +64,10 @@ The first fixture is deliberately not RAG. Two deterministic JavaScript tasks in
 - `examples/lab/scraper-workflow-plan.js` schedules two cases and two replicates. The ticket smoke recompiles the Scraper contract, detects drift, kills one runner after submission, validates retry/evidence custody, resumes all four runs, and proves timeout cancellation.
 
 Implementation commits are Scraper `917e5b6` and Researchctl `e9fd199`.
+
+## Observation contract v2 follow-up
+
+`SCRAPER-WORKFLOW-OBSERVATIONS` subsequently hard-cut the domain config to `scraper-workflow-execution/v2`. Version 2 retains the process, identity, input, package, cancellation, and terminal semantics documented here and adds the required `exportCanonicalObservations: true` policy. The runner now maps Scraper's single `scraper-workflow-observations/v1` projector into metrics, traces, and a verified artifact instead of maintaining its original compact ad-hoc projection. There is no v1 compatibility decoder; regenerate domain configs with the Scraper CLI.
 
 ## Existing APIs
 

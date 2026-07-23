@@ -20,7 +20,7 @@ SectionType: Tutorial
 Researchctl can execute a compiled Scraper Workflow V3 plan without importing
 Scraper packages or databases. The external `scraper-workflow-runner` implements
 `researchctl-runner-stdio/v1` and advertises the domain
-`scraper-workflow` / `scraper-workflow-execution/v1`.
+`scraper-workflow` / `scraper-workflow-execution/v2`. Version 2 requires Scraper's canonical observation projection; regenerate older domain configs rather than adapting version 1.
 
 Researchctl owns cases, factors, replicates, experiment ordering, attempt
 retries, immutable observation custody, and final artifact verification.
@@ -104,8 +104,9 @@ Inspect a run export and verify:
 - one `workflow.submitted` lineage event;
 - one terminal event;
 - `workflow.retries = 1`;
-- failed and succeeded external-operation metrics;
-- a sanitized attempt trace;
+- all canonical retry-aware timing, coverage, throughput, failure, and operation metrics;
+- artifact-lineage, dependency-weighted critical-path, and closed-failure traces;
+- a verified `scraper-workflow-observations/v1` artifact;
 - a verified workflow output artifact;
 - verified external-operation JSONL and manifest artifacts;
 - a terminal payload containing the opaque Workflow run ID and plan digest.

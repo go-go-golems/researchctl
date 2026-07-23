@@ -316,7 +316,7 @@ func TestHelpLoadsScraperWorkflowRunnerGuide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, expected := range []string{"Run Scraper Workflow V3 experiments", "workflow.retries", "runner-cancel-grace"} {
+	for _, expected := range []string{"Run Scraper Workflow V3 experiments", "workflow.retries", "scraper-workflow-execution/v2", "workflow-observations/v1", "runner-cancel-grace"} {
 		if !strings.Contains(out, expected) {
 			t.Fatalf("runner guide is missing %q:\n%s", expected, out)
 		}

@@ -39,3 +39,11 @@ Step 5: passed full validation race build lint generation contract drift downstr
 ## 2026-07-23
 
 Ticket closed
+
+## 2026-07-23
+
+Observation follow-up: adopted hard scraper-workflow-execution/v2 and canonical observation projection (Researchctl fbc9be9; Scraper e818676 and 8a47500)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/examples/lab/scraper-workflow-plan.js — Canonical v2 fixture

@@ -16,12 +16,15 @@ RelatedFiles:
       Note: Observed cross-repository acceptance summary
     - Path: ws://scraper/pkg/researchrunner/runner_test.go
       Note: Contract custody privacy and cancellation proofs
+    - Path: ws://scraper/ttmp/2026/07/22/SCRAPER-WORKFLOW-OBSERVATIONS--publish-canonical-workflow-v3-telemetry-and-experiment-observations/sources/smoke/01-summary.json
+      Note: Successor observation acceptance evidence
 ExternalSources: []
 Summary: Evidence that the Researchctl-to-Scraper runner preserves ownership, identity, retries, cancellation, artifacts, and resume without shared internals.
 LastUpdated: 2026-07-23T12:45:00-04:00
 WhatFor: Review and rerun the cross-repository acceptance contract before changing either side of the process boundary.
 WhenToUse: Use before RAG lowering, observation enrichment, or runner protocol changes.
 ---
+
 
 
 # Runner contract acceptance and boundary audit
@@ -130,4 +133,4 @@ rg -i 'rag|embedding|rerank|ttc|geppetto' \
   pkg/researchrunner cmd/scraper-workflow-runner pkg/taskpackages/researchfixture
 ```
 
-Later observation work may add versioned metrics and artifacts but must not move Workflow lifecycle ownership into Researchctl. RAG lowering may generate `scraper-workflow-execution/v1` but must not add RAG fields to this bridge contract.
+The completed observations phase moved the hard domain contract to `scraper-workflow-execution/v2` and requires canonical `scraper-workflow-observations/v1` metrics, traces, and artifact custody. It did not move Workflow lifecycle ownership into Researchctl. RAG lowering may generate v2 configs but must not add RAG fields to this bridge contract.
