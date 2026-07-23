@@ -184,3 +184,25 @@ The inventory document, detailed task state, related-file evidence, and cross-ti
 ### Technical details
 - Ticket: `RESEARCHCTL-LEGACY-CLEANUP`.
 - Stop condition reached: classification complete; deletion not started.
+
+## Step 4: Execute the approved Researchctl removal tranche
+
+The user approved all three remove-now tables. I removed the dry-run manifest import command, graph-patch package, Workbench route, tests, golden patch, and stale active documentation.
+
+### What I did
+- Removed command registration and `NewExperimentImportManifestCommand`.
+- Deleted `pkg/research/experimentrun/`.
+- Removed the Workbench request DTO, route, and handler.
+- Removed command and route tests that existed only for the prototype.
+- Rewrote the CLI tutorial to describe native laboratory evidence custody.
+- Committed as `2384a949cca75368e3ae4dd279da622311faabf5`.
+
+### Validation and failure trace
+- Focused tests passed.
+- Full `GOWORK=off go test ./... -count=1` passed.
+- `make build` passed.
+- The first parallel `make lint` attempt failed with `parallel golangci-lint is running` because three repositories invoked golangci-lint concurrently. This was tooling lock contention, not a source failure. I reran it sequentially; it passed with zero issues.
+- Removal search returned no active references.
+
+### Review guidance
+Review the deletion commit, then compare `experiment --help` and Workbench route registration. Deferred direct codesign APIs were not touched.

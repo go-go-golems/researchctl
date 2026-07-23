@@ -15,3 +15,11 @@ Completed evidence-backed inventory: retain generic laboratory; remove manifest 
 ## 2026-07-22
 
 Reached requested stop condition: inventory and classification committed; review and deletion tasks remain open
+
+## 2026-07-22
+
+Executed approved immediate cleanup in 2384a949: removed import-manifest command graph-patch package Workbench route tests golden and stale docs; full tests build and lint pass
+
+### Related Files
+
+- ttmp/2026/07/22/RESEARCHCTL-LEGACY-CLEANUP--inventory-and-classify-legacy-researchctl-paths-before-experiment-platform-convergence/analysis/01-researchctl-legacy-cleanup-inventory-and-disposition-plan.md — Implementation result and validation evidence

@@ -12,21 +12,27 @@ Intent: long-term
 Owners: []
 RelatedFiles:
     - Path: repo://cmd/researchctl/cmds/experiment.go
-      Note: Contains authoritative codesign run plus removable manifest-import command
+      Note: |-
+        Contains authoritative codesign run plus removable manifest-import command
+        Retired manifest command removed; canonical experiment commands remain
     - Path: repo://pkg/gojamodules/codesign/api.go
       Note: Deferred direct execution API
     - Path: repo://pkg/lab/runtime.go
-      Note: Canonical generic execution boundary to retain
-    - Path: repo://pkg/research/experimentrun/bridge.go
-      Note: Removable prototype graph-patch bridge
+      Note: |-
+        Canonical generic execution boundary to retain
+        Canonical generic execution boundary retained
     - Path: repo://pkg/workbench/server/workbench.go
-      Note: Second manifest-import-plan surface
+      Note: |-
+        Second manifest-import-plan surface
+        Retired manifest-plan route removed; active Workbench routes remain
 ExternalSources: []
 Summary: Evidence-backed classification of Researchctl code to retain, remove immediately, or remove after experiment-plan replacement work.
 LastUpdated: 2026-07-22T23:45:00-04:00
 WhatFor: Review cleanup boundaries before deleting legacy manifest import and direct codesign execution surfaces.
 WhenToUse: Read with the convergence umbrella and before starting RESEARCHCTL-EXPERIMENT-PLANS.
 ---
+
+
 
 
 # Researchctl legacy cleanup inventory and disposition plan
@@ -39,7 +45,7 @@ One cluster is safe to remove immediately: the dry-run-only `experiment import-m
 
 A larger direct codesign API cannot be removed yet. `RunSpecBuilder.run()`, `codesign.run`, YAML artifact helpers, comparison/sweep packages, and dozens of scripts still execute simulations outside laboratory custody. These should be frozen and removed after `RESEARCHCTL-EXPERIMENT-PLANS` can express cases, factors, replicates, scheduling, analysis, and publication.
 
-This report stops at classification. No production code has been deleted.
+The approved immediate tranche was implemented in commit `2384a949cca75368e3ae4dd279da622311faabf5`; deferred paths remain protected by their named replacement gates.
 
 ## Program navigation
 
@@ -99,7 +105,7 @@ Retain `pkg/gojamodules/researchctl` and the corresponding xgoja provider. Proje
 
 Retain codesign specifications, simulator, devices, policies, workloads, metrics, and the canonical specification loader during the experiment-plan work. Codesign is a valid domain implementation; the cleanup target is its non-authoritative lifecycle, not its simulation semantics.
 
-## Remove immediately
+## Immediate removals completed
 
 ### 1. Dry-run manifest graph-patch command
 
@@ -151,7 +157,7 @@ The Workbench imports codesign contracts and exposes domain-specific endpoints. 
 - Codesign simulation itself remains a supported domain example.
 - Historical ticket evidence remains in Git/docmgr.
 
-## Immediate deletion tranche
+## Completed deletion tranche
 
 ```text
 cmd/researchctl/cmds/experiment.go
@@ -188,6 +194,21 @@ The second command should return only deliberately retained historical reference
 6. Remove direct run and artifact exports.
 7. Remove codesign-only command/workbench lifecycle code.
 8. Add negative tests preventing direct execution APIs from returning.
+
+## Implementation result: immediate tranche completed
+
+Commit `2384a949cca75368e3ae4dd279da622311faabf5` completed the approved immediate tranche. The CLI no longer registers `experiment import-manifest`; `pkg/research/experimentrun` is deleted; the Workbench no longer mounts `POST /api/workbench/experiments/import-manifest-plan`; matching tests and active documentation are removed or rewritten. The canonical `experiment run`, `execute-spec`, `import-run`, laboratory, artifact-events endpoint, and project loading behavior remain.
+
+Fresh verification after deletion:
+
+- `GOWORK=off go test ./... -count=1` passed.
+- `make build` passed, including generation and all-package compilation.
+- `make lint` passed with zero issues.
+- focused command, Workbench, and research-package tests passed.
+- repository search outside historical tickets found no `import-manifest`, `PlanManifestImport`, `StableEvidenceID`, or `experimentrun` reference.
+- `go mod tidy` produced no module-file change.
+
+Direct codesign execution remains intentionally active under the replacement gates already recorded in this report.
 
 ## Risks
 
