@@ -187,6 +187,12 @@ Every child ticket belongs to this program:
 9. **RAG-V2-EXECUTION-CUTOVER** — delete competing RAG execution paths.
 10. **TTC-SCRIPTED-EXPERIMENT-ACCEPTANCE** — final thin-script acceptance workload.
 
+The cleanup stage adds three repository-owned workstreams beneath this umbrella:
+
+- **RESEARCHCTL-LEGACY-CLEANUP** — remove the obsolete manifest graph-patch path now and gate direct codesign lifecycle deletion on experiment plans and analysis.
+- **SCRAPER-LEGACY-CLEANUP** — freeze and classify the still-active old engine, then delete it only after the Workflow V3 product cutover.
+- **RAG-EVAL-LEGACY-CLEANUP** — remove isolated TTC and compatibility code now while preserving direct RAG execution as a parity oracle until Workflow V3 lowering succeeds.
+
 The Researchctl tickets are under `/home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/22/`. Scraper tickets are under the sibling `scraper/ttmp/2026/07/22/`. RAG tickets are under `/home/manuel/workspaces/2026-07-13/rag-eval-ttc/rag-evaluation-system/ttmp/2026/07/22/`.
 
 ## Dependency graph

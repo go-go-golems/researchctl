@@ -38,6 +38,9 @@ The umbrella is **EXPERIMENT-PLATFORM-CONVERGENCE**. Every program ticket is lis
 - **RESEARCHCTL-EXPERIMENT-ANALYSIS** (researchctl) — Reproducible JS analysis, statistics, charts, and reports
 - **RAG-V2-EXECUTION-CUTOVER** (rag-eval) — Hard-cut to the sole canonical RAG execution path
 - **TTC-SCRIPTED-EXPERIMENT-ACCEPTANCE** (rag-eval) — Thin scripted TTC final acceptance workload
+- **RESEARCHCTL-LEGACY-CLEANUP** (researchctl) — Researchctl retain/remove-now/remove-later inventory
+- **SCRAPER-LEGACY-CLEANUP** (scraper) — Old engine and Workflow V3 product-cutover inventory
+- **RAG-EVAL-LEGACY-CLEANUP** (rag-eval) — TTC, direct execution, and intake-workflow cleanup inventory
 
 ## Key links
 

@@ -75,3 +75,62 @@ commit at appropriat eintervals."
 ### Technical details
 - Umbrella: `EXPERIMENT-PLATFORM-CONVERGENCE`.
 - Siblings: `RESEARCHCTL-LEGACY-CLEANUP`, `SCRAPER-LEGACY-CLEANUP`, `RAG-EVAL-LEGACY-CLEANUP`.
+
+## Step 2: Map Researchctl active and prototype paths
+
+This step traced root command registration, experiment commands, generic laboratory packages, codesign imports, Workbench endpoints, direct JavaScript execution APIs, examples, and documentation. The audit found a compact immediately removable graph-patch prototype and a much larger direct codesign execution surface that must wait for experiment plans.
+
+The generic laboratory is already the canonical foundation. Cleanup should not disturb its specification/run/attempt/artifact contracts.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 1)
+
+**Assistant interpretation:** Determine exact Researchctl deletion boundaries and stop before deleting.
+
+**Inferred user intent:** Begin convergence by removing obsolete lifecycle paths without weakening the valid domain-neutral laboratory.
+
+### What I did
+- Inspected `cmd/researchctl/cmds/root.go` and `experiment.go` command registration.
+- Searched active source/docs for `legacy`, `import-manifest`, `PlanManifestImport`, direct `.run()`, and YAML artifact APIs.
+- Read `pkg/research/experimentrun/bridge.go` and the Workbench route.
+- Counted package sizes and direct API consumers.
+- Ran `GOWORK=off go test ./... -count=1`; all packages passed.
+- Created the retain/remove-now/remove-later disposition table.
+
+### Why
+- A package name alone cannot establish whether code is dead; commands, Workbench routes, examples, and tests must agree.
+
+### What worked
+- README documentation explicitly identifies `import-manifest` as an older cleanup-phase command.
+- Search showed the graph-patch bridge has only command and Workbench consumers.
+- Laboratory execution and generic run import do not depend on the bridge.
+
+### What didn't work
+- The first staging check failed because generated ticket Markdown had trailing whitespace from the verbatim multiline prompt and extra blank lines at EOF:
+  - `reference/01-investigation-diary.md:35: trailing whitespace.`
+  - `analysis/01-researchctl-legacy-cleanup-inventory-and-disposition-plan.md:20: new blank line at EOF.`
+- I normalized Markdown line endings and the next commit passed.
+
+### What I learned
+- `experiment import-manifest` is safe to remove immediately.
+- Direct codesign `.run()` is not: it is used throughout `experiments-js` and must wait for plan and analysis replacements.
+
+### What was tricky to build
+- Codesign is both a valid domain and the source of legacy lifecycle APIs. The report separates simulation semantics to retain from direct execution/custody behavior to remove later.
+
+### What warrants a second pair of eyes
+- Confirm no operator uses the Workbench import-manifest-plan endpoint outside the repository.
+- Review whether any codesign artifact helpers remain useful as pure serialization after direct execution disappears.
+
+### What should be done in the future
+- Review the immediate tranche, then delete the command, bridge package, Workbench endpoint, tests, and active documentation in one focused commit.
+
+### Code review instructions
+- Start at `cmd/researchctl/cmds/experiment.go:19-130`.
+- Follow `PlanManifestImport` into `pkg/research/experimentrun/bridge.go` and Workbench registration.
+- Run the full test suite and an `rg` guard after deletion.
+
+### Technical details
+- Baseline tests: all passing.
+- Setup commit: `a9904209d5af220ca41159f6b53d7457b59d6ff4`.
