@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -52,6 +53,28 @@ func TestExecuteFailFastStopsPendingWork(t *testing.T) {
 		if item.Disposition != "not-started" {
 			t.Fatalf("pending item started after failure: %+v", item)
 		}
+	}
+}
+
+func TestExecuteContinuesAfterFailureWhenFailFastIsFalse(t *testing.T) {
+	plan := servicePlan(4, 1)
+	plan.Execution = experimentplan.ExecutionPolicy{MaxConcurrent: 1, FailFast: false}
+	fake := &fakeLaboratory{root: t.TempDir(), existing: map[string]*experimentplan.ExistingRun{}, failAt: 1}
+	result, err := Execute(context.Background(), fake, "PROJECT", plan, fakeRunner{}, Options{})
+	if err == nil {
+		t.Fatal("expected joined execution error")
+	}
+	if result.Executed != 4 || result.Failed != 1 {
+		t.Fatalf("non-fail-fast plan did not finish remaining work: %+v", result)
+	}
+}
+
+func TestExecuteRefusesActiveRunRecoveryGuess(t *testing.T) {
+	plan := servicePlan(1, 1)
+	id, _, _ := lab.ExecutionID(plan.Cases[0].Specification.CanonicalIdentity)
+	fake := &fakeLaboratory{root: t.TempDir(), existing: map[string]*experimentplan.ExistingRun{key(id, 1): {RunID: "active-run", SpecificationID: id, ReplicateIndex: 1, ProjectID: "PROJECT", ExperimentID: "EXP-1", Status: "active"}}}
+	if _, err := Execute(context.Background(), fake, "PROJECT", plan, fakeRunner{}, Options{}); err == nil || !strings.Contains(err.Error(), "explicit recovery") {
+		t.Fatalf("expected explicit active-run recovery error, got %v", err)
 	}
 }
 

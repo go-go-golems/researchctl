@@ -65,6 +65,28 @@ func TestExperimentPlanExecutesSixRunsPreservesRetriesAndResumes(t *testing.T) {
 	}
 }
 
+func TestExperimentPlanResumesAfterPartialCompletion(t *testing.T) {
+	laboratory, store, base := newCodesignLaboratory(t)
+	defer func() { _ = store.Close() }()
+	short := planCase(t, base, "short", 10)
+	long := planCase(t, base, "long", 50)
+	short.Replicates = 2
+	partial := experimentplan.ExperimentPlan{SchemaVersion: experimentplan.SchemaVersion, ID: "partial", ExperimentID: "EXP-001", Cases: []experimentplan.ExperimentCase{short}, Ordering: experimentplan.OrderingPolicy{Strategy: experimentplan.OrderingDeclared}, Execution: experimentplan.ExecutionPolicy{MaxConcurrent: 1}}
+	first, err := experimentservice.Execute(context.Background(), laboratory, "PRJ-EXECUTION", partial, labrunner.New(), experimentservice.Options{MaxAttempts: 1, Environment: labrunner.Environment()})
+	if err != nil || first.Executed != 2 {
+		t.Fatalf("partial execution failed: result=%+v err=%v", first, err)
+	}
+	short.Replicates = 3
+	full := experimentplan.ExperimentPlan{SchemaVersion: experimentplan.SchemaVersion, ID: "full", ExperimentID: "EXP-001", Cases: []experimentplan.ExperimentCase{short, long}, Ordering: experimentplan.OrderingPolicy{Strategy: experimentplan.OrderingDeclared}, Execution: experimentplan.ExecutionPolicy{MaxConcurrent: 2}}
+	resumed, err := experimentservice.Execute(context.Background(), laboratory, "PRJ-EXECUTION", full, labrunner.New(), experimentservice.Options{MaxAttempts: 1, Environment: labrunner.Environment()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resumed.Resumed != 2 || resumed.Executed != 4 || resumed.Scheduled != 6 {
+		t.Fatalf("partial resume did not reconcile exact identities: %+v", resumed)
+	}
+}
+
 func planCase(t *testing.T, base lab.SpecificationRecord, id string, delay int) experimentplan.ExperimentCase {
 	t.Helper()
 	factors, err := json.Marshal(map[string]any{"delayMs": delay})

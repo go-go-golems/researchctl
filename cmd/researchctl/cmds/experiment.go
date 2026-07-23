@@ -21,6 +21,7 @@ func NewExperimentCommand() *cobra.Command {
 	cmd.AddCommand(NewExperimentExplainPlanCommand())
 	cmd.AddCommand(NewExperimentRunPlanCommand())
 	cmd.AddCommand(NewExperimentPlanStatusCommand())
+	cmd.AddCommand(NewExperimentRerunCommand())
 	cmd.AddCommand(NewImportRunCommand())
 	return cmd
 }

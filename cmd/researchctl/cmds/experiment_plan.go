@@ -1,6 +1,7 @@
 package cmds
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
@@ -131,6 +132,76 @@ func NewExperimentPlanStatusCommand() *cobra.Command {
 	addLabPathFlags(command, &projectPath, &databasePath)
 	command.Flags().StringVarP(&output, "output", "o", "yaml", "Output format: json or yaml")
 	return command
+}
+
+func NewExperimentRerunCommand() *cobra.Command {
+	var flags planRunnerFlags
+	var reason string
+	command := &cobra.Command{Use: "rerun <run-id>", Short: "Create an explicit child run from an existing terminal run", Args: cobra.ExactArgs(1), RunE: func(command *cobra.Command, args []string) error {
+		if strings.TrimSpace(reason) == "" {
+			return fmt.Errorf("--reason is required")
+		}
+		project, err := loadValidProject(flags.projectPath)
+		if err != nil {
+			return err
+		}
+		database, err := resolveLabDatabase(flags.projectPath, flags.databasePath)
+		if err != nil {
+			return err
+		}
+		store, err := labsqlite.Open(command.Context(), database, labsqlite.ModeExecute)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = store.Close() }()
+		if err := store.RequireProject(command.Context(), string(project.ID)); err != nil {
+			return err
+		}
+		details, err := store.GetRunDetails(command.Context(), args[0])
+		if err != nil {
+			return err
+		}
+		if len(details.ProjectLinks) != 1 || details.ProjectLinks[0].ProjectID != string(project.ID) {
+			return fmt.Errorf("run %s must have exactly one link to project %s", args[0], project.ID)
+		}
+		link := details.ProjectLinks[0]
+		casePlan := experimentplan.ExperimentPlan{Cases: []experimentplan.ExperimentCase{{Specification: details.Export.Specification}}}
+		runner, environment, err := buildPlanRunner(casePlan, flags)
+		if err != nil {
+			return err
+		}
+		environment, err = rerunEnvironment(environment, args[0], reason)
+		if err != nil {
+			return err
+		}
+		laboratory, err := labsqlite.NewLaboratory(store)
+		if err != nil {
+			return err
+		}
+		result, executeErr := laboratory.Execute(command.Context(), details.Export.Specification, string(project.ID), link.ExperimentID, runner, lab.ExecuteOptions{Run: lab.RunOptions{ParentRunID: args[0]}, MaxAttempts: flags.maxAttempts, Timeout: flags.timeout, Environment: environment})
+		if result != nil {
+			response := map[string]any{"reason": reason, "parentRunId": args[0], "execution": result}
+			if err := writeOutput(command.OutOrStdout(), flags.output, response); err != nil {
+				return err
+			}
+		}
+		return executeErr
+	}}
+	addPlanRunnerFlags(command, &flags)
+	command.Flags().StringVar(&reason, "reason", "", "Stable operator reason for creating the child run")
+	_ = command.MarkFlagRequired("reason")
+	return command
+}
+
+func rerunEnvironment(environment json.RawMessage, parentRunID, reason string) (json.RawMessage, error) {
+	values := map[string]any{}
+	if len(environment) > 0 {
+		if err := json.Unmarshal(environment, &values); err != nil {
+			return nil, err
+		}
+	}
+	values["researchctlRerun"] = map[string]string{"parentRunId": parentRunID, "reason": reason}
+	return json.Marshal(values)
 }
 
 func addPlanRunnerFlags(command *cobra.Command, flags *planRunnerFlags) {

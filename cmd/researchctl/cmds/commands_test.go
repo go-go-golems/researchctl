@@ -28,7 +28,7 @@ func TestExperimentDoesNotRegisterRetiredDomainCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := map[string]bool{"run": true, "execute-spec": true, "validate-plan": true, "explain-plan": true, "run-plan": true, "plan-status": true, "import-run": true}
+	expected := map[string]bool{"run": true, "execute-spec": true, "validate-plan": true, "explain-plan": true, "run-plan": true, "plan-status": true, "rerun": true, "import-run": true}
 	for _, command := range experiment.Commands() {
 		if !expected[command.Name()] {
 			t.Fatalf("unexpected domain-specific experiment command %q", command.Name())
@@ -370,5 +370,21 @@ func TestLaboratoryImportWalkingSkeleton(t *testing.T) {
 	out, err = execute("lab", "runs", "follow", "run_01JZ0000000000000000000000", "--project", project, "--database", database, "--interval", "1ms")
 	if err != nil || !strings.Contains(out, `"schemaVersion":"researchctl-lab-follow/v1"`) {
 		t.Fatalf("run follow failed: %v\n%s", err, out)
+	}
+}
+
+func TestExperimentPlanValidationExplanationAndHelp(t *testing.T) {
+	plan := "../../../examples/lab/experiment-plan.js"
+	out, err := execute("experiment", "validate-plan", plan, "--output", "json")
+	if err != nil || !strings.Contains(out, `"valid": true`) || !strings.Contains(out, `"caseCount": 2`) {
+		t.Fatalf("validate plan failed: %v\n%s", err, out)
+	}
+	out, err = execute("experiment", "explain-plan", plan, "--output", "json")
+	if err != nil || !strings.Contains(out, `"runCount": 6`) || !strings.Contains(out, `"planDigest": "sha256:`) {
+		t.Fatalf("explain plan failed: %v\n%s", err, out)
+	}
+	out, err = execute("help", "researchctl-experiment-plans")
+	if err != nil || !strings.Contains(out, "Run reproducible experiment plans") || !strings.Contains(out, "Create an explicit child rerun") {
+		t.Fatalf("plan help missing: %v\n%s", err, out)
 	}
 }

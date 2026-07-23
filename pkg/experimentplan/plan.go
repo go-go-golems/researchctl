@@ -275,6 +275,9 @@ func canonicalObject(raw json.RawMessage) (json.RawMessage, error) {
 	if err := decoder.Decode(&value); err != nil {
 		return nil, fmt.Errorf("must be a JSON object: %w", err)
 	}
+	if err := ensureEOF(decoder); err != nil {
+		return nil, fmt.Errorf("must contain one JSON object: %w", err)
+	}
 	if value == nil {
 		return nil, fmt.Errorf("must be a JSON object")
 	}
