@@ -57,7 +57,7 @@ type planRunnerFlags struct {
 	runnerExecutable, runnerName, runnerVersion string
 	runnerArgs, secretEnvironmentVariables      []string
 	maxAttempts                                 int
-	timeout                                     time.Duration
+	timeout, runnerCancellationGrace            time.Duration
 	output                                      string
 }
 
@@ -213,6 +213,7 @@ func addPlanRunnerFlags(command *cobra.Command, flags *planRunnerFlags) {
 	command.Flags().StringVar(&flags.runnerVersion, "runner-version", "", "Expected resolved runner version advertised by the worker")
 	command.Flags().IntVar(&flags.maxAttempts, "max-attempts", 1, "Maximum attempts per scientific replicate")
 	command.Flags().DurationVar(&flags.timeout, "timeout", 0, "Per-attempt timeout")
+	command.Flags().DurationVar(&flags.runnerCancellationGrace, "runner-cancel-grace", 7*time.Second, "Grace period for an external runner to cancel subordinate work before forced termination")
 	command.Flags().StringVarP(&flags.output, "output", "o", "yaml", "Output format: json or yaml")
 	_ = command.MarkFlagRequired("runner-command")
 	_ = command.MarkFlagRequired("runner-name")
@@ -259,7 +260,7 @@ func buildPlanRunner(plan experimentplan.ExperimentPlan, flags planRunnerFlags) 
 	for index, key := range keys {
 		domains[index] = versions[key]
 	}
-	runner, err := processrunner.New(processrunner.Config{Command: append([]string{flags.runnerExecutable}, flags.runnerArgs...), SecretCanaries: secretCanaries, Runner: lab.RunnerRecord{Name: strings.TrimSpace(flags.runnerName), ResolvedVersion: strings.TrimSpace(flags.runnerVersion)}, Domains: domains})
+	runner, err := processrunner.New(processrunner.Config{Command: append([]string{flags.runnerExecutable}, flags.runnerArgs...), SecretCanaries: secretCanaries, Runner: lab.RunnerRecord{Name: strings.TrimSpace(flags.runnerName), ResolvedVersion: strings.TrimSpace(flags.runnerVersion)}, Domains: domains, CancellationGracePeriod: flags.runnerCancellationGrace})
 	if err != nil {
 		return nil, nil, err
 	}

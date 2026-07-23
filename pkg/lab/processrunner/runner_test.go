@@ -143,6 +143,29 @@ func TestRunnerClassifiesLaunchFailureCancellationAndRedactsStderr(t *testing.T)
 	}
 }
 
+func TestRunnerCancellationSignalsWorkerBeforeForcedTermination(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "canceled")
+	script := writeScript(t, "#!/bin/sh\ntrap 'touch \""+marker+"\"; exit 0' INT TERM\ncat >/dev/null\nwhile :; do sleep 1 & wait $!; done\n")
+	runner, err := New(Config{
+		Command:                 []string{script},
+		Runner:                  lab.RunnerRecord{Name: "echo", ResolvedVersion: "echo/v1"},
+		Domains:                 []lab.DomainVersion{{Domain: "echo", SchemaVersion: "echo/v1"}},
+		CancellationGracePeriod: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	err = runner.Start(ctx, testAttemptRequest(t), &collectingSink{})
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected deadline, got %v", err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatalf("worker did not handle cancellation signal: %v", err)
+	}
+}
+
 func TestRunnerRejectsArtifactTraversalAndOverwrite(t *testing.T) {
 	hello := `{"type":"hello","hello":{"protocolVersion":"researchctl-runner-stdio/v1","runner":{"name":"echo","resolvedVersion":"echo/v1"},"domains":[{"domain":"echo","schemaVersion":"echo/v1"}]}}`
 	artifact := `{"type":"artifact","artifact":{"role":"echo-output","kind":"echo-json","name":"echo.json","data":"e30="}}`

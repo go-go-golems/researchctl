@@ -49,7 +49,7 @@ func TestExperimentRegistersGenericExecuteSpecCommand(t *testing.T) {
 	if command == nil || command.Name() != "execute-spec" {
 		t.Fatalf("command = %#v", command)
 	}
-	for _, flag := range []string{"runner-command", "runner-arg", "runner-name", "runner-version", "secret-env", "experiment-id", "max-attempts", "timeout"} {
+	for _, flag := range []string{"runner-command", "runner-arg", "runner-name", "runner-version", "runner-cancel-grace", "secret-env", "experiment-id", "max-attempts", "timeout"} {
 		if command.Flags().Lookup(flag) == nil {
 			t.Fatalf("execute-spec is missing --%s", flag)
 		}
@@ -298,6 +298,16 @@ func TestExperimentRunUsesLaboratoryFlagsOnly(t *testing.T) {
 		if !strings.Contains(out, required) {
 			t.Fatalf("laboratory runner flag %s is missing:\n%s", required, out)
 		}
+	}
+}
+
+func TestExperimentPlanRunnerExposesCancellationGrace(t *testing.T) {
+	out, err := execute("experiment", "run-plan", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "--runner-cancel-grace") {
+		t.Fatalf("plan runner cancellation grace is missing:\n%s", out)
 	}
 }
 
