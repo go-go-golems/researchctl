@@ -11,10 +11,24 @@ DocType: design-doc
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: repo://cmd/researchctl/cmds/experiment_plan.go
+      Note: Implemented validate explain run status and rerun commands
     - Path: repo://cmd/researchctl/cmds/external_experiment.go
       Note: Current single-spec command to generalize
+    - Path: repo://cmd/researchctl/doc/experiment-plans.md
+      Note: Embedded operator documentation
     - Path: repo://internal/labsqlite/execution.go
       Note: Immutable run creation and replicate assignment
+    - Path: repo://internal/labsqlite/experiment_plan_test.go
+      Note: Six-run retry partial-resume and exact-resume acceptance
+    - Path: repo://pkg/experimentplan/plan.go
+      Note: Implemented canonical plan contract validation identity and ordering
+    - Path: repo://pkg/experimentplanjs/loader.go
+      Note: Implemented pure script loader
+    - Path: repo://pkg/experimentservice/service.go
+      Note: Implemented bounded execution resume and status
+    - Path: repo://pkg/gojamodules/researchctl/experiment_plan.go
+      Note: Implemented strict pure JavaScript builder
     - Path: repo://pkg/lab/runtime.go
       Note: Runner and execution options
     - Path: repo://pkg/lab/types.go
@@ -27,6 +41,7 @@ WhenToUse: Use before changing Researchctl experiment execution or adding a doma
 ---
 
 
+
 # Generic experiment plans design and implementation guide
 
 ## Program context
@@ -35,9 +50,21 @@ This ticket is child 2 of **EXPERIMENT-PLATFORM-CONVERGENCE**. The complete sibl
 
 ## Executive summary
 
-Researchctl already has a domain-neutral laboratory with immutable specifications, runs, attempts, events, metrics, traces, and verified artifacts. It does not yet own a generic multi-case experiment plan. Domain commands therefore expand matrices and loop over replicates themselves. This ticket adds the missing control-plane layer without changing the laboratory's integrity model.
+Researchctl now has a generic multi-case experiment-plan layer above its immutable laboratory. Plans own cases, factors, replicates, deterministic ordering, bounded scheduling, identity-based resume, status projection, and explicit child reruns without changing the laboratory's integrity model. Domain commands compile intent into `lab.SpecificationRecord` values; they no longer need to own generic matrix and replicate loops.
 
-The first implementation must use an echo/sleep worker. RAG concepts are prohibited from the core contract. The API accepts already-compiled `lab.SpecificationRecord` values and treats domain configuration as opaque JSON.
+The implementation is proven with the bundled echo worker and contains no RAG or codesign concept in the plan core. It accepts already-compiled `lab.SpecificationRecord` values and treats domain configuration as opaque JSON.
+
+## Implementation status
+
+The accepted design is implemented across three deliberately separate packages:
+
+- `pkg/experimentplan` owns strict data contracts, normalization, validation, canonical digesting, and declared, blocked, or seeded-randomized schedule expansion.
+- `pkg/gojamodules/researchctl/experiment_plan.go` and `pkg/experimentplanjs` own pure JavaScript authoring and loading. Strict JSON decoding rejects unknown policy and specification fields.
+- `pkg/experimentservice` owns bounded admission, fail-fast behavior, identity-based reconciliation, plan artifact persistence, and read-only status projection.
+- `internal/labsqlite.FindPlanRun` supplies durable `(specification ID, replicate index)` lookup without adding mutable plan-state tables.
+- `cmd/researchctl/cmds/experiment_plan.go` exposes validation, explanation, execution, status, and explicit child reruns.
+
+Implementation commits are `83e83b5`, `10dc747`, `1dae2cd`, and `1cba380`. The runnable examples are `examples/lab/experiment-plan.js` and `experiment-plan-project.js`.
 
 ## Existing system orientation
 
@@ -52,7 +79,7 @@ Start in these files:
 
 The laboratory is the durable mechanism. An experiment plan is a declarative request to create laboratory runs; it must not become a second persistence system.
 
-## Proposed contract
+## Implemented contract
 
 ```go
 type ExperimentPlan struct {
@@ -140,7 +167,7 @@ Resume is identity based. It must not infer completion from output filenames. A 
 researchctl experiment validate-plan experiment.js
 researchctl experiment explain-plan experiment.js
 researchctl experiment run-plan experiment.js --project project.js
-researchctl experiment plan-status <plan-id> --project project.js
+researchctl experiment plan-status experiment.js --project project.js
 researchctl experiment rerun <run-id> --reason CODE
 ```
 
@@ -163,14 +190,14 @@ researchctl experiment rerun <run-id> --reason CODE
 
 ## Implementation phases
 
-1. Add data-only plan contracts, strict decoders, canonical JSON, and digest tests.
-2. Add Go-backed JS builders and generated TypeScript declarations.
-3. Add explain output showing cases, factors, replicates, and execution count.
-4. Add deterministic ordering and seeded randomization.
-5. Add bounded scheduler over `Laboratory.Execute`.
-6. Add resume and explicit rerun semantics.
-7. Add plan query/status views.
-8. Delete domain-specific generic loops after their child cutovers.
+1. **Completed:** data-only plan contracts, strict decoders, canonical JSON, and digest tests.
+2. **Completed:** Go-backed JS builders and generated TypeScript declarations.
+3. **Completed:** explain output showing cases, factors, replicates, execution count, digest, and exact order.
+4. **Completed:** declared, blocked, and seeded-randomized deterministic ordering.
+5. **Completed:** bounded admission-controlled scheduler over `Laboratory.Execute`.
+6. **Completed:** terminal-run resume, active-run refusal, and explicit child reruns with reason custody.
+7. **Completed:** read-only desired-versus-existing plan status views.
+8. **Successor cutovers:** remove remaining domain-specific loops only when their owning child tickets migrate to this implemented API.
 
 ## Testing strategy
 
@@ -189,9 +216,17 @@ researchctl experiment rerun <run-id> --reason CODE
 
 Do not begin in RAG. First make six echo/sleep runs appear in `lab runs list` with correct factors and replicate indices. Do not add an experiment-plan database table until query requirements prove it necessary; the plan itself can be a verified canonical artifact linked to laboratory runs. Keep scheduling code outside `internal/labsqlite`: the database enforces custody, while an application service decides what to launch.
 
-## Completion criteria
+## Completion criteria and evidence
 
-A plan with two cases and three replicates executes six runs, resumes without duplicates, randomizes reproducibly, preserves retry attempts, and can be inspected without opening SQLite directly. No domain-specific type appears in the plan package.
+The completion criteria pass:
+
+- `internal/labsqlite/experiment_plan_test.go` executes two cases with three replicates as exactly six runs and seven attempts after one injected retry.
+- Re-execution resumes six terminal identities and creates no duplicate run; a partial two-run schedule resumes exactly two and executes the remaining four.
+- `pkg/experimentplan/plan_test.go` proves stable canonical identity across object key order and reproducible seeded randomization.
+- `pkg/experimentservice/service_test.go` proves bounded concurrency, both fail-fast policies, active-run refusal, and pending/active/terminal status.
+- `pkg/experimentplanjs/loader_test.go` proves pure loading and rejects access to `process`; module tests prove strict policy fields and TypeScript declarations.
+- The real CLI smoke executed six echo-worker runs, reported six terminal runs, resumed all six, and created an explicit child rerun.
+- A source guard finds no RAG, retrieval, embedding, or codesign reference in the three generic plan packages.
 
 ## Technology primer: how Researchctl represents experimental work
 

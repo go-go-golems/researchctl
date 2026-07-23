@@ -336,3 +336,67 @@ The implementation keeps terminal runs immutable. Resume skips terminal desired 
 ### Technical details
 - Lifecycle commit: `10dc7476b5929f67545e7f2e043b83bb71bbaa8f`.
 - Manual smoke used only temporary project/database paths and the bundled echo worker.
+
+## Step 6: Tighten strictness and complete repository validation
+
+This step audited the implementation against the full completion contract rather than relying on focused green tests. It generated and committed package log areas, tightened JavaScript policy/specification decoding so unknown fields cannot disappear during Goja conversion, ran the complete repository test/build/lint/generation suite, and updated the design guide from proposal language to implemented evidence.
+
+The final architecture remains domain neutral. The plan artifact is content-addressed beneath the laboratory artifact root; durable resume and status derive from immutable specification and replicate identities; no second mutable plan-state store was introduced.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 4)
+
+**Assistant interpretation:** Finish all validation and documentation obligations, record every corrective increment, and do not declare completion from partial evidence.
+
+**Inferred user intent:** Leave a production-quality, fully auditable implementation that the next cross-repository integration ticket can consume directly.
+
+**Commit (code):** `1dae2cdfc986a575241a211b6f8d3ffae7a04b54` — `chore: add experiment plan log areas`
+
+**Commit (code):** `1cba3803a75d64a088c4635a6f42337c2cc56976` — `fix: enforce strict JavaScript plan policies`
+
+### What I did
+- Ran `make build`, which generated logcopter areas for all three new packages, and committed them.
+- Replaced Goja `ExportTo` policy decoding with JSON `DisallowUnknownFields` decoding.
+- Added a regression test proving unknown JavaScript ordering fields fail rather than disappear.
+- Ran the complete test suite, race tests for scheduler/SQLite, generation/build, lint, logcopter check, module tidy check, domain-neutral source guard, and diff checks.
+- Updated the design guide with actual package ownership, commits, completion evidence, and implemented phase status.
+
+### Why
+- JavaScript object conversion can silently ignore unknown struct fields unless the JSON boundary is explicitly strict.
+- Generated files must be committed so `make build` is reproducible and leaves no unexplained working-tree output.
+- Completion requires repository-level evidence after the last behavior change.
+
+### What worked
+- `GOWORK=off go test ./... -count=1` passed.
+- `GOWORK=off go test -race ./pkg/experimentservice ./internal/labsqlite -count=1` passed.
+- `make build`, `make lint`, and `make logcopter-check` passed; lint reported zero issues.
+- `GOWORK=off go mod tidy` produced no `go.mod` or `go.sum` change.
+- The domain-neutral guard found no `rag`, `retrieval`, `embedding`, or `codesign` reference in plan core packages.
+
+### What didn't work
+- `make build` initially left three untracked generated `logcopter.go` files. This was expected generator output but would have violated the clean-tree completion criterion. I inspected and committed them in `1dae2cd` before rerunning generation checks.
+- No test, race, build, lint, module, or domain-boundary failure remained after the strict-decoding fix.
+
+### What I learned
+- The Goja builder boundary needs the same strictness as file decoding; otherwise a fluent API can be less safe than a raw JSON DTO.
+- Generated package logging areas are part of repository completeness even when the new packages do not emit logs yet.
+
+### What was tricky to build
+- Strict decoding had to preserve arbitrary domain JSON inside `json.RawMessage` while rejecting unknown fields in Researchctl-owned wrappers. Decoding concrete policy/specification structs with `DisallowUnknownFields` preserves that boundary.
+
+### What warrants a second pair of eyes
+- Review plan digest scope: schedule policy participates in the plan artifact digest, while display names do not participate in specification identity.
+- Review whether a future active-run lease recovery policy belongs in Researchctl or the runner integration ticket.
+
+### What should be done in the future
+- Consume this API from `EXPERIMENT-PLATFORM-SCRAPER-RUNNER`; remove domain-owned loops only after their acceptance fixtures pass.
+
+### Code review instructions
+- Review commits in order: `83e83b5`, `10dc747`, `1dae2cd`, `1cba380`.
+- Start at `pkg/experimentplan/plan.go`, then `pkg/experimentservice/service.go`, then the JS and CLI adapters.
+- Re-run the commands listed under “What worked.”
+
+### Technical details
+- Full validation was run after the final behavior commit.
+- Generated-code check leaves no additional output.

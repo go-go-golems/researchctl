@@ -1,7 +1,7 @@
 ---
 Title: Add generic scriptable experiment plans and lifecycle execution
 Ticket: RESEARCHCTL-EXPERIMENT-PLANS
-Status: active
+Status: complete
 Topics:
     - researchctl
     - experiments
@@ -13,10 +13,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-22T19:25:04.597731518-04:00
+LastUpdated: 2026-07-23T11:02:18.686619697-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Add generic scriptable experiment plans and lifecycle execution
 
