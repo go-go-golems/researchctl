@@ -130,6 +130,12 @@ Interactive go-go-goja and workbench runtimes may still expose direct `codesign.
 
 The runnable `examples/lab/experiment-plan.js` fixture creates two cases with three replicates each. Use `validate-plan` and `explain-plan` before execution, then `plan-status` to inspect desired versus existing runs without opening SQLite directly. Run `researchctl help researchctl-experiment-plans` for the complete workflow.
 
+## Scraper Workflow V3 runner
+
+Researchctl can execute a compiled Scraper Workflow V3 plan as one laboratory attempt through the existing process boundary. The integration preserves exact plan and task-package identities, verified input/output custody, lineage between both durable run IDs, internal Workflow retries, failed external-operation evidence, cancellation, timeout classification, and experiment-plan resume.
+
+The two-case, two-replicate fixture lives in `examples/lab/scraper-workflow-plan.js`. Execute it with `scraper-workflow-runner`, `--runner-name scraper-workflow-runner`, and `--runner-version v1`. Run `researchctl help researchctl-scraper-workflow-runner` for complete staging, execution, evidence, and recovery instructions.
+
 ## External domain workers
 
 `researchctl experiment execute-spec` executes any canonical generic laboratory specification through a worker speaking `researchctl-runner-stdio/v1`. Researchctl validates only the generic identity, artifact, observation, attempt, and run contracts; domain-specific authoring, schemas, capabilities, and help belong to the domain repository.

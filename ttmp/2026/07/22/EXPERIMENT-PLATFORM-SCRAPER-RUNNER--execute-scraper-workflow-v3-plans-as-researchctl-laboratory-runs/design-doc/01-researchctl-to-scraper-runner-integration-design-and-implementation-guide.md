@@ -11,10 +11,20 @@ DocType: design-doc
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: repo://examples/lab/scraper-workflow-plan.js
+      Note: Implemented experiment plan fixture
     - Path: repo://pkg/lab/processrunner/runner.go
-      Note: Existing generic NDJSON runner host
+      Note: |-
+        Existing generic NDJSON runner host
+        Implemented graceful process cancellation
     - Path: repo://pkg/lab/runtime.go
       Note: Attempt request and observation sink boundary
+    - Path: repo://ttmp/2026/07/22/EXPERIMENT-PLATFORM-SCRAPER-RUNNER--execute-scraper-workflow-v3-plans-as-researchctl-laboratory-runs/analysis/01-runner-contract-acceptance-and-boundary-audit.md
+      Note: Acceptance and ownership audit
+    - Path: ws://scraper/cmd/scraper-workflow-runner/main.go
+      Note: Implemented integration executable
+    - Path: ws://scraper/pkg/researchrunner/types.go
+      Note: Implemented versioned portable contract
     - Path: ws://scraper/pkg/workflowv3/external_operation.go
       Note: Durable side-effect evidence
     - Path: ws://scraper/pkg/workflowv3runtime/engine.go
@@ -27,6 +37,7 @@ WhenToUse: Use after reading the convergence umbrella and before integrating RAG
 ---
 
 
+
 # Researchctl to Scraper runner integration design and implementation guide
 
 ## Program context
@@ -35,9 +46,19 @@ This is the integration child of **EXPERIMENT-PLATFORM-CONVERGENCE**. Siblings a
 
 ## Executive summary
 
-Researchctl already launches external workers through `researchctl-runner-stdio/v1`. Scraper Workflow V3 already executes durable plans. This ticket connects those stable concepts without making either repository import the other's internals. A small `scraper-workflow-runner` process receives a Researchctl attempt request, submits one Workflow V3 run, streams bounded observations, and closes the attempt after the workflow becomes terminal.
+Researchctl launches external workers through `researchctl-runner-stdio/v1`, and Scraper Workflow V3 executes durable plans. The implemented `scraper-workflow-runner` connects those stable concepts without either repository importing the other's internals. It receives one Researchctl attempt request, strictly validates a portable execution contract and exact custody identities, submits one Workflow V3 run, emits bounded observations, copies verified outputs and operation evidence, and closes the attempt after the workflow becomes terminal.
 
-The first fixture is deliberately not RAG. It uses deterministic tasks, a map, an induced retry, one admitted failed external operation, and a final artifact. This establishes that the architecture can later support RAG, web scraping, simulation, or laboratory automation.
+The first fixture is deliberately not RAG. Two deterministic JavaScript tasks induce one retry, retain one failed and one successful external operation, and publish a final artifact. Map/reduce behavior remains wholly inside Workflow V3 and does not need bridge-specific scheduling code. A two-case, two-replicate Researchctl plan proves concurrent generic orchestration, runner crash retry, timeout cancellation, and identity-based resume.
+
+## Implementation status
+
+- Scraper `pkg/researchrunner` owns `scraper-workflow-execution/v1`, input/catalog verification, opaque lineage, status mapping, observation projection, artifact export, and bounded cancellation.
+- Scraper `cmd/scraper-workflow-runner` is the production executable; `workflow researchctl-config` creates portable domain configs through pure authoring.
+- `pkg/taskpackages/researchfixture` supplies exact deterministic retry and operation evidence.
+- Researchctl's generic `pkg/lab/processrunner` now interrupts before forced termination and exposes `--runner-cancel-grace`; no Scraper-specific runtime package entered Researchctl.
+- `examples/lab/scraper-workflow-plan.js` schedules two cases and two replicates. The ticket smoke recompiles the Scraper contract, detects drift, kills one runner after submission, validates retry/evidence custody, resumes all four runs, and proves timeout cancellation.
+
+Implementation commits are Scraper `917e5b6` and Researchctl `e9fd199`.
 
 ## Existing APIs
 
@@ -66,9 +87,11 @@ The Researchctl specification has a generic domain identity:
   "domain": "scraper-workflow",
   "domainSchemaVersion": "scraper-workflow-execution/v1",
   "domainConfig": {
-    "workflowPlan": { "schema": "scraper-workflow-plan/v3" },
+    "schemaVersion": "scraper-workflow-execution/v1",
+    "plan": { "schema": "scraper-workflow-plan/v3" },
     "inputBindings": {},
-    "taskCatalog": { "digest": "sha256:..." }
+    "taskCatalog": { "digest": "sha256:...", "packages": [] },
+    "observation": { "exportOutputs": true, "exportExternalOperations": true }
   }
 }
 ```
@@ -170,14 +193,14 @@ Researchctl's process runner already checks secret canaries. The Scraper runner 
 
 ## Implementation phases
 
-1. Define `scraper-workflow-execution/v1` as a strict data contract.
-2. Implement runner handshake and fixture-domain capability advertisement.
-3. Stage verified inputs and submit a deterministic Workflow V3 plan.
-4. Add terminal waiting, cancellation, and status mapping.
-5. Add bounded event and artifact export.
-6. Integrate `SCRAPER-WORKFLOW-OBSERVATIONS` projections.
-7. Add a Researchctl fixture experiment plan with multiple replicates.
-8. Document operator commands and delete ad-hoc import code used only by the fixture.
+1. **Completed:** strict `scraper-workflow-execution/v1` data contract.
+2. **Completed:** runner handshake and domain capability advertisement.
+3. **Completed:** double-verified input staging and deterministic Workflow V3 submission.
+4. **Completed:** terminal waiting, graceful cancellation, timeout classification, and status mapping.
+5. **Completed:** bounded lineage, metrics, sanitized traces, verified output, and canonical operation-ledger export.
+6. **Completed baseline:** retry and external-operation projections use existing authoritative Workflow records; richer canonical observation vocabulary remains owned by `SCRAPER-WORKFLOW-OBSERVATIONS`.
+7. **Completed:** two-case, two-replicate Researchctl fixture with concurrency and resume.
+8. **Completed:** operator/help documentation and generated contract fixtures; no post-hoc importer exists.
 
 ## Test matrix
 
@@ -198,9 +221,9 @@ Researchctl's process runner already checks secret canaries. The Scraper runner 
 
 First run Researchctl's `pkg/lab/processrunner` echo fixture. Then run a Workflow V3 integration test directly. Only after both are understood should you implement the bridge process. Keep the first workflow task catalog in a test fixture package, not in RAG. Compare the final Researchctl run export with the Scraper terminal snapshot and assert every identity relation.
 
-## Completion criteria
+## Completion criteria and evidence
 
-A generic Researchctl plan executes a non-RAG Workflow V3 fixture through the external runner, retains retries and failed operations, copies verified outputs, resumes safely, and requires no post-hoc import.
+The completion criteria pass. The ticket smoke executes four non-RAG Workflow V3 runs through the external runner, each retaining one internal retry, one failed and one successful operation, five metrics, and three verified artifacts. A process killed after `workflow.submitted` causes one honest Researchctl retry and a distinct fifth Workflow run. Re-execution resumes all four experiment identities with zero runner launches. A timed-out Researchctl attempt records closed timeout classification and leaves its subordinate Workflow durably canceled. Freshly generated Scraper execution bytes match the config embedded in the Researchctl plan, and no post-hoc importer or shared database is involved.
 
 ## Technology primer: two durable systems, one execution
 
@@ -285,35 +308,32 @@ type TaskCatalogRef struct {
 
 Do not put a Go plugin path, executable path, database path, or secret environment value in the canonical envelope. Host configuration resolves the catalog implementation and storage locations. The catalog digest proves that the host implementation matches the plan's required semantics.
 
-## Suggested integration package layout
+## Implemented integration package layout
 
-Researchctl changes should remain limited to generic runner configuration and tests. Scraper can own:
+Researchctl changes remain generic runner configuration and tests. Scraper owns:
 
 ```text
-cmd/scraper-workflow-runner/
-  main.go
-  protocol.go
-  config.go
-
+cmd/scraper-workflow-runner/main.go
 pkg/researchrunner/
-  request.go       strict workflow execution decoding
-  runner.go        submit, wait, project, emit
-  lineage.go       identity event and export metadata
-  cancellation.go
-  runner_test.go
+  types.go       data-only protocol and execution contract
+  runner.go      validate, submit, wait, cancel, project, emit
+  runner_test.go strictness, custody, failure, privacy, cancellation
+pkg/taskpackages/researchfixture/
 ```
 
-If protocol types are currently internal to Researchctl, extract a tiny data-only public package rather than importing CLI code.
+The process boundary intentionally duplicates the small data-only wire shape. Strict decoders plus a cross-repository freshly generated contract comparison detect drift without coupling Go module release cycles.
 
-## First implementation exercise
+## Implemented acceptance fixture
 
-Build a three-node fixture:
+The bridge acceptance fixture is intentionally minimal:
 
 ```text
-input -> map uppercase -> flaky checksum -> publish
+input -> transform + host operation -> publish
+                   | first attempt: failed operation + retryable task failure
+                   | second attempt: successful operation + transformed artifact
 ```
 
-The checksum task fails on its first attempt using durable fixture state, then succeeds. A simulated external operation fails once and is closed. The publish task writes a small JSON artifact. This single workflow exercises dependencies, map expansion, retry, operation custody, artifacts, and terminal projection without network or provider variability.
+The transform task fails on its first attempt using the immutable attempt number and succeeds on its second. Both external operations close durably. The publish task writes a small JSON artifact. This workflow exercises dependencies, retry, operation custody, artifacts, and terminal projection without network or provider variability. Existing Workflow V3 suites continue to prove map/reduce independently because the bridge treats every canonical plan as opaque data.
 
 Expected Researchctl evidence:
 

@@ -10,13 +10,24 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://examples/lab/scraper-workflow-plan.js
+      Note: Two-case two-replicate acceptance plan (commit e9fd199)
+    - Path: repo://pkg/lab/processrunner/runner.go
+      Note: Graceful child interruption (commit e9fd199)
+    - Path: repo://ttmp/2026/07/22/EXPERIMENT-PLATFORM-SCRAPER-RUNNER--execute-scraper-workflow-v3-plans-as-researchctl-laboratory-runs/scripts/01-smoke-scraper-workflow-runner.sh
+      Note: Cross-repository crash retry resume and timeout smoke
+    - Path: ws://scraper/pkg/researchrunner/runner.go
+      Note: Strict bridge and observation projection (commit 917e5b6)
+    - Path: ws://scraper/pkg/taskpackages/researchfixture/package.go
+      Note: Deterministic retry and failed-operation package (commit 917e5b6)
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-07-22T19:25:20.556843564-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Investigation diary
 
@@ -174,3 +185,78 @@ The ticket passed docmgr validation and its guide was included in the ordered te
 
 ### Technical details
 - Remote destination: `/ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE`.
+
+## Step 4: Implement the versioned bridge and prove the first cross-repository matrix
+
+This step implemented the canonical process bridge rather than linking either repository's Go internals. Scraper now owns a strict `scraper-workflow-execution/v1` decoder, exact task-package verification, duplicate input digest verification, subordinate Workflow execution, sanitized observation projection, verified output copying, external-operation export, and cancellation. Researchctl continues to use its generic process runner and laboratory; its only runtime change is a graceful interrupt window before forced child termination.
+
+The deterministic acceptance package intentionally performs one failed external operation and one retry before publishing its output. A two-case, two-replicate Researchctl plan proved that this internal recovery remains one Researchctl attempt, while a runner killed after `workflow.submitted` causes an honest second Researchctl attempt and a distinct fifth Workflow run.
+
+### Prompt Context
+
+**User prompt (verbatim):** "next phase"
+
+**Assistant interpretation:** Implement `EXPERIMENT-PLATFORM-SCRAPER-RUNNER`, the next dependency-ordered convergence phase, completely across both repositories.
+
+**Inferred user intent:** Establish the first production-quality domain-neutral connection between experiment custody and durable workflow execution before RAG-specific lowering begins.
+
+**Commit (Scraper):** `917e5b661d562a7b76d27b75f03f059b4ae2f10e` — `feat: add Researchctl Workflow V3 runner`
+
+**Commit (Researchctl):** `e9fd1994dc5f66b0d684e78fdadf7b3917e72f0c` — `feat: integrate graceful external workflow runners`
+
+### What I did
+- Added the `scraper-workflow-runner` executable and strict local wire types for `researchctl-runner-stdio/v1`.
+- Added `WorkflowExecution`, exact package identities, input selectors, observation policy, lineage, closed errors, terminal mapping, and bounded export logic.
+- Added a versioned `research-runner-fixture` package with two JavaScript tasks and a host-owned external-operation module.
+- Added `workflow researchctl-config` to compile a pure Workflow V3 script and bindings into a portable domain config.
+- Added unit tests for success, internal retry, failed operation, permanent failure, input/catalog mismatch, secret non-disclosure, cancellation fencing, and strict unknown fields.
+- Changed Researchctl's process runner to interrupt workers before `WaitDelay` forces termination and exposed `--runner-cancel-grace` on external execution and plan commands.
+- Added a two-case, two-replicate Researchctl project/plan and a cross-repository smoke script.
+
+### Why
+- A package import would couple release cycles and tempt either database to become the other's source of truth.
+- Researchctl cancellation previously killed a child immediately, giving the child no opportunity to fence subordinate durable work.
+- Exact plan, catalog, package, bundle, input, and output identities are required before copied observations can be trusted.
+
+### What worked
+- Four desired plan runs completed with five metrics and three verified artifacts each.
+- Every Workflow run recorded one internal retry, two admitted external operations, one failed operation, and one successful operation.
+- Re-running the same plan resumed all four identities and executed zero runners.
+- The cross smoke's post-submission crash produced exactly one Researchctl run with two attempts and five total Workflow databases.
+- A 300 ms Researchctl timeout interrupted the runner, which left the subordinate Workflow durably `canceled`; Researchctl recorded a closed `timeout` failure kind.
+
+### What didn't work
+- The first fixture attempt set `ExternalOperationCompletion.CompletedAt`, but completion time is store-owned. Workflow converted the resulting host error into `WORKFLOW_TASK_EXECUTION`. Removing the caller-owned timestamp fixed the boundary.
+- The publish task initially shared one CommonJS file whose top level imported `fixture:operation`. The publish task did not declare that authority, so runtime loading failed with `GoError: Invalid module`. Splitting transform and publish into separate bundle files preserved least authority and fixed execution.
+- The first Researchctl example used unsupported `ordering.blockFactors`; strict JavaScript policy decoding correctly rejected it with `json: unknown field "blockFactors"`. Blocked ordering is round-robin in the implemented contract, so the invalid field was removed.
+- The first timeout assertion expected a terminal status named `timed-out`. Researchctl intentionally stores status `failed` with terminal payload `kind: timeout`; the smoke now checks both the generic status and the closed classification.
+- The first crash smoke exited before starting Scraper and proved only a launch failure. It was replaced with a proxy that forwards `hello` and `workflow.submitted`, kills the real runner, and then allows the Researchctl retry to start a new subordinate run.
+
+### What I learned
+- A task bundle file's top-level imports are part of every export's authority, even if one function never calls the imported module.
+- Cancellation correctness requires two layers: Researchctl must grant process grace, and Scraper must use a non-canceled cleanup context to persist workflow cancellation.
+- Cross-repository contract drift can be tested without imports by freshly compiling Scraper's domain config and comparing it to the config embedded in Researchctl's pure plan.
+
+### What was tricky to build
+- The runner must emit useful retry and operation evidence without forwarding arbitrary task messages. It exports closed class/code fields, integer aggregates, canonical operation JSONL, and explicitly selected artifacts only.
+- A runner crash after submission creates honest duplicate work on retry. Opaque IDs include the Researchctl attempt ID so each subordinate database and run remains distinct and auditable.
+- The process runner's normal frame sink uses the attempt context, but cancellation cleanup cannot. Scraper performs its cancellation transaction with a bounded background context before exiting nonzero.
+
+### What warrants a second pair of eyes
+- Review the duplicated data-only protocol structs against Researchctl's wire fixture and the strict drift smoke.
+- Review whether future catalogs need a signed package manifest in addition to exact package/bundle digests.
+- Review the initial no-adoption decision: later attempts never reconnect to earlier Workflow runs.
+
+### What should be done in the future
+- Add canonical Workflow observation semantics in `SCRAPER-WORKFLOW-OBSERVATIONS` without changing the process boundary.
+- RAG lowering should produce this portable execution envelope rather than importing runner internals.
+
+### Code review instructions
+- In Scraper, start with `pkg/researchrunner/runner.go`, then `pkg/taskpackages/researchfixture` and `pkg/workflowv3product/fixture_module.go`.
+- In Researchctl, review `pkg/lab/processrunner/runner.go` and the example plan.
+- Run the ticket's `scripts/01-smoke-scraper-workflow-runner.sh`.
+
+### Technical details
+- Runner identity: `scraper-workflow-runner@v1`.
+- Domain: `scraper-workflow` / `scraper-workflow-execution/v1`.
+- Successful fixture evidence: one output artifact plus external-operation JSONL and manifest.

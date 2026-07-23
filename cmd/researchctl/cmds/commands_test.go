@@ -311,6 +311,18 @@ func TestExperimentPlanRunnerExposesCancellationGrace(t *testing.T) {
 	}
 }
 
+func TestHelpLoadsScraperWorkflowRunnerGuide(t *testing.T) {
+	out, err := execute("help", "researchctl-scraper-workflow-runner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"Run Scraper Workflow V3 experiments", "workflow.retries", "runner-cancel-grace"} {
+		if !strings.Contains(out, expected) {
+			t.Fatalf("runner guide is missing %q:\n%s", expected, out)
+		}
+	}
+}
+
 func TestExperimentLegacyRunSweepAndScaffoldCommandsAreAbsent(t *testing.T) {
 	out, err := execute("experiment", "--help")
 	if err != nil {

@@ -17,3 +17,12 @@ Created and expanded the cross-linked textbook-style intern design and implement
 ## 2026-07-22
 
 Published the expanded intern guide in the Scriptable Experiment Platform Intern Guides reMarkable bundle at /ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE
+
+## 2026-07-23
+
+Step 4: implemented strict Scraper Workflow V3 runner graceful Researchctl cancellation and four-run cross-repository acceptance (Scraper 917e5b6; Researchctl e9fd199)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/lab/processrunner/runner.go — Graceful host cancellation
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/scraper/pkg/researchrunner/runner.go — Runner implementation
