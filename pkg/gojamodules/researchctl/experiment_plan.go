@@ -1,8 +1,10 @@
 package researchctl
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/dop251/goja"
 	"github.com/go-go-golems/researchctl/pkg/experimentplan"
@@ -53,16 +55,16 @@ func (m *moduleRuntime) experimentPlanBuilder(plan *experimentplan.ExperimentPla
 	})
 	m.mustSet(object, "ordering", func(value goja.Value) (*goja.Object, error) {
 		var policy experimentplan.OrderingPolicy
-		if err := m.vm.ExportTo(value, &policy); err != nil {
-			return nil, err
+		if err := m.decodeStrict(value, &policy); err != nil {
+			return nil, fmt.Errorf("ordering: %w", err)
 		}
 		plan.Ordering = policy
 		return object, nil
 	})
 	m.mustSet(object, "execution", func(value goja.Value) (*goja.Object, error) {
 		var policy experimentplan.ExecutionPolicy
-		if err := m.vm.ExportTo(value, &policy); err != nil {
-			return nil, err
+		if err := m.decodeStrict(value, &policy); err != nil {
+			return nil, fmt.Errorf("execution: %w", err)
 		}
 		if policy.MaxConcurrent == 0 {
 			policy.MaxConcurrent = 1
@@ -104,7 +106,7 @@ func (m *moduleRuntime) experimentCaseBuilder(current *experimentplan.Experiment
 			return nil, err
 		}
 		var specification lab.SpecificationRecord
-		if err := json.Unmarshal(payload, &specification); err != nil {
+		if err := decodeStrictBytes(payload, &specification); err != nil {
 			return nil, fmt.Errorf("decode experiment specification: %w", err)
 		}
 		current.Specification = specification
@@ -152,6 +154,30 @@ func (m *moduleRuntime) builderValue(value goja.Value) (goja.Value, error) {
 		}
 	}
 	return value, nil
+}
+
+func (m *moduleRuntime) decodeStrict(value goja.Value, target any) error {
+	payload, err := m.stringify(value)
+	if err != nil {
+		return err
+	}
+	return decodeStrictBytes(payload, target)
+}
+
+func decodeStrictBytes(payload []byte, target any) error {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(target); err != nil {
+		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		if err == nil {
+			return fmt.Errorf("multiple JSON values")
+		}
+		return err
+	}
+	return nil
 }
 
 func (m *moduleRuntime) stringify(value goja.Value) ([]byte, error) {

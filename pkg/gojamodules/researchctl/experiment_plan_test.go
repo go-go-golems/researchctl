@@ -3,6 +3,7 @@ package researchctl
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/dop251/goja"
@@ -66,5 +67,25 @@ research.experimentPlan("js-plan", plan => plan
 	}
 	if _, _, err := experimentplan.Canonical(*plan); err != nil {
 		t.Fatalf("canonicalize: %v", err)
+	}
+}
+
+func TestExperimentPlanBuilderRejectsUnknownPolicyFields(t *testing.T) {
+	ctx := context.Background()
+	factory, err := engine.NewRuntimeFactoryBuilder().UseModuleMiddleware(engine.MiddlewareOnly("researchctl")).Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime, err := factory.NewRuntime(engine.WithStartupContext(ctx), engine.WithLifetimeContext(ctx))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = runtime.Close(context.Background()) }()
+	_, err = runtime.Owner.Call(ctx, "experiment-plan-strict-test", func(_ context.Context, vm *goja.Runtime) (any, error) {
+		_, runErr := vm.RunString(`require("researchctl").experimentPlan("strict", p => p.ordering({strategy: "declared", typo: true}))`)
+		return nil, runErr
+	})
+	if err == nil || !strings.Contains(err.Error(), "unknown field") {
+		t.Fatalf("expected strict policy error, got %v", err)
 	}
 }
