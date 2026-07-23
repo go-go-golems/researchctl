@@ -307,6 +307,7 @@ The ticket remains intentionally small in ownership despite broad evidence: rich
 
 ### What didn't work
 - The first Scraper help test asserted the literal metric key `workflow.external_operations.failed`, but the guide described the concept rather than listing that key. It failed despite correct help. The assertion now uses the stable operator phrase `external-operation counts`; exact metric names remain covered by contract tests.
+- The final shell help smoke piped Go's `flag` output directly into `grep -q` under `pipefail`. Once grep found its match it closed the pipe, the runner help process exited with SIGPIPE (`141`), and the audit command failed despite correct output. Capturing each complete help response before searching removed the pipeline artifact; all command/help smokes then passed.
 
 ### What I learned
 - Contract drift tests should compare canonical generated data; operator documentation tests should assert user-facing concepts.
