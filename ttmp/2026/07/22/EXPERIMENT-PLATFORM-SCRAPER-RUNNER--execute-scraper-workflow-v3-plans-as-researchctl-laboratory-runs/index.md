@@ -1,7 +1,7 @@
 ---
 Title: Execute Scraper Workflow V3 plans as Researchctl laboratory runs
 Ticket: EXPERIMENT-PLATFORM-SCRAPER-RUNNER
-Status: active
+Status: complete
 Topics:
     - researchctl
     - experiments
@@ -13,10 +13,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-22T19:25:04.711614441-04:00
+LastUpdated: 2026-07-23T12:44:01.28055088-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Execute Scraper Workflow V3 plans as Researchctl laboratory runs
 
