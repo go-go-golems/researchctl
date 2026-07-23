@@ -11,10 +11,18 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: repo://README.md
+      Note: Public command and plan overview (commit 10dc747)
     - Path: repo://cmd/researchctl/cmds/experiment_plan.go
-      Note: Public plan CLI (commit 83e83b5)
+      Note: |-
+        Public plan CLI (commit 83e83b5)
+        Complete plan commands and explicit child rerun (commit 10dc747)
+    - Path: repo://cmd/researchctl/doc/experiment-plans.md
+      Note: Embedded operator tutorial and troubleshooting (commit 10dc747)
     - Path: repo://internal/labsqlite/experiment_plan_test.go
-      Note: Six-run retry and resume integration proof (commit 83e83b5)
+      Note: |-
+        Six-run retry and resume integration proof (commit 83e83b5)
+        Partial resume and retry-versus-replicate proofs (commit 10dc747)
     - Path: repo://pkg/experimentplan/plan.go
       Note: Canonical validation normalization identity and ordering (commit 83e83b5)
     - Path: repo://pkg/experimentplanjs/loader.go
@@ -29,6 +37,7 @@ LastUpdated: 2026-07-22T19:25:19.870979457-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 # Investigation diary
@@ -265,3 +274,65 @@ The fail-fast fixture used a nondeterministic goroutine call counter, so the fif
 - Code commit: `83e83b592248bd4cc30cd3fdb1a90614a3f41606`.
 - Focused validation: `GOWORK=off go test ./pkg/experimentplan ./pkg/experimentservice ./pkg/experimentplanjs ./pkg/gojamodules/researchctl ./internal/labsqlite ./cmd/researchctl/cmds -count=1`.
 - Focused lint: zero issues.
+
+## Step 5: Complete lifecycle commands, recovery semantics, and operator documentation
+
+This step completed the operator-facing lifecycle around the plan core. It added explicit child reruns, partial-completion reconciliation tests, active-run refusal, fail-fast and continue-on-error tests, a runnable CLI help tutorial, and a real six-run process-worker smoke test.
+
+The implementation keeps terminal runs immutable. Resume skips terminal desired identities; an active identity stops execution and requires recovery; an intentional rerun creates a child run with a new replicate index and records the parent and operator reason in the immutable attempt environment.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 4)
+
+**Assistant interpretation:** Continue through the complete accepted lifecycle, document it for operators, verify real command behavior, and commit a second focused increment.
+
+**Inferred user intent:** Deliver a usable experiment product rather than stopping after internal packages pass unit tests.
+
+**Commit (code):** `10dc7476b5929f67545e7f2e043b83bb71bbaa8f` — `feat: complete experiment plan lifecycle`
+
+### What I did
+- Added `experiment rerun <run-id> --reason <code>` with parent-run linkage and reason custody.
+- Added service tests for fail-fast false, fail-fast true, bounded concurrency, active-run refusal, and status projections.
+- Added an SQLite partial-completion test: two pre-existing desired runs resume while four missing runs execute.
+- Added CLI validation/explanation/help tests and rerun-environment custody tests.
+- Added `researchctl help researchctl-experiment-plans` and README command/reference documentation.
+- Built `researchctl` and the echo worker, initialized a temporary laboratory, validated and explained the example, executed six runs, inspected six terminal runs, resumed six without execution, and created one explicit child rerun.
+
+### Why
+- Resume behavior must be demonstrated against durable SQLite identities, not only fake in-memory state.
+- Operators need a deliberate route for repeating terminal work without mutating prior scientific evidence.
+- The new commands need embedded help that explains replicate-versus-attempt semantics and recovery failures.
+
+### What worked
+- The real smoke produced plan digest `sha256:99ae17a9a60b1ebdd87d3cf3d3951f9970a75d2e19c06d671ce659b3a0392eb1`.
+- First execution reported `executed: 6`; status reported `terminal: 6`; second execution reported `resumed: 6` and `executed: 0`.
+- The explicit rerun succeeded and its exported run carried the original `parentRunId`.
+- Focused tests, race tests for the scheduler/SQLite integration, and focused lint passed.
+
+### What didn't work
+- N/A in this increment. The earlier fail-fast and Goja serialization failures were resolved before this lifecycle commit.
+
+### What I learned
+- A child rerun can preserve immutable parent evidence using the existing `parent_run_id` and automatic next replicate index; the required reason belongs in operational attempt environment rather than canonical scientific identity.
+- A read-only `plan-status` can derive the complete view from the plan plus existing specification/replicate identities; no mutable plan-status table is required.
+
+### What was tricky to build
+- The rerun runner must derive its supported domain/version from the stored parent specification, not trust new operator flags for scientific identity.
+- A partial plan and a later full plan have different plan digests but still reconcile shared desired runs correctly because resume keys are specification identity plus replicate index.
+
+### What warrants a second pair of eyes
+- Review whether child reruns should eventually be excluded from default statistical samples through an explicit analysis policy.
+- Review the current active-run policy, which refuses all automatic recovery rather than inspecting leases.
+
+### What should be done in the future
+- Run full repository validation, inspect generated outputs and module tidiness, finish ticket bookkeeping, and perform the completion audit.
+
+### Code review instructions
+- Review `NewExperimentRerunCommand`, `rerunEnvironment`, and the new embedded help page.
+- Run `go test -race ./pkg/experimentservice ./internal/labsqlite -count=1`.
+- Follow the exact smoke commands in `researchctl help researchctl-experiment-plans`.
+
+### Technical details
+- Lifecycle commit: `10dc7476b5929f67545e7f2e043b83bb71bbaa8f`.
+- Manual smoke used only temporary project/database paths and the bundled echo worker.

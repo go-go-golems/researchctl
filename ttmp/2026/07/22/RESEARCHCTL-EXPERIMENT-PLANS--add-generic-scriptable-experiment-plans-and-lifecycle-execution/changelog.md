@@ -26,3 +26,12 @@ Step 4: implemented canonical plan contracts JS authoring deterministic schedule
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/experimentplan/plan.go — Canonical plan core
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/experimentservice/service.go — Plan execution service
+
+## 2026-07-22
+
+Step 5: completed lifecycle rerun recovery tests embedded help and six-run process-worker smoke (commit 10dc747)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/cmds/experiment_plan.go — Plan lifecycle CLI
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/cmd/researchctl/doc/experiment-plans.md — Operator guide
