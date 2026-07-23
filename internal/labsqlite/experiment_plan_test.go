@@ -1,0 +1,79 @@
+package labsqlite
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/go-go-golems/researchctl/pkg/codesign/labrunner"
+	"github.com/go-go-golems/researchctl/pkg/experimentplan"
+	"github.com/go-go-golems/researchctl/pkg/experimentservice"
+	"github.com/go-go-golems/researchctl/pkg/lab"
+)
+
+func TestExperimentPlanExecutesSixRunsPreservesRetriesAndResumes(t *testing.T) {
+	laboratory, store, base := newCodesignLaboratory(t)
+	defer func() { _ = store.Close() }()
+	plan := experimentplan.ExperimentPlan{SchemaVersion: experimentplan.SchemaVersion, ID: "sqlite-six-run-plan", ExperimentID: "EXP-001", Ordering: experimentplan.OrderingPolicy{Strategy: experimentplan.OrderingBlocked}, Execution: experimentplan.ExecutionPolicy{MaxConcurrent: 2}, Cases: []experimentplan.ExperimentCase{
+		planCase(t, base, "short", 10),
+		planCase(t, base, "long", 50),
+	}}
+	runner := &failFirstRunner{delegate: labrunner.New()}
+	result, err := experimentservice.Execute(context.Background(), laboratory, "PRJ-EXECUTION", plan, runner, experimentservice.Options{MaxAttempts: 2, Environment: labrunner.Environment()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Scheduled != 6 || result.Executed != 6 || result.Resumed != 0 || result.Failed != 0 {
+		t.Fatalf("unexpected first execution: %+v", result)
+	}
+	attempts := 0
+	for _, item := range result.Items {
+		attempts += item.AttemptCount
+		if item.Status != "succeeded" || item.RunID == "" {
+			t.Fatalf("run did not succeed: %+v", item)
+		}
+	}
+	if attempts != 7 {
+		t.Fatalf("retry was counted as a replicate or lost: got %d attempts for 6 runs", attempts)
+	}
+	if _, err := os.Stat(filepath.Join(store.ArtifactRoot(), filepath.FromSlash(result.PlanArtifact))); err != nil {
+		t.Fatalf("canonical plan artifact missing: %v", err)
+	}
+
+	resumed, err := experimentservice.Execute(context.Background(), laboratory, "PRJ-EXECUTION", plan, labrunner.New(), experimentservice.Options{MaxAttempts: 1, Environment: labrunner.Environment()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resumed.Executed != 0 || resumed.Resumed != 6 {
+		t.Fatalf("resume created duplicate runs: %+v", resumed)
+	}
+	runs, err := store.ListRuns(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 6 {
+		t.Fatalf("got %d laboratory runs, want 6", len(runs))
+	}
+	status, err := experimentservice.Inspect(context.Background(), laboratory, "PRJ-EXECUTION", plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Terminal != 6 || status.Pending != 0 || status.Active != 0 {
+		t.Fatalf("unexpected plan status: %+v", status)
+	}
+}
+
+func planCase(t *testing.T, base lab.SpecificationRecord, id string, delay int) experimentplan.ExperimentCase {
+	t.Helper()
+	factors, err := json.Marshal(map[string]any{"delayMs": delay})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base.ID = ""
+	base.IdentityScheme = ""
+	base.DisplayName = "codesign " + id
+	base.CanonicalIdentity.Factors = factors
+	return experimentplan.ExperimentCase{ID: id, Specification: base, Factors: factors, Replicates: 3}
+}

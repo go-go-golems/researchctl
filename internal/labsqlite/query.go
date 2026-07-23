@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/go-go-golems/researchctl/pkg/experimentplan"
 	"github.com/go-go-golems/researchctl/pkg/lab"
 )
 
@@ -46,6 +47,27 @@ type RunListItem struct {
 	EvaluationStatus string `json:"evaluationStatus" yaml:"evaluationStatus"`
 	CreatedAt        string `json:"createdAt" yaml:"createdAt"`
 	AttemptCount     int    `json:"attemptCount" yaml:"attemptCount"`
+}
+
+func (s *Store) FindPlanRun(ctx context.Context, specificationID string, replicateIndex int64) (*experimentplan.ExistingRun, error) {
+	var result experimentplan.ExistingRun
+	err := s.db.QueryRowContext(ctx, `
+SELECT r.id,r.specification_id,r.replicate_index,l.project_id,l.experiment_id,
+       COALESCE(rs.status,'active'),
+       (SELECT COUNT(*) FROM lab_run_attempts a WHERE a.run_id=r.id)
+FROM lab_runs r
+JOIN project_experiment_runs l ON l.run_id=r.id
+LEFT JOIN lab_run_summaries rs ON rs.run_id=r.id
+WHERE r.specification_id=? AND r.replicate_index=?`, specificationID, replicateIndex).Scan(
+		&result.RunID, &result.SpecificationID, &result.ReplicateIndex, &result.ProjectID, &result.ExperimentID, &result.Status, &result.AttemptCount,
+	)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
 }
 
 func (s *Store) ListRuns(ctx context.Context) ([]RunListItem, error) {

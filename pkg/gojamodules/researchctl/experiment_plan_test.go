@@ -1,0 +1,70 @@
+package researchctl
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/dop251/goja"
+	"github.com/go-go-golems/go-go-goja/pkg/engine"
+	"github.com/go-go-golems/researchctl/pkg/experimentplan"
+)
+
+func TestExperimentPlanBuilderIsPureAndCanonical(t *testing.T) {
+	ctx := context.Background()
+	factory, err := engine.NewRuntimeFactoryBuilder().UseModuleMiddleware(engine.MiddlewareOnly("researchctl")).Build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime, err := factory.NewRuntime(engine.WithStartupContext(ctx), engine.WithLifetimeContext(ctx))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = runtime.Close(context.Background()) }()
+	result, err := runtime.Owner.Call(ctx, "experiment-plan-test", func(_ context.Context, vm *goja.Runtime) (any, error) {
+		value, runErr := vm.RunString(`
+const research = require("researchctl");
+const identity = (delay) => ({
+  identityScheme: "researchctl-execution-identity/v1",
+  canonicalIdentity: {
+    schemaVersion: "researchctl-execution-spec/v1",
+    identityScheme: "researchctl-execution-identity/v1",
+    domain: "fixture",
+    domainSchemaVersion: "fixture/v1",
+    inputs: [],
+    domainConfig: { operation: "sleep", delayMs: delay },
+    requestedMeasures: [],
+    factors: {}
+  },
+  displayName: "sleep " + delay
+});
+research.experimentPlan("js-plan", plan => plan
+  .experiment("EXP-1")
+  .case("short", value => value.specification(identity(10)).factors({delayMs: 10}).replicates(2))
+  .case("long", value => value.specification(identity(20)).factors({delayMs: 20}).replicates(2))
+  .ordering({strategy: "randomized", seed: 42})
+  .execution({maxConcurrent: 2, failFast: false})
+).toSpec();`)
+		if runErr != nil {
+			return nil, runErr
+		}
+		return value.Export(), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := experimentplan.DecodeBytes(payload)
+	if err != nil {
+		t.Fatalf("decode %T: %v", result, err)
+	}
+	if plan.ID != "js-plan" || len(plan.Cases) != 2 || plan.Cases[0].Replicates != 2 {
+		t.Fatalf("unexpected plan: %+v", plan)
+	}
+	if _, _, err := experimentplan.Canonical(*plan); err != nil {
+		t.Fatalf("canonicalize: %v", err)
+	}
+}

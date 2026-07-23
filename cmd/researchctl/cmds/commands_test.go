@@ -28,7 +28,7 @@ func TestExperimentDoesNotRegisterRetiredDomainCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := map[string]bool{"run": true, "execute-spec": true, "import-run": true}
+	expected := map[string]bool{"run": true, "execute-spec": true, "validate-plan": true, "explain-plan": true, "run-plan": true, "plan-status": true, "import-run": true}
 	for _, command := range experiment.Commands() {
 		if !expected[command.Name()] {
 			t.Fatalf("unexpected domain-specific experiment command %q", command.Name())
