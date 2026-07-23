@@ -22,8 +22,8 @@ func TestVerifiedInputResolverVerifiesFileAndPreservesLogicalInput(t *testing.T)
 	}
 	size := int64(len(data))
 	resolved, err := (VerifiedInputResolver{}).Resolve(context.Background(), root, []lab.ArtifactRef{
-		{Role: "file", Kind: "json", URI: "inputs/value.json", Digest: lab.DigestBytes(data), SizeBytes: &size},
-		{Role: "logical", Kind: "model", ID: "model-v1", Digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{Role: "input", Kind: "json", URI: "inputs/value.json", Digest: lab.DigestBytes(data), SizeBytes: &size},
+		{Role: "input", Kind: "model", ID: "model-v1", Digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +59,7 @@ func TestVerifiedInputResolverRejectsCorruptionTraversalSymlinkCatalogAndDuplica
 		{"traversal", []lab.ArtifactRef{{Role: "x", Kind: "json", URI: "../outside", Digest: lab.DigestBytes(nil)}}, "escapes"},
 		{"symlink", []lab.ArtifactRef{{Role: "x", Kind: "json", URI: "link", Digest: lab.DigestBytes([]byte("outside"))}}, "escapes"},
 		{"catalog", []lab.ArtifactRef{{Role: "x", Kind: "json", Catalog: &lab.CatalogRef{Namespace: "domain", ID: "x"}}}, "unresolved catalog"},
-		{"duplicate", []lab.ArtifactRef{{Role: "x", Kind: "a", ID: "1"}, {Role: "x", Kind: "b", ID: "2"}}, "duplicates role"},
+		{"duplicate", []lab.ArtifactRef{{Role: "x", Kind: "a", ID: "1"}, {Role: "x", Kind: "a", ID: "1"}}, "duplicates selector"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

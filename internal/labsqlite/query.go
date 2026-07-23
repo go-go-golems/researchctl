@@ -316,7 +316,7 @@ func (s *Store) loadAttempt(ctx context.Context, attempt *lab.AttemptRecord) err
 		return err
 	}
 
-	traceRows, err := s.db.QueryContext(ctx, `SELECT ordinal,trace_kind,trace_json FROM lab_traces WHERE attempt_id=? ORDER BY trace_kind,ordinal`, attempt.ID)
+	traceRows, err := s.db.QueryContext(ctx, `SELECT ordinal,trace_kind,trace_json FROM lab_traces WHERE attempt_id=? ORDER BY ordinal`, attempt.ID)
 	if err != nil {
 		return err
 	}
