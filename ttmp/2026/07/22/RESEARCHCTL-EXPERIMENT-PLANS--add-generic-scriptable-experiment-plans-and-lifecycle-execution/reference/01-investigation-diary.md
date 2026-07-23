@@ -10,13 +10,26 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://cmd/researchctl/cmds/experiment_plan.go
+      Note: Public plan CLI (commit 83e83b5)
+    - Path: repo://internal/labsqlite/experiment_plan_test.go
+      Note: Six-run retry and resume integration proof (commit 83e83b5)
+    - Path: repo://pkg/experimentplan/plan.go
+      Note: Canonical validation normalization identity and ordering (commit 83e83b5)
+    - Path: repo://pkg/experimentplanjs/loader.go
+      Note: Pure JavaScript plan loader (commit 83e83b5)
+    - Path: repo://pkg/experimentservice/service.go
+      Note: Bounded execution resume and status projection (commit 83e83b5)
+    - Path: repo://pkg/gojamodules/researchctl/experiment_plan.go
+      Note: Pure JavaScript plan builder (commit 83e83b5)
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-07-22T19:25:19.870979457-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Investigation diary
 
@@ -174,3 +187,81 @@ The ticket passed docmgr validation and its guide was included in the ordered te
 
 ### Technical details
 - Remote destination: `/ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE`.
+
+## Step 4: Build the canonical plan contract and first execution slice
+
+This step began the production implementation after the cleanup gate. It adds a domain-neutral plan DTO, strict validation and canonicalization, deterministic scheduling, a bounded laboratory execution service, pure JavaScript authoring, CLI commands, and a six-run echo example. The first focused test run exposed three useful integration defects before any commit was made.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do 1."
+
+**User prompt (verbatim):** "keep a detailed diary as you work, commit at appropriate intervals"
+
+**Assistant interpretation:** Fully implement `RESEARCHCTL-EXPERIMENT-PLANS`, continuously record implementation evidence and failures, and make focused code/documentation commits.
+
+**Inferred user intent:** Move from the accepted intern guide to a complete, reviewable control-plane implementation without losing the reasoning and debugging trail.
+
+**Commit (code):** `83e83b592248bd4cc30cd3fdb1a90614a3f41606` — `feat: add generic experiment plans`
+
+### What I did
+- Added initial `pkg/experimentplan`, `pkg/experimentservice`, and `pkg/experimentplanjs` packages.
+- Extended the `researchctl` JS module with experiment-plan builders and TypeScript declarations.
+- Added plan validation, explanation, execution, and status commands.
+- Added a generic echo matrix example and initial focused tests.
+- Ran `gofmt` and the focused package test set.
+
+### Why
+- The existing laboratory owns custody but lacks a declarative multi-case scheduler.
+- A pure contract and scheduler must be tested independently before SQLite and process-runner integration.
+
+### What worked
+- Contract tests, JS module tests, labsqlite tests, and most command compilation passed on the first focused run.
+- The compiler confirmed the new package boundaries do not introduce import cycles.
+- Replacing pre-launched goroutines with an admission-controlled worker pool made fail-fast deterministic while preserving bounded parallelism.
+- Returning a JSON-parsed plain JavaScript projection from `toSpec()` prevented `json.RawMessage` from becoming a numeric array.
+- The corrected focused test set and focused golangci-lint run passed with zero issues.
+- The SQLite integration test creates six runs, records seven attempts after one injected launch failure, resumes all six without duplication, and reports six terminal desired runs.
+
+### What didn't work
+The first focused command was:
+
+```bash
+GOWORK=off go test ./pkg/experimentplan ./pkg/experimentservice ./pkg/experimentplanjs ./pkg/gojamodules/researchctl ./internal/labsqlite ./cmd/researchctl/cmds -count=1
+```
+
+It failed in three places:
+
+```text
+TestExecuteFailFastStopsPendingWork: pending item started after failure
+TestLoadPureJavaScriptPlan: cases[0].factors: must be a JSON object: json: cannot unmarshal array into Go value of type map[string]interface {}
+TestExperimentDoesNotRegisterRetiredDomainCommand: unexpected domain-specific experiment command "explain-plan"
+```
+
+The fail-fast fixture used a nondeterministic goroutine call counter, so the fifth scheduled goroutine could become the first executor. The JS factors failure indicates Goja exported `json.RawMessage` bytes as a numeric array when serializing a Go-backed plan. The command test's exact allowlist correctly needs updating for the accepted public commands.
+
+### What I learned
+- Launching one goroutine per desired item does not preserve deterministic fail-fast admission even with a capacity-one semaphore.
+- Go-backed `json.RawMessage` values must not be handed directly to JavaScript as byte slices when the result will be JSON-stringified.
+- Exact command registration tests are valuable hard-cut guards and should be updated, not weakened.
+
+### What was tricky to build
+- The scheduler must combine deterministic schedule order with bounded parallelism and stop admitting new items after fail-fast cancellation. A worker-pool admission loop is a better fit than pre-launching all goroutines.
+- The JS builder needs a plain-JavaScript projection for `toSpec`, while Go callers still need typed normalized values.
+
+### What warrants a second pair of eyes
+- Plan identity versus schedule policy identity.
+- Terminal failed-run resume semantics and active-run recovery refusal.
+- Whether blocked ordering should remain replicate-major as implemented.
+
+### What should be done in the future
+- Add the full CLI/process-runner smoke workflow, explicit lifecycle/rerun behavior, user-facing help documentation, and final all-repository validation.
+
+### Code review instructions
+- Start with `pkg/experimentplan/plan.go` and `pkg/experimentservice/service.go`.
+- Run the focused command above.
+
+### Technical details
+- Code commit: `83e83b592248bd4cc30cd3fdb1a90614a3f41606`.
+- Focused validation: `GOWORK=off go test ./pkg/experimentplan ./pkg/experimentservice ./pkg/experimentplanjs ./pkg/gojamodules/researchctl ./internal/labsqlite ./cmd/researchctl/cmds -count=1`.
+- Focused lint: zero issues.

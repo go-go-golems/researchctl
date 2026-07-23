@@ -17,3 +17,12 @@ Created and expanded the cross-linked textbook-style intern design and implement
 ## 2026-07-22
 
 Published the expanded intern guide in the Scriptable Experiment Platform Intern Guides reMarkable bundle at /ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE
+
+## 2026-07-22
+
+Step 4: implemented canonical plan contracts JS authoring deterministic schedules bounded execution resume status and six-run SQLite integration (commit 83e83b5)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/experimentplan/plan.go — Canonical plan core
+- /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/pkg/experimentservice/service.go — Plan execution service
