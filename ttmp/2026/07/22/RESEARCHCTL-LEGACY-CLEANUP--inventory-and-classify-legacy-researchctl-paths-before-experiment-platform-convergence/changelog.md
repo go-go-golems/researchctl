@@ -11,3 +11,7 @@ Completed evidence-backed inventory: retain generic laboratory; remove manifest 
 ### Related Files
 
 - /home/manuel/workspaces/2026-06-30/benchmark-cpu-inference/researchctl/ttmp/2026/07/22/RESEARCHCTL-LEGACY-CLEANUP--inventory-and-classify-legacy-researchctl-paths-before-experiment-platform-convergence/analysis/01-researchctl-legacy-cleanup-inventory-and-disposition-plan.md — Cleanup disposition and deletion gates
+
+## 2026-07-22
+
+Reached requested stop condition: inventory and classification committed; review and deletion tasks remain open
