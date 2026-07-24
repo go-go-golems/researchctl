@@ -174,3 +174,7 @@ The ticket passed docmgr validation and its guide was included in the ordered te
 
 ### Technical details
 - Remote destination: `/ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE`.
+
+## Final convergence closure
+
+The architecture is now implemented rather than merely accepted. Researchctl owns immutable cases/factors/replicates/attempts/resume and reproducible cross-run analysis; Scraper Workflow V3 owns durable node/lease/retry/effect/isolation/operation/artifact execution; RAG owns closed lowering, task packages, provider adapters, preparation/query boundaries, and measurements. Scripted TTC proved 2 cases x 3 replicates, resume, deterministic report/table/SVG regeneration, and failed-operation evidence. Bounded real-provider generation/embedding/reranking and intake built-binary acceptance passed. Deferred Researchctl and RAG lifecycle code was deleted; Scraper commit `b3df00e` deleted the entire old engine/site/API/frontend lifecycle after zero-import guards. Full/race/lint/build/tidy/generation and ticket-specific doctor checks passed in the owning repositories. These artifacts satisfy architecture review, phased implementation, cross-repository acceptance, and deletion guards.

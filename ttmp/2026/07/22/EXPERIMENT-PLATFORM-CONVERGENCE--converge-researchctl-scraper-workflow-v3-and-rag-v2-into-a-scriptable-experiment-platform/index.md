@@ -1,7 +1,7 @@
 ---
 Title: Converge Researchctl Scraper Workflow V3 and RAG v2 into a scriptable experiment platform
 Ticket: EXPERIMENT-PLATFORM-CONVERGENCE
-Status: active
+Status: complete
 Topics:
     - architecture
     - researchctl
@@ -13,10 +13,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-22T19:25:04.46064329-04:00
+LastUpdated: 2026-07-23T23:14:50.263502891-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Converge Researchctl Scraper Workflow V3 and RAG v2 into a scriptable experiment platform
 

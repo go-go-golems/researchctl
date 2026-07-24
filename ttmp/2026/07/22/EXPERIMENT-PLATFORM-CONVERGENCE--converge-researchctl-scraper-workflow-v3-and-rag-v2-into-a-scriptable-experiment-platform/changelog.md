@@ -17,3 +17,7 @@ Created and expanded the cross-linked textbook-style intern design and implement
 ## 2026-07-22
 
 Published the expanded intern guide in the Scriptable Experiment Platform Intern Guides reMarkable bundle at /ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE
+
+## 2026-07-23
+
+Closed after canonical Researchctl plan/analysis, Scraper Workflow V3, RAG lowering/intake/provider operations, scripted TTC, real-provider acceptance, and all three legacy hard cuts passed.
