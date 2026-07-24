@@ -20,7 +20,7 @@ func TestExecuteBoundsConcurrencyAndResumesTerminalRuns(t *testing.T) {
 	plan := servicePlan(3, 2)
 	firstID, _, _ := lab.ExecutionID(plan.Cases[0].Specification.CanonicalIdentity)
 	fake := &fakeLaboratory{root: t.TempDir(), existing: map[string]*experimentplan.ExistingRun{key(firstID, 1): {RunID: "run-existing", SpecificationID: firstID, ReplicateIndex: 1, ProjectID: "PROJECT", ExperimentID: "EXP-1", Status: "succeeded", AttemptCount: 2}}, delay: 20 * time.Millisecond}
-	result, err := Execute(context.Background(), fake, "PROJECT", plan, fakeRunner{}, Options{MaxAttempts: 2})
+	result, err := Execute(context.Background(), fake, "PROJECT", plan, fakeRunner{}, Options{MaxAttempts: 2, Environment: json.RawMessage(`{"existing":"preserved"}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,6 +35,26 @@ func TestExecuteBoundsConcurrencyAndResumesTerminalRuns(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(fake.root, filepath.FromSlash(result.PlanArtifact))); err != nil {
 		t.Fatalf("plan artifact missing: %v", err)
+	}
+	if len(fake.environments) != result.Executed {
+		t.Fatalf("expected plan provenance on every executed run, got %d environments", len(fake.environments))
+	}
+	for _, environment := range fake.environments {
+		var decoded struct {
+			Existing string `json:"existing"`
+			Plan     struct {
+				SchemaVersion string `json:"schemaVersion"`
+				PlanID        string `json:"planId"`
+				PlanDigest    string `json:"planDigest"`
+				PlanArtifact  string `json:"planArtifact"`
+			} `json:"researchctlExperimentPlan"`
+		}
+		if err := json.Unmarshal(environment, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		if decoded.Existing != "preserved" || decoded.Plan.SchemaVersion != "researchctl-experiment-plan-provenance/v1" || decoded.Plan.PlanID != result.PlanID || decoded.Plan.PlanDigest != result.PlanDigest || decoded.Plan.PlanArtifact != result.PlanArtifact {
+			t.Fatalf("unexpected durable plan provenance: %+v", decoded)
+		}
 	}
 }
 
@@ -93,14 +113,15 @@ func TestInspectReportsPendingActiveAndTerminal(t *testing.T) {
 }
 
 type fakeLaboratory struct {
-	root     string
-	existing map[string]*experimentplan.ExistingRun
-	delay    time.Duration
-	failAt   int
-	mu       sync.Mutex
-	active   int
-	maximum  int
-	calls    int
+	root         string
+	existing     map[string]*experimentplan.ExistingRun
+	delay        time.Duration
+	failAt       int
+	mu           sync.Mutex
+	active       int
+	maximum      int
+	calls        int
+	environments []json.RawMessage
 }
 
 func (f *fakeLaboratory) ArtifactRoot() string { return f.root }
@@ -111,6 +132,7 @@ func (f *fakeLaboratory) Execute(ctx context.Context, specification lab.Specific
 	f.mu.Lock()
 	f.calls++
 	call := f.calls
+	f.environments = append(f.environments, append(json.RawMessage(nil), options.Environment...))
 	f.active++
 	if f.active > f.maximum {
 		f.maximum = f.active

@@ -84,6 +84,10 @@ func Execute(ctx context.Context, laboratory Laboratory, projectID string, plan 
 	if err != nil {
 		return nil, err
 	}
+	attemptEnvironment, err := withPlanProvenance(options.Environment, normalized.ID, digest, artifact)
+	if err != nil {
+		return nil, err
+	}
 	result := &Result{SchemaVersion: "researchctl-experiment-plan-result/v1", PlanID: normalized.ID, PlanDigest: digest, PlanArtifact: artifact, Scheduled: len(schedule), Items: make([]ItemResult, len(schedule))}
 	var pending []experimentplan.DesiredRun
 	for index, desired := range schedule {
@@ -123,7 +127,7 @@ func Execute(ctx context.Context, laboratory Laboratory, projectID string, plan 
 			if executionCtx.Err() != nil {
 				return
 			}
-			execution, executeErr := laboratory.Execute(executionCtx, desired.Specification, projectID, normalized.ExperimentID, runner, lab.ExecuteOptions{Run: lab.RunOptions{ReplicateIndex: desired.ReplicateIndex}, MaxAttempts: options.MaxAttempts, Timeout: options.Timeout, Environment: options.Environment})
+			execution, executeErr := laboratory.Execute(executionCtx, desired.Specification, projectID, normalized.ExperimentID, runner, lab.ExecuteOptions{Run: lab.RunOptions{ReplicateIndex: desired.ReplicateIndex}, MaxAttempts: options.MaxAttempts, Timeout: options.Timeout, Environment: attemptEnvironment})
 			item := itemFromDesired(desired, "executed", "failed", executeErr)
 			if execution != nil {
 				item.Execution = execution
@@ -210,6 +214,37 @@ func Inspect(ctx context.Context, laboratory Laboratory, projectID string, plan 
 		status.Items[index] = item
 	}
 	return status, nil
+}
+
+func withPlanProvenance(environment json.RawMessage, planID, planDigest, planArtifact string) (json.RawMessage, error) {
+	values := map[string]json.RawMessage{}
+	if len(bytes.TrimSpace(environment)) > 0 {
+		if err := json.Unmarshal(environment, &values); err != nil {
+			return nil, fmt.Errorf("experiment environment must be a JSON object: %w", err)
+		}
+		if values == nil {
+			return nil, fmt.Errorf("experiment environment must be a JSON object")
+		}
+	}
+	const key = "researchctlExperimentPlan"
+	if _, exists := values[key]; exists {
+		return nil, fmt.Errorf("experiment environment field %q is reserved", key)
+	}
+	provenance, err := json.Marshal(map[string]string{
+		"schemaVersion": "researchctl-experiment-plan-provenance/v1",
+		"planId":        planID,
+		"planDigest":    planDigest,
+		"planArtifact":  planArtifact,
+	})
+	if err != nil {
+		return nil, err
+	}
+	values[key] = provenance
+	payload, err := json.Marshal(values)
+	if err != nil {
+		return nil, err
+	}
+	return payload, nil
 }
 
 func itemFromDesired(desired experimentplan.DesiredRun, disposition, status string, err error) ItemResult {

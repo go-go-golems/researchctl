@@ -55,9 +55,6 @@ func Normalize(input ExperimentPlan) (ExperimentPlan, error) {
 	if plan.Ordering.Strategy == "" {
 		plan.Ordering.Strategy = OrderingDeclared
 	}
-	if plan.Execution.MaxConcurrent == 0 {
-		plan.Execution.MaxConcurrent = 1
-	}
 	if plan.Cases == nil {
 		plan.Cases = []ExperimentCase{}
 	}

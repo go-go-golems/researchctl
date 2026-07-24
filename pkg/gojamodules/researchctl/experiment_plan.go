@@ -45,7 +45,7 @@ func (m *moduleRuntime) experimentPlanBuilder(plan *experimentplan.ExperimentPla
 	m.mustSet(object, "spec", plan)
 	m.mustSet(object, "experiment", func(id string) *goja.Object { plan.ExperimentID = id; return object })
 	m.mustSet(object, "case", func(id string, callbacks ...goja.Value) (*goja.Object, error) {
-		current := experimentplan.ExperimentCase{ID: id, Factors: json.RawMessage(`{}`), Replicates: 1}
+		current := experimentplan.ExperimentCase{ID: id, Replicates: 1}
 		builder := m.experimentCaseBuilder(&current)
 		if err := m.applyExperimentConfigurator(builder, callbacks...); err != nil {
 			return nil, err
@@ -62,12 +62,16 @@ func (m *moduleRuntime) experimentPlanBuilder(plan *experimentplan.ExperimentPla
 		return object, nil
 	})
 	m.mustSet(object, "execution", func(value goja.Value) (*goja.Object, error) {
-		var policy experimentplan.ExecutionPolicy
-		if err := m.decodeStrict(value, &policy); err != nil {
+		var input struct {
+			MaxConcurrent *int `json:"maxConcurrent"`
+			FailFast      bool `json:"failFast"`
+		}
+		if err := m.decodeStrict(value, &input); err != nil {
 			return nil, fmt.Errorf("execution: %w", err)
 		}
-		if policy.MaxConcurrent == 0 {
-			policy.MaxConcurrent = 1
+		policy := experimentplan.ExecutionPolicy{MaxConcurrent: 1, FailFast: input.FailFast}
+		if input.MaxConcurrent != nil {
+			policy.MaxConcurrent = *input.MaxConcurrent
 		}
 		plan.Execution = policy
 		return object, nil
@@ -112,6 +116,8 @@ func (m *moduleRuntime) experimentCaseBuilder(current *experimentplan.Experiment
 		current.Specification = specification
 		if len(current.Factors) > 0 {
 			current.Specification.CanonicalIdentity.Factors = append(json.RawMessage(nil), current.Factors...)
+		} else {
+			current.Factors = append(json.RawMessage(nil), specification.CanonicalIdentity.Factors...)
 		}
 		return object, nil
 	})

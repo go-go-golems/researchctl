@@ -41,6 +41,27 @@ func TestExperimentPlanExecutesSixRunsPreservesRetriesAndResumes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(store.ArtifactRoot(), filepath.FromSlash(result.PlanArtifact))); err != nil {
 		t.Fatalf("canonical plan artifact missing: %v", err)
 	}
+	for _, item := range result.Items {
+		exported, exportErr := laboratory.ExportRun(context.Background(), item.RunID)
+		if exportErr != nil {
+			t.Fatal(exportErr)
+		}
+		for _, attempt := range exported.Attempts {
+			var environment struct {
+				Plan struct {
+					PlanID       string `json:"planId"`
+					PlanDigest   string `json:"planDigest"`
+					PlanArtifact string `json:"planArtifact"`
+				} `json:"researchctlExperimentPlan"`
+			}
+			if err := json.Unmarshal(attempt.Environment, &environment); err != nil {
+				t.Fatal(err)
+			}
+			if environment.Plan.PlanID != result.PlanID || environment.Plan.PlanDigest != result.PlanDigest || environment.Plan.PlanArtifact != result.PlanArtifact {
+				t.Fatalf("attempt lacks durable plan provenance: %+v", environment.Plan)
+			}
+		}
+	}
 
 	resumed, err := experimentservice.Execute(context.Background(), laboratory, "PRJ-EXECUTION", plan, labrunner.New(), experimentservice.Options{MaxAttempts: 1, Environment: labrunner.Environment()})
 	if err != nil {

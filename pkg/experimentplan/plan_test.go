@@ -31,6 +31,15 @@ func TestCanonicalIgnoresJSONObjectOrder(t *testing.T) {
 	}
 }
 
+func TestNormalizeRejectsZeroConcurrency(t *testing.T) {
+	plan := fixturePlan()
+	plan.Execution.MaxConcurrent = 0
+	_, err := Normalize(plan)
+	if err == nil || !strings.Contains(err.Error(), "EXPERIMENT_PLAN_CONCURRENCY") {
+		t.Fatalf("expected explicit zero concurrency to fail, got %v", err)
+	}
+}
+
 func TestDecodeRejectsUnknownAndInvalidFields(t *testing.T) {
 	payload, _, err := Canonical(fixturePlan())
 	if err != nil {
