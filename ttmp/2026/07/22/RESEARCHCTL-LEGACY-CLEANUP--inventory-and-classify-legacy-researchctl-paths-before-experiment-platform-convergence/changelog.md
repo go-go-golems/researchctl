@@ -31,3 +31,7 @@ Closed the deferred hard cut after experiment plan analysis and scripted TTC acc
 ### Related Files
 
 - ttmp/2026/07/22/RESEARCHCTL-LEGACY-CLEANUP--inventory-and-classify-legacy-researchctl-paths-before-experiment-platform-convergence/analysis/02-deferred-hard-cut-closure-audit.md — Requirement-to-evidence closure audit
+
+## 2026-07-23
+
+Closed after b96a902: canonical plan, laboratory, analysis, and scripted TTC replacements accepted; deferred direct codesign lifecycle deleted and full/race/lint/build/frontend/generation/module/doctor validation passed.

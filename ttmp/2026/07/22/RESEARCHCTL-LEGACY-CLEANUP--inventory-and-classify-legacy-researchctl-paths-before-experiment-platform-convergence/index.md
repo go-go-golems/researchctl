@@ -1,7 +1,7 @@
 ---
 Title: Inventory and classify legacy Researchctl paths before experiment platform convergence
 Ticket: RESEARCHCTL-LEGACY-CLEANUP
-Status: active
+Status: complete
 Topics:
     - researchctl
     - architecture
@@ -13,10 +13,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-22T21:37:41.680791897-04:00
+LastUpdated: 2026-07-23T22:51:33.415913081-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Inventory and classify legacy Researchctl paths before experiment platform convergence
 
