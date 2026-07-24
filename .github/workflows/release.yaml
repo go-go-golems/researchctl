@@ -79,6 +79,9 @@ jobs:
   # 5. Change the `if:` guard to: ${{ startsWith(github.ref, 'refs/tags/v') }}
   publish-docs:
     name: Publish docs
+    permissions:
+      contents: read
+      id-token: write
     needs:
       - goreleaser-merge
     if: ${{ false && startsWith(github.ref, 'refs/tags/v') }}
