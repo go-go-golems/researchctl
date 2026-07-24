@@ -16,7 +16,7 @@ func NewExperimentExecuteSpecCommand() *cobra.Command {
 	var projectPath, databasePath, experimentID, runnerExecutable, runnerName, runnerVersion, output string
 	var runnerArgs, secretEnvironmentVariables []string
 	var maxAttempts int
-	var timeout time.Duration
+	var timeout, runnerCancellationGrace time.Duration
 	command := &cobra.Command{
 		Use:   "execute-spec <specification.json>",
 		Short: "Execute one domain-neutral laboratory specification through an external runner",
@@ -70,6 +70,7 @@ func NewExperimentExecuteSpecCommand() *cobra.Command {
 				Domains: []lab.DomainVersion{{
 					Domain: specification.CanonicalIdentity.Domain, SchemaVersion: specification.CanonicalIdentity.DomainSchemaVersion,
 				}},
+				CancellationGracePeriod: runnerCancellationGrace,
 			})
 			if err != nil {
 				return err
@@ -100,6 +101,7 @@ func NewExperimentExecuteSpecCommand() *cobra.Command {
 	command.Flags().StringVar(&runnerVersion, "runner-version", "", "Expected resolved runner version advertised by the worker")
 	command.Flags().IntVar(&maxAttempts, "max-attempts", 1, "Maximum attempts")
 	command.Flags().DurationVar(&timeout, "timeout", 0, "Per-attempt timeout")
+	command.Flags().DurationVar(&runnerCancellationGrace, "runner-cancel-grace", 7*time.Second, "Grace period for an external runner to cancel subordinate work before forced termination")
 	command.Flags().StringVarP(&output, "output", "o", "yaml", "Output format: json or yaml")
 	_ = command.MarkFlagRequired("experiment-id")
 	_ = command.MarkFlagRequired("runner-command")

@@ -16,15 +16,16 @@ type VerifiedInputResolver struct{}
 
 func (VerifiedInputResolver) Resolve(ctx context.Context, artifactRoot string, references []lab.ArtifactRef) ([]ResolvedInput, error) {
 	result := make([]ResolvedInput, 0, len(references))
-	roles := map[string]struct{}{}
+	selectors := map[string]struct{}{}
 	for index, reference := range references {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if _, exists := roles[reference.Role]; exists {
-			return nil, fmt.Errorf("PROCESS_RUNNER_INPUT_DUPLICATE: inputs[%d] duplicates role %q", index, reference.Role)
+		selector := reference.Role + "\x00" + reference.Kind + "\x00" + reference.ID
+		if _, exists := selectors[selector]; exists {
+			return nil, fmt.Errorf("PROCESS_RUNNER_INPUT_DUPLICATE: inputs[%d] duplicates selector %q/%q/%q", index, reference.Role, reference.Kind, reference.ID)
 		}
-		roles[reference.Role] = struct{}{}
+		selectors[selector] = struct{}{}
 		if reference.Catalog != nil {
 			return nil, fmt.Errorf("PROCESS_RUNNER_INPUT_CATALOG: role %q contains unresolved catalog alias %s/%s", reference.Role, reference.Catalog.Namespace, reference.Catalog.ID)
 		}

@@ -1,36 +1,49 @@
 ---
-title: Codesign experiments
-slug: codesign-experiments
-section: general
+Title: "Codesign experiments under authoritative custody"
+Slug: "codesign-experiments"
+Short: "Compile codesign descriptors into Researchctl runs and plans without direct JavaScript execution."
+Topics:
+- researchctl
+- codesign
+- experiments
+Commands:
+- experiment run
+- experiment run-plan
+- analysis run
+IsTopLevel: true
+IsTemplate: false
+ShowPerDefault: true
+SectionType: Application
 ---
 
-# Codesign experiments
+Codesign is a supported Researchctl domain, not a competing experiment lifecycle. JavaScript authors descriptors; Researchctl owns cases, replicates, attempts, resume, artifacts, and analysis.
 
-`researchctl experiment run` executes one JavaScript-authored codesign specification through the project-local immutable laboratory. Hand-authored `CodesignRun` YAML and legacy manifest output are not the native execution contract.
+## One run
 
 ```bash
-researchctl lab init --project examples/projects/minimal.js
-researchctl experiment run examples/lab/codesign-reference.js \
-  --project examples/projects/minimal.js \
-  --max-attempts 2 \
-  --timeout 30s
-researchctl lab runs list --project examples/projects/minimal.js
+researchctl experiment run descriptor.js --project project.js --database .researchctl/lab.sqlite
 ```
 
-The program exports one builder; it does not execute or write files:
+This convenience command loads one pure codesign specification and executes it through the same immutable laboratory interfaces used by other domains. It does not expose direct simulation results inside JavaScript.
 
-```javascript
-const codesign = require("codesign");
-module.exports = codesign.runSpec("Offload reference")
-  .experiment("EXP-001")
-  .backend("cpu-sim")
-  .topology(t => t.cpu("cpu0", { speed: 1 }))
-  .workload(w => w.fixed({ count: 10, interarrivalNs: 0 })
-    .stage("infer", { computeUnits: 100, supportedDevices: ["cpu0"] }))
-  .policy("first_available")
-  .metrics(m => m.latencyP95().tasksByDevice());
-```
+## A matrix
 
-The core assigns `run_*` and `attempt_*` ULIDs, allocates ledger event sequences, retains producer sequences separately, records canonical scalar/object metrics, writes outputs under `.researchctl/artifacts/runs/<run>/<attempt>/`, verifies digest and size, and writes terminal attempt/run summaries once. A failed attempt can retry under the same scientific run without mutation.
+Use a pure Researchctl experiment plan containing canonical codesign specifications and factor assignments. Execute through `experiment run-plan`; rerunning resumes terminal replicates.
 
-Direct `run.run()`, comparison loops, callback devices, and legacy artifact helpers remain available in explicitly selected REPL/jsverbs/workbench runtimes for exploratory calculations. They are not used by the authoritative CLI laboratory path. Project JavaScript remains narrower and receives only `require("researchctl")`.
+## Analysis
+
+Use `researchctl analysis run` for completeness, unit-aware statistics, comparisons, SVG charts, and Markdown publication. The deleted `codesign.compareMetric`, script loops, and YAML result helpers must not return.
+
+## Troubleshooting
+
+| Problem | Cause | Solution |
+|---|---|---|
+| old chapter script no longer exists | Direct-lifecycle experiment examples were removed | Re-author the scientific question as descriptor cases and a checked-in analysis. |
+| `.run()` is undefined | Authoring is intentionally side-effect-free | Run via the CLI laboratory. |
+| resumed run count is wrong | Script changed specification/factor identity | Explain the canonical plan and compare digests. |
+
+## See Also
+
+- `researchctl help codesign-js-user-guide`
+- `researchctl help researchctl-experiment-plans`
+- `researchctl help researchctl-experiment-analysis`

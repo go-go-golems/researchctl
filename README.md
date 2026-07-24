@@ -79,9 +79,13 @@ researchctl check-done <id> --project <p>    # run completion rules for one enti
 researchctl render <report-id> --project <p>  # render a Markdown report
 researchctl experiment run <experiment.js> --project <project> --max-attempts 2 --timeout 30s
 researchctl experiment execute-spec <specification.json> --project <project> --experiment-id <id> --runner-command <worker>
+researchctl experiment validate-plan <plan.js> --output json
+researchctl experiment explain-plan <plan.js> --output json
+researchctl experiment run-plan <plan.js> --project <project> --runner-command <worker> --runner-name <name> --runner-version <version>
+researchctl experiment plan-status <plan.js> --project <project> --output json
+researchctl experiment rerun <run-id> --reason <code> --project <project> --runner-command <worker> --runner-name <name> --runner-version <version>
 researchctl lab runs list --project <project> --output json
 researchctl lab runs show <run-id> --project <project> --output json
-researchctl experiment import-manifest <project> <run_manifest.yaml> --dry-run
 ```
 
 ## Safe filesystem writer
@@ -118,9 +122,19 @@ researchctl experiment run examples/lab/codesign-reference.js \
 
 The JavaScript file is pure authoring input: it exports one `codesign.runSpec(...)` builder and does not call `.run()` or `writeArtifacts()`. The laboratory assigns the specification, run, attempt, event-sequence, and recorded-time identities; writes verified run-spec and event-stream artifacts beneath `.researchctl/artifacts`; records scalar or structured JSON metrics without flattening; and closes immutable attempt/run summaries. `--max-attempts` enables retry and `--timeout` bounds each in-process attempt.
 
-Interactive go-go-goja and workbench runtimes may still expose direct `codesign.run()` and comparison helpers for exploratory calculations. Those prototype APIs are not the authoritative CLI persistence path. Project loading remains side-effect-free and exposes only `require("researchctl")`.
+Codesign JavaScript is descriptor-only. Direct `codesign.run()`, script-owned result artifacts, and comparison helpers were removed; use Researchctl laboratory commands, experiment plans, and checked-in analysis specifications. Project loading remains side-effect-free and exposes only `require("researchctl")`.
 
-The older `experiment import-manifest --dry-run` command remains a codesign graph-patch preview during the later prototype cleanup phase. New authoritative evidence uses laboratory run links and canonical run exports.
+## Generic experiment plans
+
+`researchctl experiment run-plan` executes multi-case, multi-replicate JavaScript plans through the authoritative laboratory. Researchctl owns deterministic declared, blocked, or seeded-randomized ordering; bounded concurrency; retry-versus-replicate separation; identity-based resume; plan status; and explicit child reruns. Plan loading is pure and domain neutral: each case contains a canonical `lab.SpecificationRecord`, and no domain-specific type enters the plan package.
+
+The runnable `examples/lab/experiment-plan.js` fixture creates two cases with three replicates each. Use `validate-plan` and `explain-plan` before execution, then `plan-status` to inspect desired versus existing runs without opening SQLite directly. Run `researchctl help researchctl-experiment-plans` for the complete workflow.
+
+## Scraper Workflow V3 runner
+
+Researchctl can execute a compiled Scraper Workflow V3 plan as one laboratory attempt through the existing process boundary. The integration preserves exact plan and task-package identities, verified input/output custody, lineage between both durable run IDs, internal Workflow retries, failed external-operation evidence, cancellation, timeout classification, and experiment-plan resume.
+
+The two-case, two-replicate fixture lives in `examples/lab/scraper-workflow-plan.js`. Execute it with `scraper-workflow-runner`, `--runner-name scraper-workflow-runner`, and `--runner-version v1`. Run `researchctl help researchctl-scraper-workflow-runner` for complete staging, execution, evidence, and recovery instructions.
 
 ## External domain workers
 

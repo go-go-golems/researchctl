@@ -206,35 +206,6 @@ module.exports = project("PRJ-WORKBENCH-EXPERIMENT", "Experiment project")
 		t.Fatalf("expected scaffolded run: %v", err)
 	}
 
-	manifestPath := filepath.Join(workbench.Config().Workspace, "artifacts", "manifest.yaml")
-	if err := os.MkdirAll(filepath.Dir(manifestPath), 0o755); err != nil {
-		t.Fatalf("mkdir manifest dir: %v", err)
-	}
-	manifest := `schemaVersion: 1
-runId: run-ui
-experimentId: EXP-1
-backend: cpu-sim
-workloadType: fixed
-startedAt: "2026-07-01T00:00:00Z"
-eventCount: 2
-metrics:
-  - id: latency_p95
-    value: 10
-    unit: ns
-  - id: tasks_by_device
-    value:
-      cpu0: 1
-    unit: tasks
-configHash: abc
-`
-	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
-		t.Fatalf("write manifest: %v", err)
-	}
-	importRec := postJSON(workbench, "/api/workbench/experiments/import-manifest-plan", `{"path":"experiment.project.js","manifestPath":"artifacts/manifest.yaml"}`)
-	if importRec.Code != http.StatusOK || !strings.Contains(importRec.Body.String(), `"operation":"add-evidence"`) {
-		t.Fatalf("import manifest plan: status %d body %s", importRec.Code, importRec.Body.String())
-	}
-
 	eventsPath := filepath.Join(workbench.Config().Workspace, "artifacts", "events.yaml")
 	eventsYAML := `- runId: run-ui
   eventId: evt-0

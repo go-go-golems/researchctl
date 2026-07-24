@@ -1,0 +1,120 @@
+{
+  "artifacts": {
+    "averageBytes": 38929.96504854369,
+    "bytes": 100244660,
+    "count": 2575,
+    "maxBytes": 111327
+  },
+  "checkpointUtc": "2026-07-21T13:59:18.560722+00:00",
+  "combinedCacheResults": [
+    {
+      "cacheHit": false,
+      "count": 1662,
+      "providerCall": true
+    },
+    {
+      "cacheHit": true,
+      "count": 48,
+      "providerCall": false
+    }
+  ],
+  "elapsedHours": 8.691342617777778,
+  "embeddingRepresentationsPerRequest": {
+    "6": 865
+  },
+  "failureReasons": {
+    "RAG_GENERATOR_COMBINED_JSON": 12
+  },
+  "limitations": [
+    "SQLite records completion timestamps, not provider request start/end spans; cycle gaps are upper-bound cycle durations, not exact per-request latency.",
+    "Operations completed after the checkpoint are absent.",
+    "No prompts, source text, generated text, vectors, provider headers, endpoints, or credentials are exported."
+  ],
+  "operationStatus": [
+    {
+      "count": 12,
+      "phase": "combined",
+      "status": "failed"
+    },
+    {
+      "count": 85,
+      "phase": "combined",
+      "status": "ready"
+    },
+    {
+      "count": 1710,
+      "phase": "combined",
+      "status": "succeeded"
+    },
+    {
+      "count": 12,
+      "phase": "embedding",
+      "status": "blocked"
+    },
+    {
+      "count": 86,
+      "phase": "embedding",
+      "status": "pending"
+    },
+    {
+      "count": 844,
+      "phase": "embedding",
+      "status": "ready"
+    },
+    {
+      "count": 865,
+      "phase": "embedding",
+      "status": "succeeded"
+    },
+    {
+      "count": 1,
+      "phase": "finalize",
+      "status": "blocked"
+    }
+  ],
+  "progressEvents": {
+    "count": 866,
+    "gapSeconds": {
+      "max": 177.666412,
+      "p50": 33.686538,
+      "p95": 46.472319199999994
+    }
+  },
+  "recentThroughput": {
+    "1": {
+      "combined": 224,
+      "embedding": 112
+    },
+    "4": {
+      "combined": 903,
+      "embedding": 458
+    }
+  },
+  "schedulerCycles": {
+    "completionWidth": {
+      "2": 23,
+      "3": 843
+    },
+    "count": 866,
+    "gapSeconds": {
+      "max": 177.666245,
+      "mean": 35.35837007398844,
+      "p50": 33.686624,
+      "p90": 43.1207444,
+      "p95": 46.47215159999999
+    },
+    "gapsOver60Seconds": 17,
+    "mixedPhaseCycles": 865
+  },
+  "schemaVersion": "rag-preparation-latency-analysis/v1",
+  "successfulResults": {
+    "combined": 1710,
+    "embedding": 865
+  },
+  "workflow": {
+    "created_at": "2026-07-21T05:17:49.727298384Z",
+    "id": "rag-preparation-d6a61f5f2dd79e09",
+    "status": "running",
+    "updated_at": "2026-07-21T13:56:49.13821232Z"
+  }
+}

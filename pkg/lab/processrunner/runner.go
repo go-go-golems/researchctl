@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/go-go-golems/researchctl/pkg/lab"
 )
@@ -25,13 +26,14 @@ const defaultMaxFrameBytes = 32 * 1024 * 1024
 var artifactLeafPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$`)
 
 type Config struct {
-	Command        []string
-	Environment    []string
-	SecretCanaries []string
-	Runner         lab.RunnerRecord
-	Domains        []lab.DomainVersion
-	Resolver       InputResolver
-	MaxFrameBytes  int
+	Command                 []string
+	Environment             []string
+	SecretCanaries          []string
+	Runner                  lab.RunnerRecord
+	Domains                 []lab.DomainVersion
+	Resolver                InputResolver
+	MaxFrameBytes           int
+	CancellationGracePeriod time.Duration
 }
 
 type Runner struct {
@@ -53,6 +55,9 @@ func New(config Config) (*Runner, error) {
 	}
 	if config.MaxFrameBytes <= 0 {
 		config.MaxFrameBytes = defaultMaxFrameBytes
+	}
+	if config.CancellationGracePeriod <= 0 {
+		config.CancellationGracePeriod = 250 * time.Millisecond
 	}
 	config.Command = append([]string(nil), config.Command...)
 	config.Environment = append([]string(nil), config.Environment...)
@@ -96,6 +101,13 @@ func (r *Runner) Start(ctx context.Context, request lab.AttemptRequest, sink lab
 	}
 
 	command := exec.CommandContext(ctx, r.config.Command[0], r.config.Command[1:]...)
+	command.Cancel = func() error {
+		if command.Process == nil {
+			return os.ErrProcessDone
+		}
+		return command.Process.Signal(os.Interrupt)
+	}
+	command.WaitDelay = r.config.CancellationGracePeriod
 	command.Stdin = bytes.NewReader(append(payload, '\n'))
 	if len(r.config.Environment) > 0 {
 		command.Env = append(os.Environ(), r.config.Environment...)

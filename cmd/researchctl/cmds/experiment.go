@@ -7,12 +7,9 @@ import (
 	"time"
 
 	"github.com/go-go-golems/researchctl/internal/labsqlite"
-	"github.com/go-go-golems/researchctl/pkg/codesign/artifacts"
 	"github.com/go-go-golems/researchctl/pkg/codesign/experimentjs"
 	"github.com/go-go-golems/researchctl/pkg/codesign/labrunner"
 	"github.com/go-go-golems/researchctl/pkg/lab"
-	"github.com/go-go-golems/researchctl/pkg/research/experimentrun"
-	"github.com/go-go-golems/researchctl/pkg/research/projectio"
 	"github.com/spf13/cobra"
 )
 
@@ -20,7 +17,11 @@ func NewExperimentCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "experiment", Short: "Run and import CPU/GPU codesign experiments"}
 	cmd.AddCommand(NewExperimentRunCommand())
 	cmd.AddCommand(NewExperimentExecuteSpecCommand())
-	cmd.AddCommand(NewExperimentImportManifestCommand())
+	cmd.AddCommand(NewExperimentValidatePlanCommand())
+	cmd.AddCommand(NewExperimentExplainPlanCommand())
+	cmd.AddCommand(NewExperimentRunPlanCommand())
+	cmd.AddCommand(NewExperimentPlanStatusCommand())
+	cmd.AddCommand(NewExperimentRerunCommand())
 	cmd.AddCommand(NewImportRunCommand())
 	return cmd
 }
@@ -96,36 +97,5 @@ func NewExperimentRunCommand() *cobra.Command {
 	cmd.Flags().IntVar(&maxAttempts, "max-attempts", 1, "Maximum attempts for retryable runner failures")
 	cmd.Flags().DurationVar(&timeout, "timeout", 0, "Per-attempt execution timeout (zero disables timeout)")
 	cmd.Flags().StringVarP(&output, "output", "o", "yaml", "Output format: json or yaml")
-	return cmd
-}
-
-func NewExperimentImportManifestCommand() *cobra.Command {
-	var output string
-	var dryRun bool
-	cmd := &cobra.Command{
-		Use:   "import-manifest <project> <manifest>",
-		Short: "Plan research graph patches from a generated codesign run manifest",
-		Args:  cobra.ExactArgs(2),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if !dryRun {
-				return fmt.Errorf("import-manifest only supports --dry-run in this phase")
-			}
-			project, err := projectio.LoadProject(cmd.Context(), args[0])
-			if err != nil {
-				return err
-			}
-			manifest, err := artifacts.ReadManifest(args[1])
-			if err != nil {
-				return err
-			}
-			plan, err := experimentrun.PlanManifestImport(project, manifest, experimentrun.Options{ManifestPath: args[1]})
-			if err != nil {
-				return err
-			}
-			return writeOutput(cmd.OutOrStdout(), output, plan)
-		},
-	}
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview graph patches without mutating the project")
-	cmd.Flags().StringVarP(&output, "output", "o", "json", "Output format: json or yaml")
 	return cmd
 }

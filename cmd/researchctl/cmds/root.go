@@ -33,6 +33,7 @@ func NewRootCommand() *cobra.Command {
 	root.AddCommand(NewCheckDoneCommand())
 	root.AddCommand(NewRenderCommand())
 	root.AddCommand(NewExperimentCommand())
+	root.AddCommand(NewAnalysisCommand())
 	root.AddCommand(NewServeCommand())
 	helpSystem := help.NewHelpSystem()
 	if err := doc.AddDocToHelpSystem(helpSystem); err != nil {

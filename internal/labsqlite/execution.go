@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-go-golems/researchctl/pkg/experimentplan"
 	"github.com/go-go-golems/researchctl/pkg/lab"
 )
 
@@ -37,6 +38,10 @@ func NewLaboratory(store *Store) (*Laboratory, error) {
 
 func (l *Laboratory) Mode() lab.OpenMode   { return l.store.mode }
 func (l *Laboratory) ArtifactRoot() string { return l.store.ArtifactRoot() }
+
+func (l *Laboratory) FindPlanRun(ctx context.Context, specificationID string, replicateIndex int64) (*experimentplan.ExistingRun, error) {
+	return l.store.FindPlanRun(ctx, specificationID, replicateIndex)
+}
 
 func (l *Laboratory) PersistSpecification(ctx context.Context, specification lab.SpecificationRecord) (string, error) {
 	if err := l.requireExecute(); err != nil {

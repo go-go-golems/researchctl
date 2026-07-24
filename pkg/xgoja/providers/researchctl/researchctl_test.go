@@ -90,7 +90,7 @@ func TestProviderModuleFactoriesLoadThroughGojaRequire(t *testing.T) {
 	if err != nil {
 		t.Fatalf("require provider modules: %v", err)
 	}
-	want := `{"researchProject":"function","researchValidate":"function","codesignRunSpec":"function","codesignRun":"function"}`
+	want := `{"researchProject":"function","researchValidate":"function","codesignRunSpec":"function","codesignRun":"undefined"}`
 	if got := out.String(); got != want {
 		t.Fatalf("exports = %s, want %s", got, want)
 	}

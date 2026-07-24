@@ -28,7 +28,7 @@ func TestExperimentDoesNotRegisterRetiredDomainCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := map[string]bool{"run": true, "execute-spec": true, "import-manifest": true, "import-run": true}
+	expected := map[string]bool{"run": true, "execute-spec": true, "validate-plan": true, "explain-plan": true, "run-plan": true, "plan-status": true, "rerun": true, "import-run": true}
 	for _, command := range experiment.Commands() {
 		if !expected[command.Name()] {
 			t.Fatalf("unexpected domain-specific experiment command %q", command.Name())
@@ -49,7 +49,7 @@ func TestExperimentRegistersGenericExecuteSpecCommand(t *testing.T) {
 	if command == nil || command.Name() != "execute-spec" {
 		t.Fatalf("command = %#v", command)
 	}
-	for _, flag := range []string{"runner-command", "runner-arg", "runner-name", "runner-version", "secret-env", "experiment-id", "max-attempts", "timeout"} {
+	for _, flag := range []string{"runner-command", "runner-arg", "runner-name", "runner-version", "runner-cancel-grace", "secret-env", "experiment-id", "max-attempts", "timeout"} {
 		if command.Flags().Lookup(flag) == nil {
 			t.Fatalf("execute-spec is missing --%s", flag)
 		}
@@ -162,6 +162,32 @@ func TestRenderCommand(t *testing.T) {
 	}
 	if !strings.Contains(out, "# Done report") || !strings.Contains(out, "## Hypotheses") {
 		t.Fatalf("bad render: %s", out)
+	}
+}
+
+func TestAnalysisCommandsAndClosedSpecValidation(t *testing.T) {
+	root := cmds.NewRootCommand()
+	analysis, _, err := root.Find([]string{"analysis"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := map[string]bool{"validate": true, "run": true, "show": true, "render": true}
+	for _, command := range analysis.Commands() {
+		delete(expected, command.Name())
+	}
+	if len(expected) > 0 {
+		t.Fatalf("missing analysis commands: %#v", expected)
+	}
+	path := filepath.Join(t.TempDir(), "analysis.js")
+	if err := os.WriteFile(path, []byte(`module.exports={schemaVersion:"researchctl-analysis-spec/v1",id:"fixture",groupBy:[],reducers:[{name:"runs",kind:"count"}]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := execute("analysis", "validate", path, "--output", "json")
+	if err != nil {
+		t.Fatalf("analysis validate: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"valid": true`) || !strings.Contains(out, `"sourceDigest": "sha256:`) {
+		t.Fatalf("bad analysis validation: %s", out)
 	}
 }
 
@@ -301,6 +327,28 @@ func TestExperimentRunUsesLaboratoryFlagsOnly(t *testing.T) {
 	}
 }
 
+func TestExperimentPlanRunnerExposesCancellationGrace(t *testing.T) {
+	out, err := execute("experiment", "run-plan", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "--runner-cancel-grace") {
+		t.Fatalf("plan runner cancellation grace is missing:\n%s", out)
+	}
+}
+
+func TestHelpLoadsScraperWorkflowRunnerGuide(t *testing.T) {
+	out, err := execute("help", "researchctl-scraper-workflow-runner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"Run Scraper Workflow V3 experiments", "workflow.retries", "scraper-workflow-execution/v2", "workflow-observations/v1", "runner-cancel-grace"} {
+		if !strings.Contains(out, expected) {
+			t.Fatalf("runner guide is missing %q:\n%s", expected, out)
+		}
+	}
+}
+
 func TestExperimentLegacyRunSweepAndScaffoldCommandsAreAbsent(t *testing.T) {
 	out, err := execute("experiment", "--help")
 	if err != nil {
@@ -373,12 +421,18 @@ func TestLaboratoryImportWalkingSkeleton(t *testing.T) {
 	}
 }
 
-func TestExperimentImportManifestCommand(t *testing.T) {
-	out, err := execute("experiment", "import-manifest", "../../../testdata/fixtures/codesign_manifest_project/project.yaml", "../../../pkg/codesign/artifacts/testdata/offload_breakeven_manifest.golden.yaml", "--dry-run", "--output", "json")
-	if err != nil {
-		t.Fatalf("import manifest failed: %v\n%s", err, out)
+func TestExperimentPlanValidationExplanationAndHelp(t *testing.T) {
+	plan := "../../../examples/lab/experiment-plan.js"
+	out, err := execute("experiment", "validate-plan", plan, "--output", "json")
+	if err != nil || !strings.Contains(out, `"valid": true`) || !strings.Contains(out, `"caseCount": 2`) {
+		t.Fatalf("validate plan failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, `"operation": "add-evidence"`) || !strings.Contains(out, `"operation": "update-experiment-status"`) {
-		t.Fatalf("bad import manifest output: %s", out)
+	out, err = execute("experiment", "explain-plan", plan, "--output", "json")
+	if err != nil || !strings.Contains(out, `"runCount": 6`) || !strings.Contains(out, `"planDigest": "sha256:`) {
+		t.Fatalf("explain plan failed: %v\n%s", err, out)
+	}
+	out, err = execute("help", "researchctl-experiment-plans")
+	if err != nil || !strings.Contains(out, "Run reproducible experiment plans") || !strings.Contains(out, "Create an explicit child rerun") {
+		t.Fatalf("plan help missing: %v\n%s", err, out)
 	}
 }

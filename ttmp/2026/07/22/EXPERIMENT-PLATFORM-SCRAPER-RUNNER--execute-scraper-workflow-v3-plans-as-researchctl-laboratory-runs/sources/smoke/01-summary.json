@@ -1,0 +1,28 @@
+{
+  "contractFixtureMatched": true,
+  "matrix": {
+    "executed": 4,
+    "researchAttemptCounts": [
+      1,
+      2,
+      1,
+      1
+    ],
+    "scheduled": 4,
+    "workflowRunsIncludingCrashedAttempt": 5
+  },
+  "resume": {
+    "executed": 0,
+    "resumed": 4
+  },
+  "timeout": {
+    "researchFailureKind": "timeout",
+    "researchStatus": "failed",
+    "workflowStatus": "canceled"
+  },
+  "workflowPerAttempt": {
+    "artifacts": 3,
+    "failedExternalOperations": 1,
+    "retries": 1
+  }
+}
