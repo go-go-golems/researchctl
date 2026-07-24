@@ -3,6 +3,7 @@ package experimentanalysis
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -37,6 +38,27 @@ func TestDatasetAnalysisPublicationIsDeterministicAndMissingAware(t *testing.T) 
 	}
 	_, _, err = Publish(filepath.Dir(filepath.Dir(dir)), first, result)
 	require.NoError(t, err)
+}
+
+func TestAnalysisAggregatesExplicitQueryScopesWithinEachRun(t *testing.T) {
+	exports := []lab.RunExport{fixtureRun("a", 0, "succeeded", ptr(1), "seconds"), fixtureRun("b", 1, "succeeded", ptr(1), "seconds")}
+	for index := range exports {
+		one, two := float64(index+1), float64(index+3)
+		for ordinal, value := range []*float64{&one, &two} {
+			raw, _ := json.Marshal(*value)
+			exports[index].Attempts[0].Metrics = append(exports[index].Attempts[0].Metrics, lab.MetricRecord{Ordinal: int64(10 + ordinal), Name: "rag.mrr", Scope: fmt.Sprintf("rag.query.q%d", ordinal+1), ValueKind: "number", Value: raw, NumericProjection: value, Unit: "ratio"})
+		}
+	}
+	dataset, err := BuildDataset("p", "e", exports)
+	require.NoError(t, err)
+	spec := Spec{SchemaVersion: SpecSchema, ID: "scoped", Reducers: []Reducer{{Name: "mrr", Kind: "mean", Metric: "rag.mrr", ScopePrefix: "rag.query.", WithinRun: "mean"}}}
+	dataset, err = SelectMetrics(dataset, spec)
+	require.NoError(t, err)
+	result, err := Analyze(dataset, spec, "sha256:source")
+	require.NoError(t, err)
+	summary := result.Rows[0]["mrr"].(map[string]any)
+	require.Equal(t, 2, summary["n"])
+	require.Equal(t, 2.5, summary["value"])
 }
 
 func TestAnalysisRejectsMixedUnitsAndUnknownSourceFields(t *testing.T) {

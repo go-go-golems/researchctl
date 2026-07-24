@@ -61,6 +61,9 @@ type Reducer struct {
 	Name         string         `json:"name"`
 	Kind         string         `json:"kind"`
 	Metric       string         `json:"metric,omitempty"`
+	Scope        string         `json:"scope,omitempty"`
+	ScopePrefix  string         `json:"scopePrefix,omitempty"`
+	WithinRun    string         `json:"withinRun,omitempty"`
 	Numerator    string         `json:"numerator,omitempty"`
 	Denominator  string         `json:"denominator,omitempty"`
 	Confidence   float64        `json:"confidence,omitempty"`

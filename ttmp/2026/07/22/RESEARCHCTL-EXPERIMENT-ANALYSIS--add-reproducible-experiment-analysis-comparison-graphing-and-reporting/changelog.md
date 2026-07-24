@@ -33,3 +33,11 @@ Implemented closed JS-defined immutable experiment analysis, unit-aware run-samp
 ## 2026-07-23
 
 Closed after full, race, lint, build, deterministic publication, privacy, and cross-repository Workflow V3 acceptance.
+
+## 2026-07-23
+
+Added explicit query-scope selection and within-run aggregation so domain observations reduce to one value per scientific run before cross-replicate statistics.
+
+### Related Files
+
+- pkg/experimentanalysis/reduce.go — Scope-aware two-level reduction preserving run sampling

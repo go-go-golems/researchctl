@@ -90,11 +90,11 @@ func reduceGroup(current group, spec Spec) (map[string]any, error) {
 		case "count-failed":
 			row[reducer.Name] = failed
 		case "ratio":
-			n, _, err := metricValues(current.runs, reducer.Numerator, "")
+			n, _, err := metricValues(current.runs, reducer.Numerator, "", reducer.Scope, reducer.ScopePrefix, reducer.WithinRun)
 			if err != nil {
 				return nil, err
 			}
-			d, _, err := metricValues(current.runs, reducer.Denominator, "")
+			d, _, err := metricValues(current.runs, reducer.Denominator, "", reducer.Scope, reducer.ScopePrefix, reducer.WithinRun)
 			if err != nil {
 				return nil, err
 			}
@@ -105,7 +105,7 @@ func reduceGroup(current group, spec Spec) (map[string]any, error) {
 				row[reducer.Name] = sum(n) / den
 			}
 		default:
-			values, unit, err := metricValues(current.runs, reducer.Metric, reducer.RequiredUnit)
+			values, unit, err := metricValues(current.runs, reducer.Metric, reducer.RequiredUnit, reducer.Scope, reducer.ScopePrefix, reducer.WithinRun)
 			if err != nil {
 				return nil, fmt.Errorf("reducer %s: %w", reducer.Name, err)
 			}
@@ -204,7 +204,7 @@ func applyComparisons(rows []map[string]any, groups []group, spec Spec) error {
 		if baselineIndex < 0 {
 			return fmt.Errorf("comparison %s baseline is missing", reducer.Name)
 		}
-		baselineValues, unit, err := metricValues(groups[baselineIndex].runs, reducer.Metric, reducer.RequiredUnit)
+		baselineValues, unit, err := metricValues(groups[baselineIndex].runs, reducer.Metric, reducer.RequiredUnit, reducer.Scope, reducer.ScopePrefix, reducer.WithinRun)
 		if err != nil {
 			return err
 		}
@@ -213,7 +213,7 @@ func applyComparisons(rows []map[string]any, groups []group, spec Spec) error {
 		}
 		baseline := meanFloat(baselineValues)
 		for index, current := range groups {
-			values, currentUnit, err := metricValues(current.runs, reducer.Metric, reducer.RequiredUnit)
+			values, currentUnit, err := metricValues(current.runs, reducer.Metric, reducer.RequiredUnit, reducer.Scope, reducer.ScopePrefix, reducer.WithinRun)
 			if err != nil {
 				return err
 			}
@@ -254,22 +254,18 @@ func applyComparisons(rows []map[string]any, groups []group, spec Spec) error {
 	return nil
 }
 
-func metricValues(runs []Run, name, requiredUnit string) ([]float64, string, error) {
+func metricValues(runs []Run, name, requiredUnit, scope, scopePrefix, withinRun string) ([]float64, string, error) {
 	values := []float64{}
 	unit := ""
 	for _, run := range runs {
 		if run.SelectedAttempt == nil {
 			continue
 		}
-		found := false
+		current := []float64{}
 		for _, metric := range run.SelectedAttempt.Metrics {
-			if metric.Name != name {
+			if metric.Name != name || scope != "" && metric.Scope != scope || scopePrefix != "" && !strings.HasPrefix(metric.Scope, scopePrefix) {
 				continue
 			}
-			if found {
-				return nil, "", fmt.Errorf("run %s has ambiguous metric %s", run.RunID, name)
-			}
-			found = true
 			if metric.Numeric == nil {
 				continue
 			}
@@ -278,7 +274,28 @@ func metricValues(runs []Run, name, requiredUnit string) ([]float64, string, err
 			} else if unit != metric.Unit {
 				return nil, "", fmt.Errorf("metric %s mixes units %q and %q", name, unit, metric.Unit)
 			}
-			values = append(values, *metric.Numeric)
+			current = append(current, *metric.Numeric)
+		}
+		if len(current) == 0 {
+			continue
+		}
+		if len(current) == 1 {
+			values = append(values, current[0])
+			continue
+		}
+		switch withinRun {
+		case "mean":
+			values = append(values, meanFloat(current))
+		case "sum":
+			values = append(values, sum(current))
+		case "min":
+			sort.Float64s(current)
+			values = append(values, current[0])
+		case "max":
+			sort.Float64s(current)
+			values = append(values, current[len(current)-1])
+		default:
+			return nil, "", fmt.Errorf("run %s has ambiguous metric %s; declare scope or withinRun", run.RunID, name)
 		}
 	}
 	if requiredUnit != "" && unit != requiredUnit {

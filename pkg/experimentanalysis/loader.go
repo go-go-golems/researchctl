@@ -90,6 +90,12 @@ func ValidateSpec(spec Spec) error {
 		if (r.Kind == "difference" || r.Kind == "percent-change" || r.Kind == "speedup") && len(r.Baseline) == 0 {
 			return fmt.Errorf("comparison %s requires one baseline", r.Name)
 		}
+		if r.Scope != "" && r.ScopePrefix != "" {
+			return fmt.Errorf("reducer %s cannot set both scope and scopePrefix", r.Name)
+		}
+		if r.WithinRun != "" && r.WithinRun != "mean" && r.WithinRun != "sum" && r.WithinRun != "min" && r.WithinRun != "max" {
+			return fmt.Errorf("reducer %s has unsupported withinRun %q", r.Name, r.WithinRun)
+		}
 	}
 	chartIDs := map[string]bool{}
 	for _, c := range spec.Charts {

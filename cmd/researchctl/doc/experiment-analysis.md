@@ -47,7 +47,7 @@ module.exports = {
 };
 ```
 
-The runtime disables `require`, `process`, wall-clock access, and randomness. Unknown fields and reducers fail closed. Confidence intervals use runs—not provider operations—as the sampling unit.
+The runtime disables `require`, `process`, wall-clock access, and randomness. Unknown fields and reducers fail closed. Repeated query-scoped metrics require an exact `scope` or `scopePrefix` plus an explicit `withinRun` reduction (`mean`, `sum`, `min`, or `max`) before cross-run statistics. Confidence intervals use runs—not queries or provider operations—as the sampling unit.
 
 ## Validate and run
 
