@@ -35,14 +35,6 @@ func (m *moduleRuntime) runSpecBuilder(run *codesignspec.RunSpec) *goja.Object {
 		run.Policy = codesignspec.PolicySpec{ID: kind, Type: kind, Config: config}
 		return obj, nil
 	})
-	set("policyCallback", func(id string, callback goja.Value) (*goja.Object, error) {
-		if _, ok := goja.AssertFunction(callback); !ok {
-			return nil, fmt.Errorf("policy callback must be a function")
-		}
-		m.callbackPolicies[id] = callback
-		run.Policy = codesignspec.PolicySpec{ID: id, Type: callbackPolicyType, Config: codesignspec.JsonObject{"callbackId": id}}
-		return obj, nil
-	})
 	set("topology", func(cb goja.Value) (*goja.Object, error) {
 		b := m.topologyBuilder()
 		if err := m.applyBuilderCallback(b.obj, cb); err != nil {
@@ -75,9 +67,6 @@ func (m *moduleRuntime) runSpecBuilder(run *codesignspec.RunSpec) *goja.Object {
 	})
 	set("validate", func() (any, error) { return m.toJSExport(codesignspec.ValidateRun(run)) })
 	set("toSpec", func() (any, error) { return m.toJSExport(run) })
-	set("run", func(args ...goja.Value) (any, error) {
-		return m.run(m.vm.ToValue(run), args...)
-	})
 	return obj
 }
 
@@ -95,22 +84,6 @@ func (m *moduleRuntime) topologyBuilder() *topologyBuilderState {
 			return nil, err
 		}
 		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: kind, Config: config})
-		return state.obj, nil
-	})
-	set("jsDevice", func(id string, callback goja.Value, args ...goja.Value) (*goja.Object, error) {
-		if _, ok := goja.AssertFunction(callback); !ok {
-			return nil, fmt.Errorf("device callback must be a function")
-		}
-		config, err := m.optionalConfig(args, 0)
-		if err != nil {
-			return nil, err
-		}
-		if config == nil {
-			config = codesignspec.JsonObject{}
-		}
-		config["callbackId"] = id
-		m.callbackDevices[id] = callback
-		state.devices = append(state.devices, codesignspec.DeviceSpec{ID: id, Type: callbackDeviceType, Config: config})
 		return state.obj, nil
 	})
 	set("cpu", func(id string, args ...goja.Value) (*goja.Object, error) {
@@ -299,22 +272,6 @@ func (m *moduleRuntime) metricsBuilder() *metricsBuilderState {
 			return nil, err
 		}
 		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: kind, Config: config})
-		return state.obj, nil
-	})
-	set("callback", func(id string, callback goja.Value, args ...goja.Value) (*goja.Object, error) {
-		if _, ok := goja.AssertFunction(callback); !ok {
-			return nil, fmt.Errorf("metric callback must be a function")
-		}
-		config, err := m.optionalConfig(args, 0)
-		if err != nil {
-			return nil, err
-		}
-		if config == nil {
-			config = codesignspec.JsonObject{}
-		}
-		config["callbackId"] = id
-		m.callbackMetrics[id] = callback
-		state.metrics = append(state.metrics, codesignspec.MetricSpec{ID: id, Type: callbackMetricType, Config: config})
 		return state.obj, nil
 	})
 	set("latencyP95", func(args ...goja.Value) *goja.Object {

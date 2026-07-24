@@ -122,7 +122,7 @@ researchctl experiment run examples/lab/codesign-reference.js \
 
 The JavaScript file is pure authoring input: it exports one `codesign.runSpec(...)` builder and does not call `.run()` or `writeArtifacts()`. The laboratory assigns the specification, run, attempt, event-sequence, and recorded-time identities; writes verified run-spec and event-stream artifacts beneath `.researchctl/artifacts`; records scalar or structured JSON metrics without flattening; and closes immutable attempt/run summaries. `--max-attempts` enables retry and `--timeout` bounds each in-process attempt.
 
-Interactive go-go-goja and workbench runtimes may still expose direct `codesign.run()` and comparison helpers for exploratory calculations. Those prototype APIs are not the authoritative CLI persistence path. Project loading remains side-effect-free and exposes only `require("researchctl")`.
+Codesign JavaScript is descriptor-only. Direct `codesign.run()`, script-owned result artifacts, and comparison helpers were removed; use Researchctl laboratory commands, experiment plans, and checked-in analysis specifications. Project loading remains side-effect-free and exposes only `require("researchctl")`.
 
 ## Generic experiment plans
 

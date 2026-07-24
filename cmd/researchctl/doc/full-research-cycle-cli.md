@@ -27,7 +27,7 @@ SectionType: Tutorial
 
 A complete research cycle starts with a question, turns that question into a structured research graph, runs an executable experiment, records the generated evidence, and renders a report. `researchctl` owns the research graph and report workflow. `codesign` owns deterministic CPU/GPU simulation experiments that produce artifacts you can cite as evidence.
 
-This tutorial uses only CLI commands. It creates a small offload break-even study in `/tmp`, validates the project graph, runs a JavaScript codesign experiment through the authoritative laboratory, and renders the report skeleton. The same pattern scales to larger `experiments-js/ch*/` programs.
+This tutorial uses only CLI commands. It creates a small offload break-even study in `/tmp`, validates the project graph, runs a JavaScript codesign experiment through the authoritative laboratory, and renders the report skeleton. The same pattern scales to checked-in codesign descriptors, generic experiment plans, and reproducible analysis specifications.
 
 ## What you will build
 

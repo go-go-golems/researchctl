@@ -33,19 +33,6 @@ func TestResearchctlJsverbsScan(t *testing.T) {
 		"research validate-broken-project",
 		"research wrap-plain-spec-with-from-spec",
 		"research summarize-research-api-surface",
-		"codesign build-run-spec",
-		"codesign validate-run-spec",
-		"codesign run-canonical",
-		"codesign summarize-canonical",
-		"codesign build-workload-variants",
-		"codesign expand-speed-sweep",
-		"codesign run-speed-sweep",
-		"codesign compare-speed-sweep",
-		"codesign device-family-run",
-		"codesign callback-run",
-		"codesign build-manifest-only",
-		"codesign write-canonical-artifacts",
-		"codesign summarize-codesign-api-surface",
 	} {
 		if _, ok := registry.Verb(key); !ok {
 			t.Fatalf("missing jsverb %q", key)
@@ -104,22 +91,6 @@ func TestResearchctlJsverbInvokeThroughGoja(t *testing.T) {
 	broken := invoke("research validate-broken-project")
 	if broken["ok"] == true || numeric(broken["issueCount"]) == 0 {
 		t.Fatalf("expected broken project issues, got %#v", broken)
-	}
-	run := invoke("codesign run-canonical")
-	if numeric(run["eventCount"]) != 502 || numeric(run["latencyP95"]) != 115100 {
-		t.Fatalf("unexpected canonical run result: %#v", run)
-	}
-	sweep := invoke("codesign expand-speed-sweep")
-	if numeric(sweep["caseCount"]) != 6 {
-		t.Fatalf("unexpected sweep expansion: %#v", sweep)
-	}
-	callback := invoke("codesign callback-run")
-	if numeric(callback["jsTasks"]) != 2 || numeric(callback["completedRequests"]) != 2 {
-		t.Fatalf("unexpected callback result: %#v", callback)
-	}
-	summary := invoke("codesign summarize-codesign-api-surface")
-	if numeric(summary["workloadVariants"]) != 6 || numeric(summary["sweepCases"]) != 6 {
-		t.Fatalf("unexpected API surface summary: %#v", summary)
 	}
 }
 

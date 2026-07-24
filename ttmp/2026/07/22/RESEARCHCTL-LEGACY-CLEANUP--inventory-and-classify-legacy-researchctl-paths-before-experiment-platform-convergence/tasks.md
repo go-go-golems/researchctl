@@ -11,4 +11,4 @@
 - [x] Cross-link cleanup findings to the convergence umbrella and sibling cleanup tickets <!-- t:hhhr -->
 - [x] Review and accept the cleanup disposition table <!-- t:7h9v -->
 - [x] Execute and validate the immediate safe-deletion tranche <!-- t:lshq -->
-- [ ] Execute deferred hard cuts after replacement acceptance <!-- t:1jky -->
+- [x] Execute deferred hard cuts after replacement acceptance <!-- t:1jky -->

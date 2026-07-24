@@ -206,3 +206,39 @@ The user approved all three remove-now tables. I removed the dry-run manifest im
 
 ### Review guidance
 Review the deletion commit, then compare `experiment --help` and Workbench route registration. Deferred direct codesign APIs were not touched.
+
+## Step 5: Execute the deferred codesign lifecycle hard cut
+
+The replacement gates passed: generic experiment plans, reproducible analysis, Workflow V3 execution, and the thin scripted TTC study all have committed acceptance evidence. I therefore removed the deferred direct CPU/GPU codesign lifecycle while preserving descriptor authoring and the canonical laboratory runner.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, continue working through the tickets until completion. Use a goal."
+
+**Assistant interpretation:** Continue the accepted dependency chain without stopping at plans; delete deferred legacy only after its named replacements have passed.
+
+**Inferred user intent:** Reach one experiment and workflow architecture with no aliases or duplicate lifecycle ownership.
+
+### What I did and why
+
+- Deleted `experiments-js`, the codesign jsverbs corpus, compare/sweep packages, and the authoring-VM experiment runner because they scheduled cases, executed simulations, wrote evidence, or reduced runs outside canonical owners.
+- Reduced `require("codesign")` to pure descriptor builders, validation, export/hash, YAML input, bounded context, and source registration.
+- Removed callbacks. They were executable only in the deleted in-VM registry; the retained laboratory runner deliberately creates the closed built-in registry, so retaining callback descriptor methods would produce specifications that authoritative execution could not honor.
+- Replaced Workbench execution/comparison presets with descriptor/factor variants.
+- Rewrote active help and examples around `experiment run`, `run-plan`, and `analysis run`.
+- Added negative API tests proving removed lifecycle exports are undefined.
+
+### Failure trace and resolution
+
+1. Focused builder test panicked with `interface conversion: interface {} is nil, not []interface {}` because Goja omitted an empty `issues` field. I changed the assertion to accept an absent or empty array.
+2. Full tests failed because jsverb scanner tests still required deleted codesign verbs and xgoja expected `codesign.run` to be a function. I changed these to test the retained research verbs and explicitly expect `codesign.run` to be undefined.
+3. Lint reported 15 unused callback registry symbols after direct execution disappeared. This exposed a real false contract: authoritative lab execution supports built-ins, not those callbacks. I deleted callback builders, registration, runtime code, declaration entries, and obsolete program-manifest custody.
+4. The TypeScript golden test reported `dts mismatch`; I regenerated the golden from the descriptor-only declaration.
+
+### Validation and review guidance
+
+Focused tests, the full sequential suite, frontend typecheck/build, and lint passed. Search guards show removed lifecycle names only in deletion docs and negative tests. Review `pkg/gojamodules/codesign` first, then the deleted `experiments-js` tree, retained `pkg/codesign/labrunner`, Workbench presets, and `analysis/02-deferred-hard-cut-closure-audit.md`.
+
+### Future guard
+
+Do not restore direct `.run()`, callback execution, script-owned artifacts, sweeps, or comparisons. Add domain semantics to closed codesign specs/built-ins; add scientific matrices to experiment plans; add cross-run statistics to `researchctl analysis`.
