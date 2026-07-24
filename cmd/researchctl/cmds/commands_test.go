@@ -165,6 +165,32 @@ func TestRenderCommand(t *testing.T) {
 	}
 }
 
+func TestAnalysisCommandsAndClosedSpecValidation(t *testing.T) {
+	root := cmds.NewRootCommand()
+	analysis, _, err := root.Find([]string{"analysis"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := map[string]bool{"validate": true, "run": true, "show": true, "render": true}
+	for _, command := range analysis.Commands() {
+		delete(expected, command.Name())
+	}
+	if len(expected) > 0 {
+		t.Fatalf("missing analysis commands: %#v", expected)
+	}
+	path := filepath.Join(t.TempDir(), "analysis.js")
+	if err := os.WriteFile(path, []byte(`module.exports={schemaVersion:"researchctl-analysis-spec/v1",id:"fixture",groupBy:[],reducers:[{name:"runs",kind:"count"}]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := execute("analysis", "validate", path, "--output", "json")
+	if err != nil {
+		t.Fatalf("analysis validate: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, `"valid": true`) || !strings.Contains(out, `"sourceDigest": "sha256:`) {
+		t.Fatalf("bad analysis validation: %s", out)
+	}
+}
+
 func TestServeCommandIsRegistered(t *testing.T) {
 	out, err := execute("serve", "--help")
 	if err != nil {

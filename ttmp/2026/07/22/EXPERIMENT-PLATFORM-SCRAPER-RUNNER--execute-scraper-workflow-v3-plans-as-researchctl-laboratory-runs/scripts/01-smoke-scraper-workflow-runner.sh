@@ -115,7 +115,7 @@ for item in result['items']:
     metrics={m['name']:m.get('numericProjection') for m in selected['metrics']}
     assert metrics['workflow.retries']==1
     assert metrics['workflow.external_operations.failed']==1
-    assert len(selected['artifacts'])==3
+    assert len(selected['artifacts'])==4
     assert all(a['verification']['status']=='verified' for a in selected['artifacts'])
 assert sorted(attempt_counts)==[1,1,1,2],attempt_counts
 workflow_databases=glob.glob(root+'/scraper-state/*.db')
@@ -130,7 +130,7 @@ status=sqlite3.connect(databases[0]).execute('select status from v3_runs').fetch
 assert status=='canceled',status
 summary={
   'matrix': {'scheduled':4,'executed':4,'researchAttemptCounts':attempt_counts,'workflowRunsIncludingCrashedAttempt':len(workflow_databases)},
-  'workflowPerAttempt': {'retries':1,'failedExternalOperations':1,'artifacts':3},
+  'workflowPerAttempt': {'retries':1,'failedExternalOperations':1,'artifacts':4},
   'resume': {'executed':0,'resumed':4},
   'timeout': {'researchStatus':cancel['status'],'researchFailureKind':terminal['kind'],'workflowStatus':status},
   'contractFixtureMatched': True,

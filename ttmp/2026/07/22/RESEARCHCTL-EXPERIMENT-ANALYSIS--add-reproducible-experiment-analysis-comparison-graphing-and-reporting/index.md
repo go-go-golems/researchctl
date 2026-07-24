@@ -1,7 +1,7 @@
 ---
 Title: Add reproducible experiment analysis comparison graphing and reporting
 Ticket: RESEARCHCTL-EXPERIMENT-ANALYSIS
-Status: active
+Status: complete
 Topics:
     - researchctl
     - experiments
@@ -14,10 +14,11 @@ Owners: []
 RelatedFiles: []
 ExternalSources: []
 Summary: ""
-LastUpdated: 2026-07-22T19:25:04.836204204-04:00
+LastUpdated: 2026-07-23T22:06:58.503698061-04:00
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 # Add reproducible experiment analysis comparison graphing and reporting
 

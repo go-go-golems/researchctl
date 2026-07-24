@@ -17,3 +17,19 @@ Created and expanded the cross-linked textbook-style intern design and implement
 ## 2026-07-22
 
 Published the expanded intern guide in the Scriptable Experiment Platform Intern Guides reMarkable bundle at /ai/2026/07/22/EXPERIMENT-PLATFORM-CONVERGENCE
+
+## 2026-07-23
+
+Implemented closed JS-defined immutable experiment analysis, unit-aware run-sampling reducers, deterministic tables/SVG/Markdown publication, CLI/help, privacy bounds, and cross-repository Workflow V3 acceptance.
+
+### Related Files
+
+- cmd/researchctl/cmds/analysis.go — Analysis CLI
+- pkg/experimentanalysis/publish.go — Write-once artifact publication and chart rendering
+- pkg/experimentanalysis/reduce.go — Missing-aware unit-safe statistical reducers
+- pkg/experimentanalysis/types.go — Versioned analysis contracts
+
+
+## 2026-07-23
+
+Closed after full, race, lint, build, deterministic publication, privacy, and cross-repository Workflow V3 acceptance.
